@@ -1,0 +1,1128 @@
+/**
+ * Single source of truth for the entire visual design system: colors, fonts,
+ * type scale, spacing, and border radius. Every shared/ui component and every
+ * page must consume these tokens (via Tailwind utility classes) instead of
+ * hardcoding any value. To re-theme the whole app, edit only this file.
+ *
+ * Color palette values are carried over from the VtWebGuiFramework reference
+ * (assets/defines/index.js) and remapped onto shadcn/ui's semantic token
+ * naming (background/foreground/primary/...), so every shadcn-generated
+ * component automatically picks up the vitronic brand without modification.
+ * Dark mode follows the "Token Documentation" design spec (surface/border/text/action/status
+ * tokens, see the --ds-light-* and --ds-dark-* palettes below); corners are square (--radius: 0) per the same spec.
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+/* Tailwind scans the framework's own sources for utility classes from here, so an application
+ * importing this stylesheet never has to know where the framework lives (works unchanged when
+ * framework/ becomes a git submodule). Path is relative to this file: framework/src. */
+@source '../..';
+
+/* Toggle dark mode via document.documentElement.dataset.theme = 'dark' (see shared/theme/useTheme.ts) */
+@custom-variant dark (&:is([data-theme='dark'] *));
+
+@font-face {
+  font-family: 'Open Sans';
+  src: url('../../shared/static/fonts/OpenSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Sans';
+  src: url('../../shared/static/fonts/OpenSans-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Sans';
+  src: url('../../shared/static/fonts/OpenSans-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Sans';
+  src: url('../../shared/static/fonts/OpenSans-SemiBoldItalic.woff2') format('woff2');
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Sans';
+  src: url('../../shared/static/fonts/OpenSans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Sans';
+  src: url('../../shared/static/fonts/OpenSans-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  src: url('../../shared/static/fonts/NotoSansArabic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  src: url('../../shared/static/fonts/NotoSansArabic-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  src: url('../../shared/static/fonts/NotoSansArabic-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Tells the browser to render native form controls (the react-day-picker month/year
+     <select> popups, scrollbars, etc.) in the matching light/dark chrome - without this,
+     Chromium renders their popups using the OS's own light/dark preference regardless of
+     which theme is actually active here, which on an OS in light mode left dark-theme's
+     off-white inherited option text on a native *light* popup background - invisible. */
+  color-scheme: light;
+
+  /* square corners by design (Token Documentation spec: border-radius: 0) - this one value drives
+     every rounded-sm/md/lg/xl utility app-wide (see the @theme block). rounded-full is untouched on
+     purpose: avatars, switch thumbs and status dots stay circular. */
+  --radius: 0px;
+
+  /* ---- type scale --------------------------------------------------------------------------
+     Tailwind's standard steps only (https://tailwindcss.com/docs/font-size) - never a size between
+     steps - with 1rem (16px) as the smallest text anywhere. text-xs / text-sm are raised to that
+     minimum; from text-base up each keeps Tailwind's own value. On wall (≥ 2560px) and big
+     (≥ 3840px) screens every step moves one / two standard steps up (media queries after the dark
+     block); the root stays the browser's 1rem, so spacing and controls don't move. The @theme
+     block maps text-* onto these, so every utility, variant and component follows. Typography's
+     roles: caption = xs, label/small/hint = sm, body = base, title = lg, headline = 2xl. */
+  --type-xs: 1rem;
+  --type-xs-leading: 1.5rem;
+  --type-sm: 1rem;
+  --type-sm-leading: 1.5rem;
+  --type-base: 1rem;
+  --type-base-leading: 1.5rem;
+  --type-lg: 1.125rem;
+  --type-lg-leading: 1.75rem;
+  --type-xl: 1.25rem;
+  --type-xl-leading: 1.75rem;
+  --type-2xl: 1.5rem;
+  --type-2xl-leading: 2rem;
+  --type-3xl: 1.875rem;
+  --type-3xl-leading: 2.25rem;
+
+  /* ---- side-panel width scale (UI-RULES §3) -------------------------------------------------
+     A side panel is fluid between two rem limits: clamp(min, share of the screen's width, max).
+     The share (vw) lets a panel grow with the screen instead of jumping in steps, and the rem
+     limits keep it fitting the text inside it - so a panel never gets narrower than its own
+     content needs, never stretches across a video wall, and follows the browser's font size and
+     zoom. Both limits step up with the type scale on wall (≥ 2560px) and big (≥ 3840px) screens,
+     by the same ×1.125 / ×1.25 the --type-* steps move by (--panel-scale). Every side panel takes
+     its width from these tokens (w-panel-*, max-w-panel-*, or var(--panel-*) inside a grid
+     template), never from a raw w-80 or 22rem, or it stays put while its own text grows. */
+  --panel-scale: 1;
+
+  /* The four roles every side panel takes its width from - w-panel-compact / -list / -content /
+     -details, or var(--panel-<role>) inside a grid template. A page writes one class and gets the
+     whole curve: clamp(min, share, max) with the min / share / max below, the min taking one step
+     of its own at 2xl (≥ 1536px, the block after the dark theme) and everything ×1.125 from
+     2560px and ×1.25 from 3840px. usePanelWidths() (src/shared/lib) is the same maths in script,
+     so keep the two in step.
+                min <1536 / >=1536   share   max
+       compact   18 / 20rem          18vw    26rem - a filter form, a column of names, a chat rail
+       list      20 / 22rem          20vw    30rem - a list of items with a figure, a map's list
+       content   24 / 26rem          22vw    34rem - label -> value rows, an event feed, figures
+       details   26 / 30rem          25vw    40rem - a details panel with tabs, grids or charts */
+  --panel-compact: clamp(calc(18rem * var(--panel-scale)), 18vw, calc(26rem * var(--panel-scale)));
+  --panel-list: clamp(calc(20rem * var(--panel-scale)), 20vw, calc(30rem * var(--panel-scale)));
+  --panel-content: clamp(calc(24rem * var(--panel-scale)), 22vw, calc(34rem * var(--panel-scale)));
+  --panel-details: clamp(calc(26rem * var(--panel-scale)), 25vw, calc(40rem * var(--panel-scale)));
+
+  /* Numbered widths for what a role doesn't fit (a design reference's own measurement, a sub-card
+     inside a panel): fixed rem, scaled only by --panel-scale. */
+  --panel-56: calc(14rem * var(--panel-scale));
+  --panel-64: calc(16rem * var(--panel-scale));
+  --panel-72: calc(18rem * var(--panel-scale));
+  --panel-80: calc(20rem * var(--panel-scale));
+  --panel-88: calc(22rem * var(--panel-scale));
+  --panel-96: calc(24rem * var(--panel-scale));
+  --panel-104: calc(26rem * var(--panel-scale));
+  --panel-112: calc(28rem * var(--panel-scale));
+  --panel-120: calc(30rem * var(--panel-scale));
+  --panel-136: calc(34rem * var(--panel-scale));
+
+  /* ---- vitronic brand palette (source values, VtWebGuiFramework/assets/defines/index.js) ---- */
+  --brand-primary: #001e46;
+  --brand-primary-midnight: #00122b;
+  /* near-black, matches the reference product design's actual dark-mode page background exactly */
+  --brand-void-black: #000208;
+  /* very dark navy, matches the reference's actual card/popover panel color - noticeably
+     darker than --brand-primary, which reads too bright/saturated once panels sit on --brand-void-black */
+  --brand-panel-navy: #00071a;
+  --brand-attention: #00b3ff;
+  --brand-attention-light: #1abbff;
+  /* darkened cyan for contrast on light backgrounds - documented in the original
+     VtWebGuiFramework palette as typo.color.dark.attention, just not wired up until now */
+  --brand-attention-dark: #007db3;
+  --brand-calming-green: #5dae95;
+  --brand-signal-error: #b00020;
+  --brand-signal-error-dark-bg: #fc002e;
+  /* VITRONIC "impulse green" - the top-nav active-area highlight and submenu accent (V1.18.0's
+     top-nav shell). Reference: Vitip.One.UI's app/components/security/live-events-viewer.tsx:53
+     (`impulseGreen: '#2ff3e0'`) - not previously wired into this framework's palette. */
+  --brand-impulse-green: #2ff3e0;
+  --brand-off-white: #fafbfc;
+  --brand-pale-gray: #f4f6f7;
+  --brand-light-gray: #e8ebed;
+  --brand-gray: #a4abb0;
+  --brand-dark-gray: #647078;
+  --brand-structure-silver: #374650;
+
+  /* ---- design-spec palettes ("Token Documentation" PDFs, one per mode) ----
+     Names mirror the spec's token names (surface/base -> --ds-*-surface-base, ...). Every swatch in
+     both PDFs matches its written hex. The semantic tokens below map light mode onto --ds-light-*,
+     and [data-theme='dark'] maps onto --ds-dark-*. Light surface/elevated and surface/selected come
+     from the designer's later colour reference (2026-10-08), which replaced the PDF's #d4d9dd: with
+     the borders, header, selected row and secondary buttons all on #d4d9dd, nothing stood apart. */
+  --ds-light-bg-primary: #fafbfc; /* bg/primary - page background */
+  --ds-light-surface-base: #ffffff; /* surface/base - cards and panels */
+  --ds-light-surface-elevated: #f4f6f7; /* surface/elevated - headers, raised panels */
+  --ds-light-surface-hover: #e8ebed; /* surface/hover - table rows, dropdown options */
+  --ds-light-surface-selected: #f4f6f7; /* surface/selected - table rows, dropdown options */
+  --ds-light-surface-disabled: #e8ebed; /* surface/disabled */
+  --ds-light-text-primary: #001e46; /* text/primary - headings and body */
+  --ds-light-text-secondary: #647078; /* text/secondary - labels, nav items */
+  --ds-light-text-muted: #374650; /* text/muted - placeholders, hints */
+  --ds-light-text-inverse: #ffffff; /* text/inverse - text on dark backgrounds */
+  --ds-light-border-default: #d4d9dd; /* border/default - dividers, input borders */
+  --ds-light-border-subtle: #e8ebed; /* border/subtle - panel edges, soft borders */
+  --ds-light-border-disabled: #a4abb0; /* border/disabled - disabled input outlines */
+  --ds-light-action-primary: #001e46; /* action/primary - buttons, toggles, CTAs */
+  --ds-light-text-on-accent: #f8fafc; /* text/on-accent - text on accent-coloured surfaces */
+  --ds-light-action-text: #fafbfc; /* action/text - text links, active navigation */
+  --ds-light-status-critical: #b00020; /* status/critical */
+  --ds-light-status-warning: #a65f00; /* status/warning */
+  --ds-light-status-info: #00b3ff; /* status/info */
+  --ds-light-status-investigating-text: #5dae95; /* status/investigating/text */
+  --ds-dark-bg-primary: #00122b; /* bg/primary - page background */
+  --ds-dark-surface-base: #00122b; /* surface/base - cards and panels */
+  --ds-dark-surface-elevated: #001e46; /* surface/elevated - headers, raised panels */
+  --ds-dark-surface-hover: #0a2b52; /* surface/hover */
+  --ds-dark-surface-selected: #12365e; /* surface/selected */
+  --ds-dark-surface-disabled: #374650; /* surface/disabled */
+  --ds-dark-text-primary: #fafbfc; /* text/primary */
+  --ds-dark-text-secondary: #a4abb0; /* text/secondary - labels, nav items */
+  --ds-dark-text-muted: #8a96ac; /* text/muted - placeholders, hints */
+  --ds-dark-text-inverse: #ffffff; /* text/inverse */
+  --ds-dark-text-on-accent: #001e46; /* text/on-accent */
+  --ds-dark-border-default: #374650; /* border/default - dividers, input borders */
+  --ds-dark-border-subtle: #001e46; /* border/subtle - panel edges, soft borders */
+  --ds-dark-border-disabled: #647078; /* border/disabled */
+  --ds-dark-action-primary: #2ff3e0; /* action/primary */
+  --ds-dark-action-text: #2ff3e0; /* action/text - text links, active navigation */
+  --ds-dark-status-critical: #e85263; /* status/critical */
+  --ds-dark-status-warning: #e6932b; /* status/warning */
+  --ds-dark-status-info: #00b3ff; /* status/info */
+  --ds-dark-status-investigating-text: #2ff3e0; /* status/investigating/text */
+  --ds-text-on-dark: #f8fafc; /* text/on-dark - text on dark surfaces, both modes */
+
+  /* ---- semantic tokens (what components actually consume) - light mode ---- */
+  --background: var(--ds-light-bg-primary);
+  --foreground: var(--ds-light-text-primary);
+  --card: var(--ds-light-surface-base);
+  --card-foreground: var(--ds-light-text-primary);
+  /* dialogs/popovers/menus sit one step up from the card they open over (surface/elevated) */
+  --popover: var(--ds-light-surface-elevated);
+  --popover-foreground: var(--ds-light-text-primary);
+  --primary: var(--ds-light-action-primary);
+  --primary-foreground: var(--ds-light-text-on-accent);
+  /* secondary buttons/badges: white surface/base with a border/default outline in light mode (the
+     designer's colour reference); in dark mode a surface/selected fill whose outline is the fill
+     itself, so the same component works in both modes */
+  --secondary: var(--ds-light-surface-base);
+  --secondary-foreground: var(--ds-light-text-primary);
+  --secondary-border: var(--ds-light-border-default);
+  /* text/secondary - supporting icons (search, sort) and secondary text */
+  --foreground-secondary: var(--ds-light-text-secondary);
+  /* bg-muted is the framework's shared hover surface (table rows, select/dropdown options, ghost
+     and outline buttons), so it maps to surface/hover */
+  --muted: var(--ds-light-surface-hover);
+  --muted-foreground: var(--ds-light-text-muted);
+  /* bg-accent marks the active/selected item (nav highlight, selected option) - surface/selected */
+  --accent: var(--ds-light-surface-selected);
+  --accent-foreground: var(--ds-light-text-primary);
+  --success: var(--brand-calming-green);
+  --success-foreground: var(--brand-primary);
+  /* status/warning. text/inverse on it is ~4.9:1 (navy would be ~3.8:1, under WCAG AA). */
+  --warning: var(--ds-light-status-warning);
+  --warning-foreground: var(--ds-light-text-inverse);
+  --destructive: var(--ds-light-status-critical);
+  --destructive-foreground: var(--ds-light-text-inverse);
+  /* attention-ladder tokens (see CLAUDE.md's colour-vocabulary hard rule) - "notable but
+     uncritical" (level 2) = the spec's status/info. */
+  --attention: var(--ds-light-status-info);
+  --attention-foreground: var(--ds-light-text-on-accent);
+  /* "not as it should be" (level 3) - a wrong/missing form entry, never a device/thing fault
+     (that's --destructive/--warning's job, the signal-colour vocabulary). Aliases --warning's
+     exact hex on purpose: the VtWebGuiFramework reference does the same (its signalWarning IS
+     its attentionHigh) - one value, two names, so a call site's token choice states which
+     vocabulary is meant regardless of the shared colour. */
+  --attention-high: var(--warning);
+  --attention-high-foreground: var(--warning-foreground);
+  --border: var(--ds-light-border-default);
+  /* panel edges (Card) - softer than the dividers/inputs --border draws */
+  --border-subtle: var(--ds-light-border-subtle);
+  --input: var(--ds-light-border-default);
+  /* a hovered/focused field's border - the design's "Focused" state is a stronger border, no ring */
+  --input-focus: var(--ds-light-text-muted);
+  --ring: var(--ds-light-action-primary);
+
+  /* always-navy header/sidebar-header - deliberately NOT redefined in [data-theme='dark'],
+     so it never flips with the theme toggle (see AppHeader.tsx) */
+  --header-bg: var(--brand-primary);
+  --header-fg: var(--ds-text-on-dark);
+  --header-accent: var(--brand-attention);
+  /* the wordmark's domain name - the spec's text/secondary (dark value: the header never flips) */
+  --header-fg-secondary: var(--ds-dark-text-secondary);
+  /* the footer (widgets/AppFooter + its FooterStatusBar) - unlike the header it DOES flip with the
+     theme: it takes the same surface the data tables' header rows do (surface/elevated), so it is
+     navy in dark mode and the pale grey of a table header in light mode. Its status tones are the
+     theme's own status colours, since the surface under them changes with the theme. */
+  --footer-bg: var(--ds-light-surface-elevated);
+  --footer-fg: var(--ds-light-text-primary);
+  --footer-fg-secondary: var(--ds-light-text-secondary);
+  --footer-warning: var(--ds-light-status-warning);
+  --footer-critical: var(--ds-light-status-critical);
+  --footer-cell-hover: var(--ds-light-surface-hover);
+
+  /* ---- top nav menu (widgets/TopNavMenu) ----
+     Always-navy like --header-* above (V1.18.0's top-nav shell, replacing the sidebar). The active
+     top-level area gets full off-white text and an impulse-green underline along the header's bottom
+     edge (--top-nav-active-indicator); inactive areas use the dimmed --top-nav-fg-dim. Everything else
+     is a translucency of the header's own navy/off-white so the submenu panel and the header read as
+     one surface. */
+  --top-nav-fg: var(--ds-text-on-dark);
+  --top-nav-fg-dim: var(--ds-dark-text-secondary); /* text/secondary - nav items */
+  --top-nav-active-indicator: var(--brand-impulse-green);
+  /* A shade lighter than --header-bg (#001e46) on purpose, plus the hairline top border below:
+     the design shows a clear separation line between the header and the submenu panel, which
+     an identical navy would erase entirely. */
+  --top-nav-submenu-bg: rgba(14, 44, 90, 0.96);
+  --top-nav-submenu-border: var(--brand-impulse-green);
+  --top-nav-submenu-active: var(--brand-impulse-green);
+  /* The colour behind the centre logo button - it shows THROUGH the brand SVG's knocked-out V + dot
+     as the glyph colour (the white disk itself is baked into vitronic-logo-white.svg), giving the
+     design's white-circle/navy-V mark. See TopNavMenu. */
+  --top-nav-logo-bg: var(--brand-primary);
+  /* The page bar once dragged out of the header (see TopNavMenu): a translucent strip of the
+     header's own navy, so it reads as "the header's nav, floating" over any page or map. */
+  --top-nav-floating-bg: rgba(0, 30, 70, 0.72);
+  --top-nav-floating-border: rgba(248, 250, 252, 0.14);
+  /* The floating logo keeps the old focus-mode trigger's shape (a navy disk with the brand mark
+     inset, ringed by a translucent accent border that brightens and glows on hover) - in
+     impulse green (rgb 47,243,224) instead of that trigger's cyan. */
+  --top-nav-floating-logo-ring: rgba(47, 243, 224, 0.35);
+  --top-nav-floating-logo-ring-hover: rgba(47, 243, 224, 0.6);
+  --top-nav-floating-logo-shadow: 0 4px 16px rgba(0, 18, 43, 0.7);
+  --top-nav-floating-logo-glow:
+    0 0 0 3px rgba(47, 243, 224, 0.1), 0 0 18px rgba(47, 243, 224, 0.35);
+  /* The header as a drop zone while the bar is being dragged: dashed outline, filled once the
+     pointer is over it (releasing there docks the bar back). */
+  --top-nav-dropzone: rgba(47, 243, 224, 0.6);
+  --top-nav-dropzone-bg: rgba(47, 243, 224, 0.1);
+
+  /* ---- domain picker (features/visible-menu's DomainPicker, opened from the centre logo) ----
+     Always dark like --floating-nav-*: a full-screen radial chooser in the ViTIP landing hub's
+     look over a frosted navy glass - a white ring round the logo, broken into one piece per domain with a pointed needle at each edge, white line icons, a teal wedge
+     behind the hovered domain. #051f32 = the landing's navy, rgb(47,243,224) =
+     --brand-impulse-green (the landing's hover teal), rgb(248,250,252) = text/primary. */
+  --domain-picker-bg: #051f32;
+  /* the frosted glass over the open page (paired with backdrop-blur) */
+  --domain-picker-scrim: rgba(0, 18, 43, 0.72);
+  /* each domain's white piece: its arc of the ring and a pointed needle at each edge */
+  --domain-picker-ring: #ffffff;
+  --domain-picker-node-border: rgba(248, 250, 252, 0.22);
+  --domain-picker-fg: var(--ds-text-on-dark);
+  --domain-picker-fg-dim: var(--ds-dark-text-secondary);
+  /* the hover card beside a domain - the landing's navy */
+  --domain-picker-card-bg: #051f32;
+  --domain-picker-accent: var(--brand-impulse-green);
+  --domain-picker-glow: rgba(47, 243, 224, 0.55);
+  /* the hovered domain's wedge: the landing's teal, fading out away from the logo */
+  --domain-picker-wedge: rgba(47, 243, 224, 0.85);
+  --domain-picker-wedge-fade: rgba(47, 243, 224, 0);
+  /* a locked domain (MenuNode.locked): its icon and label faded to half, as the landing's
+     disabled options are */
+  --domain-picker-locked: rgba(248, 250, 252, 0.5);
+  /* the "Navigation 6c" glass: navy, a little more opaque at the top, the page blurred behind */
+  --domain-picker-glass-top: rgba(0, 18, 43, 0.8);
+  --domain-picker-glass-bottom: rgba(0, 18, 43, 0.72);
+  /* the soft teal light behind the ring */
+  --domain-picker-halo: rgba(47, 243, 224, 0.1);
+  /* the centre disc that shows the hovered domain's icon */
+  --domain-picker-core-fill: rgba(47, 243, 224, 0.22);
+  /* the status panel's KPI states and alert severities, tuned for contrast on the navy glass */
+  --domain-picker-good: #3ddc97;
+  --domain-picker-watch: #f5b83d;
+  --domain-picker-poor: #ff8a4c;
+  --domain-picker-critical: #ff5c70;
+  --domain-picker-info: #5fb8ff;
+
+  /* ---- breadcrumb overlay strip (widgets/Breadcrumbs, mounted by AppLayout) ----
+     Always-navy translucent backing so the trail stays legible over arbitrary full-bleed content
+     (e.g. the home map) - not theme-flipped, same rationale as --header-* and --top-nav-* above.
+     `-fg`/`-fg-dim` are REQUIRED, not decorative: shared/ui's Breadcrumb primitives default to
+     text-foreground/text-muted-foreground, which resolve to navy in light mode - navy text on this
+     navy strip would be invisible without an explicit override (see Breadcrumbs.tsx). Kept close to
+     full opacity on both bg and fg-dim - the same lesson --floating-nav-fg/-fg-sub already record:
+     a lower-alpha label washes out over busy content (a map) even though it reads fine over a plain
+     page background in isolation. */
+  --breadcrumb-strip-bg: rgba(0, 24, 58, 0.86);
+  --breadcrumb-strip-fg: var(--brand-off-white);
+  --breadcrumb-strip-fg-dim: rgba(250, 251, 252, 0.82);
+
+  /* ---- floating nav menu (widgets/FloatingNavMenu) ----
+     Always dark navy/cyan like --header-* above (deliberately NOT theme-flipped): the menu
+     floats over arbitrary content (a dark map, any page) and matches the reference app's
+     command-center look exactly. Every value is a brand color or a translucency of one:
+     rgb(0,18,43) = --brand-primary-midnight, rgb(0,179,255) = --brand-attention,
+     rgb(250,251,252) = --brand-off-white. Kept as explicit tokens (not color-mix at the call
+     site) so the ported look stays pixel-exact and re-themeable from this one file. */
+  --floating-nav-surface: rgba(0, 18, 43, 0.88);
+  --floating-nav-surface-hover: rgba(0, 50, 90, 0.92);
+  --floating-nav-surface-active: rgba(0, 179, 255, 0.22);
+  --floating-nav-surface-sub-active: rgba(0, 179, 255, 0.36);
+  --floating-nav-arrow-surface: rgba(0, 18, 43, 0.75);
+  --floating-nav-arrow-surface-hover: rgba(0, 60, 100, 0.85);
+  --floating-nav-border: rgba(0, 179, 255, 0.18);
+  --floating-nav-border-soft: rgba(0, 179, 255, 0.28);
+  --floating-nav-border-hover: rgba(0, 179, 255, 0.5);
+  --floating-nav-border-active: rgba(0, 179, 255, 0.7);
+  --floating-nav-border-sub-active: rgba(0, 179, 255, 0.8);
+  --floating-nav-accent: var(--brand-attention);
+  --floating-nav-accent-soft: rgba(0, 179, 255, 0.75);
+  /* fg/fg-sub are full off-white (not the reference's 0.88/0.78 alphas): over a busy map
+     the faded labels washed out - hover/active states still differentiate via bg/border/glow */
+  --floating-nav-fg: var(--brand-off-white);
+  --floating-nav-fg-sub: var(--brand-off-white);
+  --floating-nav-fg-bright: var(--brand-off-white);
+  --floating-nav-fg-dim: rgba(250, 251, 252, 0.7);
+  --floating-nav-trigger-bg: var(--brand-primary);
+  --floating-nav-trigger-shadow: rgba(0, 18, 43, 0.7);
+  /* full-screen scrim behind the OPEN menu (rgb(0,2,8) = --brand-void-black): dims and -
+     together with FloatingNavMenu's backdrop-blur - blurs the page behind the menu so the
+     translucent buttons stay readable over any content (e.g. the home map) */
+  --floating-nav-overlay: rgba(0, 2, 8, 0.5);
+
+  /* ---- app-shell dimensions ----
+     Single source for sizes that MUST agree across files or the shell visibly breaks: the
+     header/footer collapse wrappers (AppLayout/RootLayout) animate an outer container to 0 while
+     the inner element keeps its fixed height. Consumed via Tailwind arbitrary values, e.g.
+     h-[var(--layout-header-height)]. (Deliberately NOT --spacing-* names - see the Theming hard
+     rule / check-theme-tokens.) */
+  /* 40px, down from the 46px inherited from Vitip.One.UI's header.tsx - proportioned to the
+     finalized top-nav design (its header is ~2.6% of the viewport width; 46px read visibly
+     taller side by side). The top nav's area blocks, the centre logo's overhang and the submenu
+     panel's anchor all derive from this token, so it is the one place the header height lives. */
+  --layout-header-height: 52px;
+  /* = h-8: the footer's status cells (FooterStatusBar) fill it - one 16px line plus a 4px margin */
+  --layout-footer-height: 2rem;
+  /* Mobile nav drawer width only as of V1.18.0's top-nav shell (the desktop sidebar rail it used to
+     also size is gone - see docs/decisions/top-nav-shell-over-sidebar.md). */
+  --layout-sidebar-width: 14rem; /* = w-56 */
+  /* Breadcrumb overlay strip height - used both for the strip's own height and, on a non-full-bleed
+     page, as <main>'s top padding so the strip doesn't overlap the page's first row of content. */
+  --layout-breadcrumb-height: 2.25rem; /* = h-9 */
+
+  /* ---- chart categorical palette (8 fixed hue slots, assigned in order - never cycled) ----
+     Derived from the vitronic brand hues where one exists (slot 1 cyan = --brand-attention-dark,
+     slot 6 red = --brand-signal-error) and filled out with a validated reference palette
+     otherwise (brand has no distinct green/yellow/violet/magenta/orange hues of its own).
+     Validated with the data-viz skill's validate_palette.js against this theme's actual --card
+     surface (#ffffff light / --brand-panel-navy dark): all six checks pass in both modes except
+     a WARN on contrast for slots 2/3/7 (light) and CVD separation (dark, floor band 8-12) - both
+     legal only because every chart ships a legend/tooltip with visible text labels, never color
+     alone (every chart in shared/ui has a tooltip, and a legend for several series). */
+  --chart-1: #007db3;
+  --chart-2: #1baf7a;
+  --chart-3: #eda100;
+  --chart-4: #008300;
+  --chart-5: #4a3aa7;
+  --chart-6: var(--brand-signal-error);
+  --chart-7: #e87ba4;
+  --chart-8: #eb6834;
+
+  /* Analytics charts' named roles (the DPP Analytics design reference): a record's processing
+     outcome, and the one colour of a single-series chart. Light values are the design's; the dark
+     ones are proposed (pending the designer): the dark status tokens for pending / failed, and a
+     lighter step of the design's own blue ramp for the series, readable on navy. */
+  --chart-processed: #1a9e74;
+  --chart-pending: #e6932b;
+  --chart-failed: #c8102e;
+  --chart-series: #1d5a9e;
+  /* years compared side by side, oldest (1) to the current year (5): a ramp ending at the
+     strongest colour, so the latest year stands out */
+  --chart-year-1: #9db8dd;
+  --chart-year-2: #6f91c0;
+  --chart-year-3: #3d6aa6;
+  --chart-year-4: #1a447c;
+  --chart-year-5: #001e46;
+  /* quality levels, best (1) to worst (4): the strongest colour for the best level */
+  --chart-quality-1: #0e3c73;
+  --chart-quality-2: #3d6aa6;
+  --chart-quality-3: #6f91c0;
+  --chart-quality-4: #9db8dd;
+  /* the activities of a processing journey, in journey order (the DPP Processing journey design
+     reference), each with the text colour readable on it */
+  --chart-stage-1: #2a78d6;
+  --chart-stage-2: #eb6834;
+  --chart-stage-3: #1baf7a;
+  --chart-stage-4: #eda100;
+  --chart-stage-5: #e87ba4;
+  --chart-stage-6: #008300;
+  --chart-stage-1-foreground: #ffffff;
+  --chart-stage-2-foreground: #001e46;
+  --chart-stage-3-foreground: #001e46;
+  --chart-stage-4-foreground: #001e46;
+  --chart-stage-5-foreground: #001e46;
+  --chart-stage-6-foreground: #ffffff;
+  /* a heatmap's five steps, low to high (the DPP Processing journey design reference), each with
+     the text colour readable on it */
+  --chart-heat-0: #f7ede6;
+  --chart-heat-1: #f3cdb5;
+  --chart-heat-2: #eaa27e;
+  --chart-heat-3: #d9714a;
+  --chart-heat-4: #a9471f;
+  --chart-heat-0-foreground: #001e46;
+  --chart-heat-1-foreground: #001e46;
+  --chart-heat-2-foreground: #001e46;
+  --chart-heat-3-foreground: #ffffff;
+  --chart-heat-4-foreground: #ffffff;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Every value below comes from the dark "Token Documentation" (--ds-dark-* palette in :root). */
+  --background: var(--ds-dark-bg-primary);
+  --foreground: var(--ds-dark-text-primary);
+  --card: var(--ds-dark-surface-base);
+  --card-foreground: var(--ds-dark-text-primary);
+  /* dialogs/popovers/menus sit one step up from the card they open over (surface/elevated) */
+  --popover: var(--ds-dark-surface-elevated);
+  --popover-foreground: var(--ds-dark-text-primary);
+  --primary: var(--ds-dark-action-primary);
+  --primary-foreground: var(--ds-dark-text-on-accent);
+  --secondary: var(--ds-dark-surface-selected);
+  --secondary-foreground: var(--ds-dark-text-primary);
+  --secondary-border: var(--ds-dark-surface-selected);
+  --foreground-secondary: var(--ds-dark-text-secondary);
+  --muted: var(--ds-dark-surface-hover);
+  --muted-foreground: var(--ds-dark-text-muted);
+  --accent: var(--ds-dark-surface-selected);
+  --accent-foreground: var(--ds-dark-text-primary);
+  --success: var(--brand-calming-green);
+  --success-foreground: var(--brand-primary);
+  --warning: var(--ds-dark-status-warning);
+  --warning-foreground: var(--ds-dark-text-on-accent);
+  /* status/critical as specified. text/inverse on it is ~3.1:1 (below WCAG AA's 4.5:1 for small
+     text) - the spec pairs them for reject buttons; revisit if the axe suite flags it. */
+  --destructive: var(--ds-dark-status-critical);
+  --destructive-foreground: var(--ds-dark-text-inverse);
+  --attention: var(--ds-dark-status-info);
+  --attention-foreground: var(--ds-dark-text-on-accent);
+  --border: var(--ds-dark-border-default);
+  --border-subtle: var(--ds-dark-border-subtle);
+  --input: var(--ds-dark-border-default);
+  --input-focus: var(--ds-dark-text-secondary);
+  /* keyboard focus ring stays on the action colour so focus is always visible on the dark surfaces */
+  --ring: var(--ds-dark-action-primary);
+
+  /* the footer follows the theme (see the light values in :root) - surface/elevated is the
+     header's navy in dark mode, so the footer looks unchanged there */
+  --footer-bg: var(--ds-dark-surface-elevated);
+  --footer-fg: var(--ds-text-on-dark);
+  --footer-fg-secondary: var(--ds-dark-text-secondary);
+  --footer-warning: var(--ds-dark-status-warning);
+  --footer-critical: var(--ds-dark-status-critical);
+  --footer-cell-hover: rgba(248, 250, 252, 0.1);
+
+  /* dark steps of the same 8 chart slots - re-validated against --card's dark value
+     (--brand-panel-navy), not a straight light-mode carry-over (see light-mode comment above) */
+  --chart-1: var(--brand-attention-dark);
+  --chart-2: #199e70;
+  --chart-3: #c98500;
+  --chart-4: #008300;
+  --chart-5: #9085e9;
+  --chart-6: var(--brand-signal-error-dark-bg);
+  --chart-7: #d55181;
+  --chart-8: #d95926;
+
+  /* the analytics roles' dark steps (see the light-mode comment) */
+  --chart-processed: #1a9e74;
+  --chart-pending: var(--ds-dark-status-warning);
+  --chart-failed: var(--ds-dark-status-critical);
+  --chart-series: #6f91c0;
+  /* the year ramp turned around: on navy the current year is the lightest step */
+  --chart-year-1: #24497a;
+  --chart-year-2: #3d6aa6;
+  --chart-year-3: #6f91c0;
+  --chart-year-4: #9db8dd;
+  --chart-year-5: #cfe0f5;
+  /* the quality ramp turned around: on navy the best level is the lightest step */
+  --chart-quality-1: #cfe0f5;
+  --chart-quality-2: #9db8dd;
+  --chart-quality-3: #6f91c0;
+  --chart-quality-4: #3d6aa6;
+  /* the journey activities' dark steps - proposed (pending the designer), the dark chart slots of
+     the same hues, all carrying navy text */
+  --chart-stage-1: #5b9be8;
+  --chart-stage-2: #d95926;
+  --chart-stage-3: #199e70;
+  --chart-stage-4: #c98500;
+  --chart-stage-5: #d55181;
+  --chart-stage-6: #2e9a2e;
+  --chart-stage-1-foreground: #001e46;
+  --chart-stage-2-foreground: #001e46;
+  --chart-stage-3-foreground: #001e46;
+  --chart-stage-4-foreground: #001e46;
+  --chart-stage-5-foreground: #001e46;
+  --chart-stage-6-foreground: #001e46;
+  /* the heatmap ramp on navy - proposed (pending the designer): from a step above the surface to
+     a light orange, so the hottest cell is the brightest */
+  --chart-heat-0: #16304f;
+  --chart-heat-1: #3d3346;
+  --chart-heat-2: #7a3f2c;
+  --chart-heat-3: #d0703a;
+  --chart-heat-4: #f2a274;
+  --chart-heat-0-foreground: #f8fafc;
+  --chart-heat-1-foreground: #f8fafc;
+  --chart-heat-2-foreground: #f8fafc;
+  --chart-heat-3-foreground: #001e46;
+  --chart-heat-4-foreground: #001e46;
+}
+
+/* Large desktop and up (≥ 1536px, = 2xl): each panel role's minimum takes its one step of its own -
+   there is room beside it now - before --panel-scale carries it onto the wall and big screens. */
+@media (min-width: 96rem) {
+  :root {
+    --panel-compact: clamp(
+      calc(20rem * var(--panel-scale)),
+      18vw,
+      calc(26rem * var(--panel-scale))
+    );
+    --panel-list: clamp(calc(22rem * var(--panel-scale)), 20vw, calc(30rem * var(--panel-scale)));
+    --panel-content: clamp(
+      calc(26rem * var(--panel-scale)),
+      22vw,
+      calc(34rem * var(--panel-scale))
+    );
+    --panel-details: clamp(
+      calc(30rem * var(--panel-scale)),
+      25vw,
+      calc(40rem * var(--panel-scale))
+    );
+  }
+}
+
+/* Wall screen (≥ 2560px, = --breakpoint-3xl): every type step one standard step up, and every
+   side panel the same ×1.125, so a panel keeps fitting the text that just grew inside it. */
+@media (min-width: 160rem) {
+  :root {
+    --panel-scale: 1.125;
+    --type-xs: 1.125rem;
+    --type-xs-leading: 1.75rem;
+    --type-sm: 1.125rem;
+    --type-sm-leading: 1.75rem;
+    --type-base: 1.125rem;
+    --type-base-leading: 1.75rem;
+    --type-lg: 1.25rem;
+    --type-lg-leading: 1.75rem;
+    --type-xl: 1.5rem;
+    --type-xl-leading: 2rem;
+    --type-2xl: 1.875rem;
+    --type-2xl-leading: 2.25rem;
+    --type-3xl: 2.25rem;
+    --type-3xl-leading: 2.5rem;
+  }
+}
+
+/* Big screen (≥ 3840px, = --breakpoint-4xl): two standard steps up, panels ×1.25. */
+@media (min-width: 240rem) {
+  :root {
+    --panel-scale: 1.25;
+    --type-xs: 1.25rem;
+    --type-xs-leading: 1.75rem;
+    --type-sm: 1.25rem;
+    --type-sm-leading: 1.75rem;
+    --type-base: 1.25rem;
+    --type-base-leading: 1.75rem;
+    --type-lg: 1.5rem;
+    --type-lg-leading: 2rem;
+    --type-xl: 1.875rem;
+    --type-xl-leading: 2.25rem;
+    --type-2xl: 2.25rem;
+    --type-2xl-leading: 2.5rem;
+    --type-3xl: 3rem;
+    --type-3xl-leading: 1;
+  }
+}
+
+@theme inline {
+  /* fonts - single stack covers Latin + Arabic scripts, browser picks the right one per codepoint */
+  --font-sans: 'Open Sans', 'Noto Sans Arabic', Arial, sans-serif;
+
+  /* type scale -> text-* utilities (values and screen steps in the :root --type-* block above) */
+  --text-xs: var(--type-xs);
+  --text-xs--line-height: var(--type-xs-leading);
+  --text-sm: var(--type-sm);
+  --text-sm--line-height: var(--type-sm-leading);
+  --text-base: var(--type-base);
+  --text-base--line-height: var(--type-base-leading);
+  --text-lg: var(--type-lg);
+  --text-lg--line-height: var(--type-lg-leading);
+  --text-xl: var(--type-xl);
+  --text-xl--line-height: var(--type-xl-leading);
+  --text-2xl: var(--type-2xl);
+  --text-2xl--line-height: var(--type-2xl-leading);
+  --text-3xl: var(--type-3xl);
+  --text-3xl--line-height: var(--type-3xl-leading);
+
+  /* wall and big screens: 3xl: from 2560px, 4xl: from 3840px - the same widths
+     the type scale steps up at */
+  --breakpoint-3xl: 160rem;
+  --breakpoint-4xl: 240rem;
+
+  /* side-panel widths -> w-panel-* / min-w-panel-* / max-w-panel-* (values and the screen steps in
+     the :root --panel-* block above). A grid template takes the same width as var(--panel-list).
+     The four roles come first: a panel takes one of them, and a numbered token only where a
+     one-off width is genuinely needed (a design reference's own measurement). */
+  --container-panel-compact: var(--panel-compact);
+  --container-panel-list: var(--panel-list);
+  --container-panel-content: var(--panel-content);
+  --container-panel-details: var(--panel-details);
+
+  --container-panel-56: var(--panel-56);
+  --container-panel-64: var(--panel-64);
+  --container-panel-72: var(--panel-72);
+  --container-panel-80: var(--panel-80);
+  --container-panel-88: var(--panel-88);
+  --container-panel-96: var(--panel-96);
+  --container-panel-104: var(--panel-104);
+  --container-panel-112: var(--panel-112);
+  --container-panel-120: var(--panel-120);
+  --container-panel-136: var(--panel-136);
+
+  /* corner radii - proportional to the single --radius value above (at the old 10px base these are
+     6/8/10/14px, the same steps as before), so --radius: 0 squares every step, xl included */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  /* semantic colors -> Tailwind utilities (bg-background, text-foreground, bg-primary, ...) */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-border: var(--secondary-border);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-attention: var(--attention);
+  --color-attention-foreground: var(--attention-foreground);
+  --color-attention-high: var(--attention-high);
+  --color-attention-high-foreground: var(--attention-high-foreground);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-input: var(--input);
+  --color-input-focus: var(--input-focus);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-processed: var(--chart-processed);
+  --color-chart-pending: var(--chart-pending);
+  --color-chart-failed: var(--chart-failed);
+  --color-chart-series: var(--chart-series);
+  --color-chart-year-1: var(--chart-year-1);
+  --color-chart-year-2: var(--chart-year-2);
+  --color-chart-year-3: var(--chart-year-3);
+  --color-chart-year-4: var(--chart-year-4);
+  --color-chart-year-5: var(--chart-year-5);
+  --color-chart-quality-1: var(--chart-quality-1);
+  --color-chart-quality-2: var(--chart-quality-2);
+  --color-chart-quality-3: var(--chart-quality-3);
+  --color-chart-quality-4: var(--chart-quality-4);
+
+  /* registers these as real Tailwind "animate-*" utilities (not just a plain CSS class) so the
+     data-[state=open]:/data-[state=closed]: variant prefixes used on CollapsibleContent actually
+     generate matching CSS - a plain .animate-sidebar-submenu-down class defined outside @theme is
+     invisible to Tailwind's variant engine, so those prefixed classes were compiling to nothing and
+     the submenu was silently snapping open/closed with zero animation (confirmed via
+     getComputedStyle().animationName === 'none' on the collapsible content in dev tools). */
+  --animate-sidebar-submenu-down: sidebar-submenu-down 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sidebar-submenu-up: sidebar-submenu-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/*
+ * Sidebar submenu collapse/expand - deliberately NOT tw-animate-css's built-in
+ * animate-accordion-down/up: those target Radix Accordion's
+ * --radix-accordion-content-height, which Radix Collapsible (what
+ * shared/ui/Collapsible.tsx actually wraps) never sets, so the height keyframe
+ * falls back to animating straight to "auto" - a value CSS cannot interpolate,
+ * so it just snaps open/closed instead of sliding. These reference the correct
+ * --radix-collapsible-content-height var, animate height + opacity together,
+ * and use the same "ease-out expo" curve and durations as Vitip.One.UI's
+ * sidebar (see MenuItem.tsx's chevron transition for the matching curve).
+ * Named distinctly from tw-animate-css's own animate-collapsible-down/up
+ * utility (which has this project's same bug - it targets the same var
+ * correctly, but with a flatter default ease/duration) to avoid relying on
+ * import-order cascade to win. The utility classes themselves (.animate-sidebar-submenu-down/up)
+ * are generated by Tailwind from the --animate-sidebar-submenu-* tokens in the @theme block above -
+ * they must be real Tailwind utilities, not plain CSS classes, for the data-[state=...]: variant
+ * prefixes on CollapsibleContent to actually compile to anything.
+ */
+@keyframes sidebar-submenu-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+@keyframes sidebar-submenu-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+/*
+ * Floating nav menu (widgets/FloatingNavMenu) - expanded-mode sub-button
+ * enter/exit, ported from Vitip.One.UI's globals.css. Referenced by name from
+ * inline `animation:` styles (the delays are computed per button index), so
+ * plain @keyframes are enough - no Tailwind utility/@theme token needed.
+ * CSS transforms don't auto-flip with `dir` (see the Responsive design hard
+ * rule in CLAUDE.md), so the -rtl variants mirror both the skew and the slide
+ * direction; the widget picks the keyframe name off the active direction.
+ */
+@keyframes nav-sub-slide-in {
+  from {
+    opacity: 0;
+    transform: skewX(-8deg) translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: skewX(-8deg);
+  }
+}
+@keyframes nav-sub-slide-out {
+  from {
+    opacity: 1;
+    transform: skewX(-8deg);
+  }
+  to {
+    opacity: 0;
+    transform: skewX(-8deg) translateX(18px);
+  }
+}
+@keyframes nav-sub-slide-in-rtl {
+  from {
+    opacity: 0;
+    transform: skewX(8deg) translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: skewX(8deg);
+  }
+}
+@keyframes nav-sub-slide-out-rtl {
+  from {
+    opacity: 1;
+    transform: skewX(8deg);
+  }
+  to {
+    opacity: 0;
+    transform: skewX(8deg) translateX(-18px);
+  }
+}
+
+/* Site-marker glow pulse on the home dashboard map (shared/ui Map3DView's
+ * marker dots) - ported from Vitip.One.UI's mapbox-map.tsx injected style. */
+@keyframes map-marker-pulse {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.2;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+}
+
+/* Auth-bootstrap loader (src/app/router/AuthBootstrapSkeleton.tsx) - two counter-rotating rings
+ * around a glowing pulsing logo, ported from Vitip.One.UI's page-transition loader
+ * (app/providers/page-loader.tsx). Its hardcoded #00b3ff/#00122b happen to already be this app's
+ * --brand-attention/--brand-primary-midnight, so the port recolors to --primary (theme-aware)
+ * instead of introducing new hex values. */
+@keyframes auth-loader-spin-cw {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes auth-loader-spin-ccw {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes auth-loader-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--primary) 50%, transparent));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--primary) 90%, transparent));
+  }
+}
+
+/*
+ * shared/ui BrandPulseRail - the vitronic logo beating like a heart, rolling a rail of
+ * caller-supplied actions out toward the reading-end side, capped by the enforcement-camera
+ * icon (VtWebGuiIcons HOUSINGCCH) that fires a two-blink shutter flash once the rail is
+ * fully out. Applied through inline `animation:` with per-index delays (same pattern as
+ * nav-sub-slide-in above), so plain @keyframes are enough - a --animate-* @theme token is
+ * only needed when an animation is consumed through a Tailwind variant-prefixed class
+ * (data-[state=...]:animate-*), which none of these are.
+ * CSS transforms don't auto-flip with `dir` (Responsive design hard rule in CLAUDE.md), so
+ * the item slide has -rtl twins the component picks by name off useIsRtl(); the heartbeat
+ * and the flash are direction-symmetric and need none.
+ * Tailwind v4 split scale/translate out of `transform` into standalone CSS properties, so
+ * these animate `scale`/`translate` directly - which also means the heartbeat composes with
+ * any `rotate` set on the same element instead of clobbering it.
+ */
+
+/* Real cardiac double-thump: systole, quick second beat, then a long diastolic rest -
+   deliberately not a sine-wave animate-pulse. Peaks at 10% and 30% of a 1.4s cycle
+   (~140ms apart, roughly a real S1/S2 split), flat from 45% to 100%. Scale only (no
+   color/opacity) so this perpetual animation can never be caught mid-interpolation by an
+   axe contrast check - see the Button transition-colors / Radix exit-animation precedent
+   in CLAUDE.md's Accessibility section. */
+@keyframes brand-heartbeat {
+  0% {
+    scale: 1;
+  }
+  10% {
+    scale: 1.12;
+  }
+  20% {
+    scale: 1;
+  }
+  30% {
+    scale: 1.09;
+  }
+  45% {
+    scale: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes brand-rail-item-in {
+  from {
+    opacity: 0;
+    translate: -18px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes brand-rail-item-in-rtl {
+  from {
+    opacity: 0;
+    translate: 18px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes brand-rail-item-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: -18px 0;
+  }
+}
+@keyframes brand-rail-item-out-rtl {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 18px 0;
+  }
+}
+
+/* Speed-camera shutter: two hard blinks then dark. Exactly two flashes in a single
+   700ms one-shot run, i.e. well under WCAG 2.3.1's three-flashes-per-second threshold -
+   this bound is deliberate, not incidental. Suppressed entirely under
+   prefers-reduced-motion (see shared/lib's usePrefersReducedMotion). */
+@keyframes brand-camera-flash {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  40% {
+    opacity: 1;
+  }
+}
+
+/* Scrollbars are hidden app-wide — wheel / touch / keyboard scrolling still works.
+ * scrollbar-width is inherited, so :root covers every scrollable descendant.
+ * The standard property is scoped to Firefox only (the one engine without
+ * ::-webkit-scrollbar): Chromium 121+ also supports it, and setting it there
+ * would make Chromium ignore the ::-webkit-scrollbar rules below. */
+@supports not selector(::-webkit-scrollbar) {
+  :root {
+    scrollbar-width: none;
+  }
+}
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/*
+ * Domain picker (features/visible-menu's DomainPicker) opening sequence: the spokes draw out from
+ * the centre, the domain nodes fly in from further out - large and blurred - and settle on the
+ * ring one after another, then the centre logo drops in from above and lands with a small bounce.
+ * Referenced by name from inline `animation:` styles (the delays are per node), like the floating
+ * nav's keyframes above. A node's anchor is placed on the ring by `transform`; `scale` (a separate
+ * property, applied about the ring's centre) is what pushes it outward, so the two compose.
+ */
+@keyframes domain-sector-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes domain-node-in {
+  from {
+    opacity: 0;
+    scale: 1.45;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    filter: none;
+  }
+}
+@keyframes domain-core-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-140%) scale(0.7);
+    filter: blur(10px);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(6%) scale(1.06);
+    filter: blur(2px);
+  }
+  80% {
+    transform: translateY(-2%) scale(0.98);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+/* the domain picker's centre: the hovered domain's icon swaps in for the logo */
+@keyframes domain-core-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-25deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* the domain picker's status panel: each row slides in from the reading direction's end */
+:root {
+  --domain-panel-shift: 0.75rem;
+}
+[dir='rtl'] {
+  --domain-panel-shift: -0.75rem;
+}
+@keyframes domain-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--domain-panel-shift));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .domain-picker-anim,
+  .domain-picker-panel * {
+    animation: none !important;
+  }
+}

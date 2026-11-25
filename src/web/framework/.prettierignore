@@ -1,0 +1,21 @@
+dist
+coverage
+test-results
+.scannerwork
+
+# Handlebars templates - Prettier has no Handlebars parser and errors trying to parse the
+# {{mustache}} syntax as if it were plain TSX/JS
+plop-templates/**/*.hbs
+
+# Managed by pnpm, not hand-formatted
+pnpm-lock.yaml
+
+# the standalone host build
+dist-host
+
+# Playwright output
+playwright-report
+
+# storybook/'s own build output and node_modules
+storybook/storybook-static
+storybook/node_modules

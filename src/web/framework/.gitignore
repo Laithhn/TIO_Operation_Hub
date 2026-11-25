@@ -1,0 +1,43 @@
+# Only meaningful once this directory is its own repository (framework-split P4) - while nested
+# in one-web, the root .gitignore already covers everything below.
+
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output (the standalone host)
+dist-host/
+*.tsbuildinfo
+*.local
+
+# env
+.env.local
+.env.*.local
+
+# logs
+npm-debug.log*
+pnpm-debug.log*
+*.log
+
+# editor / os
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# testing / lint caches / scanner work dir
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.eslintcache
+.scannerwork/
+
+# generated per-pipeline-run - published as a build artifact, not committed
+sbom.cdx.json
+*.tgz
+
+# storybook/ is its own pnpm workspace project (separate node_modules) - see pnpm-workspace.yaml
+storybook/node_modules/
+storybook/storybook-static/

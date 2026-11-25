@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "Home",
+    "uiComponents": "UI Components",
+    "commandCenter": "Command Center",
+    "domains": {
+      "dashboard": "Dashboard",
+      "enforcement": "Enforcement",
+      "intelligence": "Intelligence",
+      "monitoring": "Monitoring",
+      "diagnostics": "Diagnostics",
+      "configuration": "Configuration",
+      "administration": "Administration",
+      "aiAssistant": "AI Assistant"
+    },
+    "domainDescriptions": {
+      "dashboard": "Operational overview and KPIs",
+      "enforcement": "Traffic law enforcement",
+      "intelligence": "Vehicle and person search, case profiles",
+      "monitoring": "Device health and site monitoring",
+      "diagnostics": "System diagnostics and logs",
+      "configuration": "Sites, devices and rules setup",
+      "administration": "Users, roles and permissions",
+      "aiAssistant": "AI-powered assistance"
+    }
+  }
+}

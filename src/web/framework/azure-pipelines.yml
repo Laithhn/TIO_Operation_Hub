@@ -1,0 +1,249 @@
+# CI pipeline for the @vitip/web-framework repository (Azure DevOps, aedevazure.vitronic.de) -
+# INERT while this directory still lives inside the one-web repository (Azure only runs the yaml a
+# pipeline is registered to, and one-web's is its root azure-pipelines.yml, which already fans out
+# to this package's verify/Sonar/version gates). It becomes live when framework/ is extracted to
+# its own repository (framework-split P4, see one-web's docs/FRAMEWORK_SPLIT_PLAN.md §9) and
+# registered as that repository's pipeline. Same self-hosted agent, secrets and conventions as
+# one-web's pipeline - read that file's header for the one-time prerequisites (SONAR_TOKEN secret
+# variable, Contribute permission for the release tag, Docker on the agent for gitleaks/Trivy).
+#
+# Deliberately NOT here (vs. one-web's pipeline): no Docker image (the framework ships as source
+# to applications, it has no deployable of its own - the standalone host is a dev/showcase build),
+# no Playwright job yet (follow-up: a host e2e suite - see the plan's P3.5 note), no bundle-size or
+# security-headers gates (application concerns).
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  SONAR_HOST_URL: 'http://aedevbm.vitronic.de:9000'
+  # Pinned scanner images - bump deliberately (see one-web's pipeline for why never :latest).
+  GITLEAKS_IMAGE: 'zricethezav/gitleaks:v8.30.1'
+  TRIVY_IMAGE: 'aquasec/trivy:0.72.0'
+  TRIVY_DB_REPOSITORY: 'mirror.gcr.io/aquasec/trivy-db:2,ghcr.io/aquasecurity/trivy-db:2,public.ecr.aws/aquasecurity/trivy-db:2'
+  CLEANUP_IMAGE: 'alpine:3.23.5'
+
+jobs:
+  - job: Build
+    displayName: 'Verify, scan, release'
+    pool:
+      name: LinuxAgents
+    steps:
+      # Heals root-owned residue a previous containerized step may have left in this agent's
+      # _work folder before checkout tries to clean it - see one-web's pipeline for the history.
+      - script: |
+          if [ -d "$(Build.SourcesDirectory)" ]; then
+            docker run --rm -v "$(Build.SourcesDirectory):/w" $(CLEANUP_IMAGE) chown -R "$(id -u):$(id -g)" /w
+          fi
+        displayName: Reset workspace ownership (pre-checkout)
+
+      # Full history: gitleaks scans every commit and check-version-bump diffs HEAD against its
+      # parent. persistCredentials keeps the checkout's auth for the release-tag job's push.
+      - checkout: self
+        fetchDepth: 0
+        persistCredentials: true
+
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '24.x'
+        displayName: 'Install Node.js'
+
+      # pnpm pinned from package.json's packageManager field - corepack is deliberately not used
+      # (it bypasses the corporate Artifactory .npmrc).
+      - script: |
+          PNPM_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")
+          npm install -g "pnpm@${PNPM_VERSION}"
+        displayName: Install pnpm (pinned via packageManager)
+
+      - script: pnpm install --frozen-lockfile
+        displayName: Install dependencies
+
+      # Fails fast if this commit changes tracked files but doesn't bump package.json's version /
+      # add a README history row - scripts/check-version-bump.ts.
+      - script: pnpm run check-version-bump
+        displayName: Check version bump + README history row
+
+      - script: |
+          docker run --rm -v "$(Build.SourcesDirectory):/repo" $(GITLEAKS_IMAGE) \
+            detect --source /repo --log-opts="--all" --verbose --redact
+        displayName: Secret scan (gitleaks)
+
+      # typecheck + lint + Steiger + page-test enforcement + theme-token/i18n-parity checks + unit
+      # tests with coverage (writes coverage/lcov.info for Sonar, cobertura + junit for the publish
+      # tasks below).
+      - script: pnpm verify
+        displayName: Verify (typecheck, lint, FSD, page tests, theme/i18n, tests + coverage)
+
+      - task: PublishTestResults@2
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: 'JUnit'
+          testResultsFiles: 'test-results/junit.xml'
+        displayName: Publish test results
+
+      - task: PublishCodeCoverageResults@2
+        condition: succeededOrFailed()
+        inputs:
+          summaryFileLocation: 'coverage/cobertura-coverage.xml'
+        displayName: Publish code coverage
+
+      # The standalone host (index.html + dev/) must keep building - it's how the framework is
+      # demoed and where its component showcase lives.
+      - script: pnpm run build:host
+        displayName: Build the standalone host
+
+      - script: pnpm exec commitlint --last --verbose
+        displayName: Lint last commit message
+
+      - script: |
+          docker run --rm -e TRIVY_DB_REPOSITORY -v trivy-db-cache:/root/.cache/trivy \
+            -v "$(Build.SourcesDirectory):/repo" -w /repo $(TRIVY_IMAGE) \
+            fs --scanners vuln --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed pnpm-lock.yaml
+        displayName: Dependency vulnerability scan (Trivy fs)
+
+      - script: |
+          docker run --rm -e TRIVY_DB_REPOSITORY -v trivy-db-cache:/root/.cache/trivy \
+            -v "$(Build.SourcesDirectory):/repo" -w /repo $(TRIVY_IMAGE) \
+            fs --format cyclonedx --output /repo/sbom.cdx.json .
+        displayName: Generate SBOM (Trivy, CycloneDX)
+
+      - task: PublishBuildArtifacts@1
+        inputs:
+          PathtoPublish: 'sbom.cdx.json'
+          ArtifactName: 'sbom'
+        displayName: Publish SBOM artifact
+
+      # sonar-project.properties here = the vitip-web-framework SonarQube project.
+      - script: pnpm sonar:gate
+        displayName: SonarQube scan + quality gate
+        env:
+          SONAR_TOKEN: $(SONAR_TOKEN)
+
+  # The framework's own Playwright suite against its standalone host (e2e/: shell/chrome
+  # behaviour + axe scans). Same containerized `docker run` pattern as one-web's E2E job - read
+  # that file's comments for why (agent `container:` bug, no sudo for browser deps, ~/.npmrc).
+  # Keep the image tag in lockstep with @playwright/test's resolved version in pnpm-lock.yaml.
+  - job: E2E
+    displayName: 'Playwright e2e (host + accessibility/axe)'
+    dependsOn: Build
+    pool:
+      name: LinuxAgents
+    steps:
+      - script: |
+          if [ -d "$(Build.SourcesDirectory)" ]; then
+            docker run --rm -v "$(Build.SourcesDirectory):/w" $(CLEANUP_IMAGE) chown -R "$(id -u):$(id -g)" /w
+          fi
+        displayName: Reset workspace ownership (pre-checkout)
+
+      - checkout: self
+
+      - script: |
+          NPMRC_MOUNTS=()
+          if [ -f "$HOME/.npmrc" ]; then
+            NPMRC_MOUNTS+=(-v "$HOME/.npmrc:/root/.npmrc:ro")
+            CAFILE=$(grep -oP '^\s*cafile\s*=\s*\K.+' "$HOME/.npmrc" || true)
+            if [ -n "$CAFILE" ] && [ -f "$CAFILE" ]; then
+              NPMRC_MOUNTS+=(-v "$CAFILE:$CAFILE:ro")
+            fi
+          fi
+          PNPM_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")
+          AGENT_UID=$(id -u)
+          AGENT_GID=$(id -g)
+          docker run --rm --ipc=host \
+            "${NPMRC_MOUNTS[@]}" \
+            -v "$(pwd):/work" -w /work \
+            mcr.microsoft.com/playwright:v1.62.1-noble \
+            bash -c "npm install -g pnpm@${PNPM_VERSION} && pnpm install --frozen-lockfile && pnpm exec playwright test; status=\$?; chown -R ${AGENT_UID}:${AGENT_GID} /work; exit \$status"
+        displayName: Build the host and run Playwright e2e (containerized via docker run)
+
+      - task: PublishBuildArtifacts@1
+        condition: failed()
+        inputs:
+          PathtoPublish: 'playwright-report'
+          ArtifactName: 'playwright-report'
+        displayName: Publish Playwright report (on failure)
+
+  # Component documentation (storybook/ - an isolated pnpm workspace sub-package, see
+  # docs/decisions/storybook-in-repo-isolated-subpackage.md) never installs into a consuming
+  # application's node_modules, which is exactly why one-web's own pipeline can't run this job for
+  # us the way it runs pnpm verify: only a checkout of THIS repo's own root (which this pipeline
+  # always is) has storybook/'s deps in its pnpm-workspace.yaml at all. Independent of Build - no
+  # shared output - so it runs in parallel rather than serialized after it. Note for whoever next
+  # touches Build's Trivy fs scan: pnpm-lock.yaml now also carries storybook/'s transitive tree,
+  # so expect findings there that have nothing to do with shipped application code.
+  - job: Storybook
+    displayName: 'Component documentation (Storybook)'
+    pool:
+      name: LinuxAgents
+    steps:
+      - script: |
+          if [ -d "$(Build.SourcesDirectory)" ]; then
+            docker run --rm -v "$(Build.SourcesDirectory):/w" $(CLEANUP_IMAGE) chown -R "$(id -u):$(id -g)" /w
+          fi
+        displayName: Reset workspace ownership (pre-checkout)
+
+      - checkout: self
+
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '24.x'
+        displayName: 'Install Node.js'
+
+      - script: |
+          PNPM_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")
+          npm install -g "pnpm@${PNPM_VERSION}"
+        displayName: Install pnpm (pinned via packageManager)
+
+      # Installs both workspace projects (root + storybook/) - pnpm-workspace.yaml lists
+      # storybook explicitly, see docs/decisions/storybook-in-repo-isolated-subpackage.md.
+      - script: pnpm install --frozen-lockfile
+        displayName: Install dependencies
+
+      # typecheck + lint + the check-story-coverage.ts gate + a production build.
+      - script: pnpm --filter @vitip/web-framework-storybook run verify
+        displayName: Verify Storybook (typecheck, lint, story coverage, build)
+
+      - task: PublishBuildArtifacts@1
+        inputs:
+          PathtoPublish: 'storybook/storybook-static'
+          ArtifactName: 'storybook-static'
+        displayName: Publish Storybook static build
+
+  # Tags the release commit `v<package.json version>` once every gate has passed - see one-web's
+  # pipeline for the auth history behind persistCredentials.
+  - job: Release
+    displayName: 'Tag release commit'
+    dependsOn:
+      - Build
+      - E2E
+      - Storybook
+    pool:
+      name: LinuxAgents
+    steps:
+      - script: |
+          if [ -d "$(Build.SourcesDirectory)" ]; then
+            docker run --rm -v "$(Build.SourcesDirectory):/w" $(CLEANUP_IMAGE) chown -R "$(id -u):$(id -g)" /w
+          fi
+        displayName: Reset workspace ownership (pre-checkout)
+
+      - checkout: self
+        fetchDepth: 0
+        persistCredentials: true
+
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '24.x'
+        displayName: 'Install Node.js'
+
+      - script: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists - skipping."
+          else
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
+        displayName: Tag release commit

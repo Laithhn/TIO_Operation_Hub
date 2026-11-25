@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": [
+    "vite.config.ts",
+    "vite-plugin.ts",
+    "vitest.config.ts",
+    "vitest-shared.ts",
+    "playwright.config.ts",
+    "playwright-shared.ts",
+    "plop-shared.ts",
+    "e2e-utils.ts",
+    "eslint.config.js",
+    "steiger.config.ts",
+    "scripts",
+    "e2e"
+  ]
+}

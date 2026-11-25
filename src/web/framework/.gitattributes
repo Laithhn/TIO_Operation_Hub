@@ -1,0 +1,8 @@
+# Forces every text file to check out with LF endings even under this machine's
+# core.autocrlf=true, and to be diffed/normalized as text. Without this, a fresh
+# checkout on Windows writes CRLF while Prettier's default `endOfLine: "lf"`
+# checks working-tree bytes, so `prettier --check .` (and `pnpm verify`) fails on
+# files nobody actually edited - confirmed while comparing this repo against a
+# sibling checkout, where several untouched files diffed as 100% rewritten purely
+# from line-ending drift.
+* text=auto eol=lf

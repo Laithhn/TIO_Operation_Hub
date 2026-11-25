@@ -1,0 +1,11 @@
+import { describe, expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import { renderWithProviders } from '@app/test/renderWithProviders'
+import {{pascalCase name}}Page from './index'
+
+describe('{{pascalCase name}}Page', () => {
+  it('renders', () => {
+    renderWithProviders(<{{pascalCase name}}Page />)
+    expect(screen.getByRole('heading', { name: /{{title}}/i })).toBeInTheDocument()
+  })
+})

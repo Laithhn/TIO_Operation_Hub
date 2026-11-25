@@ -1,0 +1,21 @@
+# Settings for this repository on its own (pnpm 11 reads build approvals and the cooldown only
+# from here). `packages` adds storybook/ - an isolated sub-package for the component-documentation
+# toolchain (the root package itself is always an implicit workspace project, with or without a
+# `packages` list). storybook/ is deliberately NOT listed in any consuming application's own
+# workspace file (see one-web's pnpm-workspace.yaml, which only lists `framework`), so Storybook's
+# dependency tree is never installed into an application's node_modules. Its own package.json
+# depends on this package via `workspace:*` and resolves the framework's runtime deps
+# (react-leaflet, recharts, ...) by Node's normal parent-directory node_modules walk-up rather
+# than redeclaring them - see docs/decisions/storybook-in-repo-isolated-subpackage.md. When nested
+# as a submodule inside an application, the application's own workspace file is the one that
+# matters (see .npmrc for the guard that keeps a nested pnpm from re-installing here).
+packages:
+  - 'storybook'
+allowBuilds:
+  esbuild: true
+  msw: true
+  # Native resolver used by eslint-plugin-import-x's TypeScript resolver - a napi-rs addon build.
+  unrs-resolver: true
+# Supply-chain cooldown: refuse any package version published less than 7 days ago (minutes) -
+# same policy as one-web's pnpm-workspace.yaml.
+minimumReleaseAge: 10080

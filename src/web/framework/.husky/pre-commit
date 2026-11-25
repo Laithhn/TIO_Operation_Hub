@@ -1,0 +1,5 @@
+# Calls the binary directly, never `pnpm exec`: when this repo is a submodule inside an application,
+# a pnpm process rooted here (it sees this repo's pnpm-workspace.yaml) would re-install a standalone
+# node_modules over the application-owned one - confirmed the hard way (V1.4.1). The bin exists in
+# both layouts (lint-staged is a devDependency of this package).
+node_modules/.bin/lint-staged

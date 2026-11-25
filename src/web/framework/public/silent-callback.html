@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Hidden-iframe landing page for the OIDC silent-SSO probe - never shown to the user.
+         External classic script, not inline: production CSP is script-src 'self' with no
+         'unsafe-inline' and no hash to keep in sync (same pattern as /theme-init.js). -->
+    <script src="/silent-callback.js"></script>
+  </head>
+  <body></body>
+</html>

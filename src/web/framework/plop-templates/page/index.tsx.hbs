@@ -1,0 +1,12 @@
+import { useTranslation } from 'react-i18next'
+import { Typography } from '@vitip/web-framework/ui'
+
+export default function {{pascalCase name}}Page() {
+  const { t } = useTranslation()
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Typography variant="headline">{t('pages.{{camelCase name}}.title', '{{title}}')}</Typography>
+    </div>
+  )
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/**/*.test.{ts,tsx}",
+    // Barrel files ARE the public API of every FSD slice (consumed by applications through this
+    // package's `exports` map, not by the package itself) - a barrel export having no *current*
+    // internal consumer is normal, not dead code. Same reasoning as one-web's own knip.json.
+    "src/**/index.ts",
+    "scripts/**/*.ts",
+    "e2e/**/*.spec.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "dev/**/*.{ts,tsx}", "scripts/**/*.ts", "e2e/**/*.ts"]
+}

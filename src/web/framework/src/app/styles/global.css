@@ -1,0 +1,36 @@
+@import './theme.css';
+@import 'react-day-picker/style.css';
+
+/* wire the DatePicker (shared/ui/DatePicker.tsx) into our design tokens instead of its own defaults */
+.rdp-root {
+  --rdp-accent-color: var(--color-primary);
+  --rdp-accent-background-color: var(--color-accent);
+  --rdp-day-height: 2.25rem;
+  --rdp-day-width: 2.25rem;
+  --rdp-font-family: var(--font-sans);
+  --rdp-day_button-border-radius: var(--radius-sm);
+}
+
+/* Deliberately NOT overriding html's font-size (browser default 16px, same as the
+ * Vitip.One.UI reference, which has no root font-size override anywhere either) -
+ * a prior 17px override here was meant to "match the reference type scale" but
+ * actually broke it: every rem-based Tailwind utility (h-8, h-9, h-10, padding,
+ * text-*, ...) scaled up 6.25% app-wide, so a declared h-10 (2.5rem) rendered at
+ * 42.5px instead of 40px, h-8 (2rem) at 34px instead of 32px, etc. - confirmed via
+ * getBoundingClientRect() against the reference's actual DOM, which has no such
+ * override and renders every rem value at its literal 16px-based size. */
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    /* text-base: text with no size class is body text, on the type scale (steps up on big screens) */
+    @apply bg-background text-foreground font-sans text-base antialiased;
+  }
+
+  ::selection {
+    @apply bg-accent text-accent-foreground;
+  }
+}

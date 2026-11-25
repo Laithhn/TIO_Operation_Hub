@@ -1,0 +1,85 @@
+/* Both map engines ship a hardcoded white popup with its own radius/shadow, which reads as a
+   foreign element on this app's surfaces and is unreadable in dark mode. These rules re-skin the
+   popup chrome (the frame + the little pointer triangle) with the same semantic tokens the rest
+   of the app uses, so the popup body can be plain JSX styled like any other card. It sits on
+   surface/base (`--card`, white in light mode), like every popup that floats over the app.
+
+   Kept in widgets/BaseMap rather than shared/ui's Map.css because the popup is BaseMap's own
+   feature - Map stays a bare map primitive with no opinion about popups (see its own doc comment:
+   "compose markers, popups... as children"). */
+
+.leaflet-popup-content-wrapper {
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  padding: 0;
+}
+
+.leaflet-popup-content {
+  margin: 0;
+  /* Leaflet hardcodes an inline width on this element from its own measurement pass; the popup
+     body sizes itself, so let the content win. */
+  width: auto !important;
+  min-width: 15rem;
+}
+
+.leaflet-popup-tip {
+  background: var(--card);
+  border-inline-end: 1px solid var(--border);
+  border-block-end: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--muted-foreground);
+  padding: 0.5rem 0.5rem 0 0;
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover {
+  color: var(--foreground);
+}
+
+/* MapLibre's own stylesheet arrives later, with its lazy chunk, and sets the same selectors (a
+   white popup, a white pointer) - so these rules go one class deeper to win whichever loads last. */
+.maplibregl-popup .maplibregl-popup-content {
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  padding: 0;
+}
+
+.maplibregl-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-block-start-color: var(--card);
+}
+
+.maplibregl-popup .maplibregl-popup-close-button {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Cluster bubble (Leaflet divIcon). The outer .map-cluster-icon is Leaflet's own wrapper - it
+   must stay transparent/borderless, since Leaflet gives a divIcon a default white box. The inner
+   <span> carries the look, and its background colour is set inline per-cluster. */
+.map-cluster-icon {
+  background: transparent;
+  border: 0;
+}
+
+.map-cluster-icon > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 2px solid var(--brand-off-white);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  color: var(--brand-off-white);
+  font-size: var(--type-xs); /* caption step of the type scale (theme.css) */
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}

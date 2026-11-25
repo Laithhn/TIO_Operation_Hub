@@ -1,0 +1,28 @@
+/* leaflet.css gives internal panes/controls z-index values up to 1000 (e.g.
+   .leaflet-top/.leaflet-bottom), and .leaflet-container itself has `position: relative` but no
+   z-index of its own, so it never forms a stacking context - those values compare directly
+   against the rest of the page instead of staying contained, letting the map render above
+   things like the mobile nav drawer (Sheet, z-50) or any dialog/popover. `isolation: isolate`
+   scopes all of Leaflet's internal z-index values to this element's own stacking context. */
+.leaflet-container {
+  isolation: isolate;
+}
+
+/* Ported verbatim from the legacy Azure.ViTIP.RRM/RRM.Web app
+   (proj/contents/mygeoview/index.scss) - a CSS filter over the SAME tile images, not a
+   separate dark tile provider, so the `dark` variant stays offline-capable. One rule for both
+   engines, so their dark maps are the same: Leaflet's tile images, and MapLibre's canvas (its
+   tiles - lines and markers are drawn outside the canvas, so the filter never tints them). */
+.map-dark-tile-layer img,
+.map-dark-canvas .maplibregl-canvas {
+  filter: grayscale(1) brightness(0.4) sepia(0.4) hue-rotate(170deg) saturate(2) contrast(2);
+}
+
+.map-dark-overlay {
+  position: absolute;
+  inset: 0;
+  /* --brand-primary's own value: the overlay tints the tiles with the brand navy. */
+  background-color: var(--brand-primary);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}

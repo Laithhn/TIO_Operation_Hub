@@ -1,0 +1,570 @@
+{
+  "app": {
+    "name": "ViTIP.One"
+  },
+  "theme": {
+    "toggle": "تبديل المظهر",
+    "light": "الوضع الفاتح",
+    "dark": "الوضع الداكن"
+  },
+  "language": {
+    "switch": "تغيير اللغة",
+    "title": "اللغة"
+  },
+  "auth": {
+    "loginTitle": "تسجيل الدخول",
+    "tagline": "منصة متقدمة لعمليات الأمن",
+    "description": "تابع إلى صفحة تسجيل الدخول الخاصة بمؤسستك للوصول إلى ViTIP.One.",
+    "signIn": "تسجيل الدخول",
+    "signingIn": "جاري تسجيل الدخول...",
+    "loginError": "تعذّر بدء عملية تسجيل الدخول. يرجى المحاولة مرة أخرى.",
+    "callbackErrorTitle": "تعذّر إكمال تسجيل الدخول",
+    "callbackErrorDescription": "حدث خطأ أثناء إكمال تسجيل الدخول. يرجى المحاولة مرة أخرى.",
+    "backToLogin": "العودة إلى تسجيل الدخول",
+    "profileErrorTitle": "تعذّر تحميل ملفك الشخصي",
+    "profileErrorDescription": "لقد سجّلت الدخول بنجاح، لكن تعذّر تحميل بيانات حسابك. يرجى المحاولة مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "logout": "تسجيل الخروج"
+  },
+  "user": {
+    "unknown": "مستخدم غير معروف"
+  },
+  "placeholder": {
+    "comingSoonTitle": "قريبًا",
+    "comingSoonHint": "هذه الشاشة على خارطة الطريق ولم يتم بناؤها بعد."
+  },
+  "floatingNav": {
+    "label": "القائمة العائمة",
+    "toggle": "تبديل قائمة التنقل",
+    "scrollUp": "تمرير القائمة لأعلى",
+    "scrollDown": "تمرير القائمة لأسفل",
+    "scrollSubUp": "تمرير القائمة الفرعية لأعلى",
+    "scrollSubDown": "تمرير القائمة الفرعية لأسفل"
+  },
+  "header": {
+    "notifications": "الإشعارات",
+    "noNotifications": "لا توجد إشعارات",
+    "openMenu": "فتح القائمة",
+    "enterFullScreen": "تفعيل ملء الشاشة",
+    "exitFullScreen": "إنهاء ملء الشاشة",
+    "search": "بحث",
+    "searchUnavailable": "البحث غير متاح بعد",
+    "accountMenu": "قائمة الحساب"
+  },
+  "topNav": {
+    "chooseDomain": "اختيار المجال",
+    "dragToMove": "اسحب لتحريك القائمة",
+    "showPages": "إظهار أسماء الصفحات",
+    "hidePages": "إخفاء أسماء الصفحات",
+    "layoutHorizontal": "عرض الصفحات أفقيًا",
+    "layoutVertical": "عرض الصفحات عموديًا",
+    "more": "المزيد"
+  },
+  "breadcrumb": {
+    "home": "الرئيسية"
+  },
+  "sideMenu": {
+    "platform": "المنصة",
+    "changeDomain": "تغيير المجال"
+  },
+  "sectionRail": {
+    "search": "البحث في الصفحات",
+    "noResults": "لا توجد صفحات",
+    "soon": "قريبًا",
+    "collapse": "طي القائمة",
+    "expand": "توسيع القائمة",
+    "toggleGroup": "إظهار صفحات {{name}} أو إخفاؤها"
+  },
+  "common": {
+    "loading": "جارٍ التحميل...",
+    "close": "إغلاق",
+    "mainNav": "التنقل الرئيسي",
+    "save": "حفظ",
+    "back": "رجوع",
+    "cancel": "إلغاء",
+    "create": "إنشاء",
+    "delete": "حذف",
+    "saving": "جارٍ الحفظ…",
+    "retry": "إعادة المحاولة",
+    "reload": "إعادة التحميل",
+    "somethingWentWrong": "حدث خطأ ما.",
+    "welcome": "مرحبًا",
+    "welcomeUser": "مرحبًا، {{name}}",
+    "basePageHint": "هذه صفحة أساسية. قم بتكوينها من مكونات shared/ui - لا تقم أبدًا بترميز الأنماط هنا.",
+    "pageNotFound": "الصفحة غير موجودة",
+    "pageNotFoundHint": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "backToHome": "العودة إلى الصفحة الرئيسية",
+    "fileUpload": {
+      "label": "رفع ملف",
+      "prompt": "اسحب وأفلت ملفًا هنا، أو انقر للتصفح",
+      "promptMultiple": "اسحب وأفلت الملفات هنا، أو انقر للتصفح",
+      "tooLarge": "الملف {{name}} كبير جدًا.",
+      "unsupportedType": "الملف {{name}} من نوع غير مدعوم.",
+      "remove": "إزالة {{name}}"
+    },
+    "table": {
+      "rowsPerPage": "عدد الصفوف في الصفحة",
+      "previousPage": "الصفحة السابقة",
+      "nextPage": "الصفحة التالية",
+      "noResults": "لا توجد نتائج.",
+      "filterPlaceholder": "تصفية…",
+      "clearFilter": "الكل",
+      "export": "تصدير",
+      "pageInfo": "صفحة {{page}} من {{pageCount}}",
+      "showingInfo": "عرض {{start}}-{{end}} من {{total}}"
+    },
+    "combobox": {
+      "placeholder": "اختر خيارًا...",
+      "searchPlaceholder": "بحث...",
+      "noResults": "لا توجد نتائج.",
+      "clear": "مسح التحديد"
+    },
+    "datePicker": {
+      "placeholder": "اختر تاريخاً"
+    },
+    "dateTimePicker": {
+      "placeholder": "اختر تاريخاً ووقتاً",
+      "hour": "ساعة",
+      "minute": "دقيقة"
+    },
+    "dateTimeRangePicker": {
+      "placeholder": "اختر مدى تاريخ ووقت",
+      "from": "من",
+      "to": "إلى"
+    },
+    "treeSelect": {
+      "placeholder": "اختر عناصر…",
+      "searchPlaceholder": "بحث…",
+      "noResults": "لا نتائج.",
+      "selectedCount": "{{count}} محدد",
+      "clear": "مسح"
+    },
+    "dateRangePicker": {
+      "ariaLabel": "مرشّح مدى التاريخ",
+      "startDate": "تاريخ البداية",
+      "endDate": "تاريخ النهاية",
+      "apply": "تطبيق",
+      "presets": {
+        "allTime": "كل الأوقات",
+        "custom": "مخصص",
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "thisWeek": "هذا الأسبوع (الأحد - اليوم)",
+        "last7": "آخر 7 أيام",
+        "lastWeek": "الأسبوع الماضي (الأحد - السبت)",
+        "last28": "آخر 28 يوماً",
+        "last30": "آخر 30 يوماً",
+        "thisMonth": "هذا الشهر",
+        "lastMonth": "الشهر الماضي",
+        "last90": "آخر 90 يوماً",
+        "quarterToDate": "الربع حتى تاريخه",
+        "thisYear": "هذه السنة (يناير - اليوم)"
+      }
+    },
+    "passwordInput": {
+      "show": "إظهار كلمة المرور",
+      "hide": "إخفاء كلمة المرور"
+    },
+    "photoLightbox": {
+      "photoWithCount": "صورة ({{current}} / {{total}})",
+      "previousPhoto": "الصورة السابقة",
+      "nextPhoto": "الصورة التالية"
+    },
+    "searchByBar": {
+      "search": "بحث",
+      "searchBy": "البحث حسب",
+      "value": "أدخل قيمة",
+      "submit": "بحث"
+    }
+  },
+  "uiComponents": {
+    "title": "مكونات الواجهة",
+    "description": "مرجع حي لكل مكون من مكونات shared/ui في هذا التطبيق - شاهد كيف يظهر كل منها وكيف يتصرف قبل إعادة استخدامه.",
+    "tabs": {
+      "typography": "الطباعة والتخطيط",
+      "forms": "النماذج",
+      "overlays": "النوافذ العائمة",
+      "feedback": "التغذية الراجعة",
+      "table": "جدول البيانات",
+      "charts": "الرسوم البيانية",
+      "maps": "خرائط"
+    },
+    "typography": {
+      "title": "الطباعة",
+      "description": "مقياس الأنماط - عنوان رئيسي، عنوان، تسمية، نص أساسي، تلميح.",
+      "headline": "نص العنوان الرئيسي",
+      "titleSample": "نص العنوان",
+      "label": "نص التسمية",
+      "body": "نص أساسي - نمط الفقرة الافتراضي المستخدم في جميع أنحاء التطبيق.",
+      "hint": "نص التلميح - باهت، يُستخدم للنصوص الثانوية والمساعدة."
+    },
+    "statItem": {
+      "title": "عنصر الإحصاء واللوحة العائمة",
+      "description": "عنصر الإحصاء: بطاقة مؤشر أداء (أيقونة + قيمة + تسمية) لشبكات الإحصاءات في لوحات التحكم - الأيقونة تحمل لون التمييز بينما يبقى النص بألوان النص القياسية. معروض هنا داخل لوحة عائمة، السطح الزجاجي الشفاف لعناصر التحكم فوق خريطة أو محتوى بملء الشاشة.",
+      "activeSites": "المواقع النشطة",
+      "totalAlerts": "إجمالي التنبيهات",
+      "personnel": "الأفراد",
+      "noIcon": "بدون أيقونة"
+    },
+    "badge": {
+      "title": "الشارة",
+      "description": "شارات الحالة/التسمية بجميع أنماط الألوان.",
+      "primary": "أساسي",
+      "secondary": "ثانوي",
+      "success": "نجاح",
+      "destructive": "تحذيري",
+      "outline": "محدد"
+    },
+    "divider": {
+      "title": "الفاصل",
+      "description": "فواصل أفقية وعمودية.",
+      "above": "محتوى أعلى",
+      "below": "محتوى أسفل",
+      "left": "يسار",
+      "right": "يمين"
+    },
+    "descriptionList": {
+      "title": "قائمة الوصف",
+      "description": "عرض سجل مفتاح/قيمة للقراءة فقط - التسمية في الجانب البادئ، والقيمة في الجانب الختامي، والصفوف مفصولة بخط رفيع.",
+      "personNationId": "PersonNationID",
+      "nameAr": "NameAr",
+      "nameEn": "NameEn",
+      "personUnifiedNo": "PersonUnifiedNo",
+      "nationalityCode": "NationalityCode",
+      "nationalityDesc": "NationalityDesc",
+      "dateOfBirth": "DateOfBirth",
+      "placeOfBirth": "PlaceOfBirth",
+      "placeOfBirthEn": "PlaceOfBirthEn",
+      "gender": "Gender",
+      "genderDesc": "GenderDesc"
+    },
+    "brandLogo": {
+      "title": "شعار العلامة التجارية",
+      "description": "أنماط تباين فاتحة وداكنة.",
+      "light": "خلفية فاتحة",
+      "dark": "خلفية داكنة"
+    },
+    "brandPulseRail": {
+      "title": "عارضة النبض",
+      "description": "شعار فيترونيك ينبض كالقلب ويفرد شريطًا من الإجراءات نحو نهاية القراءة، وينتهي بأيقونة كاميرا الضبط التي تومض عند اكتمال الفرد.",
+      "trigger": "فتح الإجراءات السريعة",
+      "rail": "إجراءات سريعة",
+      "camera": "كاميرا الضبط",
+      "devices": "الأجهزة",
+      "alerts": "التنبيهات",
+      "reports": "التقارير",
+      "settings": "الإعدادات"
+    },
+    "buttons": {
+      "title": "الزر",
+      "description": "جميع الأنماط والأحجام.",
+      "primary": "أساسي",
+      "secondary": "ثانوي",
+      "outline": "محدد",
+      "ghost": "شفاف",
+      "destructive": "تحذيري",
+      "success": "نجاح",
+      "link": "رابط",
+      "small": "صغير",
+      "medium": "متوسط",
+      "large": "كبير"
+    },
+    "iconButton": {
+      "title": "زر الأيقونة",
+      "description": "زر بأيقونة فقط بثلاثة أحجام.",
+      "settingsLabel": "الإعدادات"
+    },
+    "inputs": {
+      "title": "حقل الإدخال",
+      "description": "حقل نصي، بما في ذلك حالات الخطأ والتعطيل.",
+      "defaultPlaceholder": "اكتب هنا...",
+      "invalidPlaceholder": "هذا الحقل به خطأ",
+      "invalidHint": "هذا الحقل مطلوب.",
+      "disabledPlaceholder": "معطّل"
+    },
+    "passwordInput": {
+      "title": "حقل كلمة المرور",
+      "description": "حقل كلمة مرور مزوّد بزر لإظهار/إخفاء القيمة.",
+      "placeholder": "أدخل كلمة المرور"
+    },
+    "photoLightbox": {
+      "title": "معرض الصور",
+      "description": "صور مصغّرة قابلة للنقر تفتح عرضًا أكبر مع إمكانية التنقل بين الصور."
+    },
+    "radioGroup": {
+      "title": "مجموعة اختيار",
+      "description": "مجموعة خيارات متنافية - يمكن اختيار واحد منها فقط.",
+      "basic": "أساسي",
+      "pro": "احترافي",
+      "enterprise": "مؤسسي (معطّل)"
+    },
+    "scrollStrip": {
+      "title": "شريط التمرير",
+      "description": "شريط بطاقات أفقي قابل للتمرير مع أسهم للتالي/السابق ونقاط للصفحات.",
+      "previous": "السابق",
+      "next": "التالي",
+      "pageLabel": "صفحة {{current}} من {{total}}"
+    },
+    "stepper": {
+      "title": "مؤشر الخطوات",
+      "description": "مؤشر تقدم أفقي عبر خطوات مسار الحالة."
+    },
+    "textarea": {
+      "title": "منطقة النص",
+      "description": "حقل نصي متعدد الأسطر.",
+      "placeholder": "اكتب ملاحظة أطول..."
+    },
+    "select": {
+      "title": "القائمة المنسدلة",
+      "description": "تحديد من قائمة منسدلة (Radix Select).",
+      "placeholder": "اختر خيارًا",
+      "optionA": "الخيار أ",
+      "optionB": "الخيار ب",
+      "optionC": "الخيار ج"
+    },
+    "combobox": {
+      "title": "قائمة بحث",
+      "description": "قائمة منسدلة قابلة للبحث لتحديد اختيار واحد - 1000 عميل، صفّي بالكتابة.",
+      "placeholder": "اختر عميلاً...",
+      "searchPlaceholder": "ابحث عن العملاء...",
+      "noResults": "لم يتم العثور على عملاء.",
+      "clear": "مسح التحديد"
+    },
+    "treeSelect": {
+      "title": "تحديد شجري",
+      "description": "قائمة تعدد اختيار بحث قابلة للتصفح - 25000 عنصر (500 عنصر رئيسي × 50 عنصر فرعي لكل منها). تحديد عنصر رئيسي يحدد جميع عناصره الفرعية.",
+      "placeholder": "اختر العناصر...",
+      "searchPlaceholder": "ابحث عن العناصر...",
+      "noResults": "لم يتم العثور على عناصر.",
+      "selectedCount": "{{count}} محدد",
+      "clear": "مسح"
+    },
+    "datePicker": {
+      "title": "منتقي التاريخ",
+      "description": "نافذة تقويم منبثقة لاختيار تاريخ واحد.",
+      "placeholder": "اختر تاريخًا"
+    },
+    "dateTimePicker": {
+      "title": "منتقي التاريخ والوقت",
+      "description": "نافذة تقويم منبثقة لاختيار تاريخ ووقت واحد.",
+      "placeholder": "اختر تاريخًا ووقتًا",
+      "hour": "الساعة",
+      "minute": "الدقيقة"
+    },
+    "dateTimeRangePicker": {
+      "title": "منتقي نطاق التاريخ والوقت",
+      "description": "نافذة تقويم منبثقة لاختيار نطاق تاريخ ووقت من/إلى.",
+      "placeholder": "اختر نطاق تاريخ ووقت",
+      "from": "من",
+      "to": "إلى",
+      "hour": "الساعة",
+      "minute": "الدقيقة"
+    },
+    "dialog": {
+      "title": "مربع الحوار",
+      "description": "نافذة حوار منبثقة مع قفل التركيز والتمرير.",
+      "trigger": "فتح مربع الحوار",
+      "heading": "تأكيد الإجراء",
+      "body": "هل أنت متأكد من المتابعة؟ هذا مجرد عرض توضيحي - لن يحدث شيء فعليًا.",
+      "cancel": "إلغاء",
+      "confirm": "تأكيد"
+    },
+    "sheet": {
+      "title": "اللوحة الجانبية",
+      "description": "درج منزلق من الحافة، يُستخدم للتنقل على الجوال.",
+      "trigger": "فتح اللوحة",
+      "heading": "عنوان اللوحة",
+      "body": "يمكن لأي محتوى أن يظهر هنا - عوامل تصفية، إشعارات، أو قائمة تنقل للجوال."
+    },
+    "popover": {
+      "title": "النافذة المنبثقة",
+      "description": "لوحة عائمة مرتبطة بعنصر.",
+      "trigger": "فتح النافذة المنبثقة",
+      "body": "النوافذ المنبثقة رائعة لعرض محتوى صغير ومرتبط بالسياق."
+    },
+    "tooltip": {
+      "title": "تلميح الأداة",
+      "description": "تلميح يظهر عند المرور بالماوس أو التركيز.",
+      "trigger": "مرّر الماوس هنا",
+      "content": "هذا تلميح أداة"
+    },
+    "dropdownMenu": {
+      "title": "القائمة المنسدلة للإجراءات",
+      "description": "قائمة إجراءات سياقية مع عناصر مربعات اختيار وأزرار اختيار.",
+      "trigger": "الإجراءات",
+      "label": "حسابي",
+      "profile": "الملف الشخصي",
+      "settings": "الإعدادات",
+      "showNotifications": "إظهار الإشعارات",
+      "themeLight": "فاتح",
+      "themeDark": "داكن"
+    },
+    "collapsible": {
+      "title": "القابل للطي",
+      "description": "توسيع/طي لوحة محتوى.",
+      "trigger": "تبديل التفاصيل",
+      "body": "يتوسع هذا المحتوى ويُطوى بانتقال ارتفاع متحرك."
+    },
+    "spinner": {
+      "title": "مؤشر التحميل",
+      "description": "مؤشر تحميل بعدة أحجام."
+    },
+    "skeleton": {
+      "title": "الهيكل العظمي",
+      "description": "كتل بديلة أثناء التحميل."
+    },
+    "avatar": {
+      "title": "الصورة الرمزية",
+      "description": "صورة المستخدم الرمزية مع صورة احتياطية."
+    },
+    "toast": {
+      "title": "الإشعار المؤقت",
+      "description": "إشعارات مؤقتة (sonner).",
+      "trigger": "إظهار إشعار",
+      "message": "هذا إشعار مؤقت."
+    },
+    "dynamicIcon": {
+      "title": "الأيقونة الديناميكية",
+      "description": "أيقونات lucide محمّلة بشكل كسول حسب الاسم - تُستخدم لأيقونات التنقل الديناميكية."
+    },
+    "table": {
+      "title": "جدول البيانات",
+      "description": "جدول مُقسّم إلى صفحات وباستخدام العرض الافتراضي، قابل للفرز والتصفية لكل عمود، مع تصدير إلى CSV. تتحدّث الصفوف مباشرة كل بضع ثوانٍ - راقب عمود القيمة.",
+      "columnId": "المعرّف",
+      "columnName": "الاسم",
+      "columnStatus": "الحالة",
+      "columnValue": "القيمة",
+      "rowsPerPage": "صفوف لكل صفحة",
+      "previousPage": "الصفحة السابقة",
+      "nextPage": "الصفحة التالية",
+      "noResults": "لا توجد نتائج.",
+      "pageInfo": "صفحة {{page}} من {{pageCount}}",
+      "showingInfo": "عرض {{start}}-{{end}} من {{total}}",
+      "statusOnline": "متصل",
+      "statusOffline": "غير متصل",
+      "statusWarning": "تحذير",
+      "filterNamePlaceholder": "تصفية حسب الاسم…",
+      "filterStatusPlaceholder": "تصفية حسب الحالة",
+      "filterPlaceholder": "تصفية…",
+      "clearFilter": "الكل",
+      "export": "تصدير"
+    },
+    "charts": {
+      "lineChart": {
+        "title": "رسم بياني خطي",
+        "description": "الاتجاه عبر الزمن - عدة سلاسل، لكل منها لون تصنيفي خاص بها، مع مفتاح دلالة وتلميح عند التمرير.",
+        "axisMonth": "الشهر",
+        "seriesCars": "سيارات",
+        "seriesTrucks": "شاحنات"
+      },
+      "barChart": {
+        "title": "رسم بياني شريطي",
+        "description": "المخالفات حسب النوع - سلسلة واحدة عبر فئات اسمية تأخذ لونًا واحدًا (طول الشريط يعبّر بالفعل عن القيمة، فلا داعي لتلوين كل فئة).",
+        "seriesCount": "المخالفات",
+        "categorySpeeding": "تجاوز السرعة",
+        "categoryRedLight": "قطع الإشارة الحمراء",
+        "categoryIllegalParking": "وقوف مخالف",
+        "categoryWrongWay": "السير عكس الاتجاه"
+      },
+      "pieChart": {
+        "title": "رسم بياني دائري",
+        "description": "التركيب - كل قطاع فئة اسمية منفصلة، لذا يأخذ كل منها لونه التصنيفي الخاص مع مفتاح دلالة.",
+        "categorySedan": "سيدان",
+        "categoryTruck": "شاحنة",
+        "categoryMotorcycle": "دراجة نارية",
+        "categoryBus": "حافلة"
+      }
+    },
+    "maps": {
+      "leafletMap": {
+        "title": "خريطة",
+        "description": "عنصر خريطة ثنائية الأبعاد عام (Leaflet) - علامات الأجهزة والنوافذ المنبثقة تُركَّب كعناصر فرعية؛ مصدر بلاطات يعمل دون اتصال بالإنترنت، ولا يعتمد على معالج رسومات (GPU).",
+        "camera1": "كاميرا 1",
+        "camera2": "كاميرا 2",
+        "camera3": "كاميرا 3"
+      },
+      "map3d": {
+        "title": "خريطة ثلاثية الأبعاد (اختياري)",
+        "description": "طبقة كاميرا مائلة باستخدام MapLibre GL JS - تُعرض فقط عند توفر دعم WebGL، ولا تعرض شيئًا في حال عدم توفره. يتطلب إبراز المباني بيانات متجهة نادرًا ما تتوفر في المواقع المعزولة، لذا يستخدم هذا العرض التوضيحي نمط بلاطات نقطية مائلة بدلاً من ذلك.",
+        "unsupported": "الخريطة ثلاثية الأبعاد غير متاحة - هذا المتصفح أو بيئة التشغيل لا يدعم WebGL."
+      },
+      "darkMap": {
+        "title": "خريطة داكنة",
+        "description": "الخاصية `dark` تطبّق فلتر CSS على مصدر البلاطات نفسه (منقول من تطبيق RRM.Web القديم) - لا يوجد مزوّد بلاطات داكنة منفصل، لذا تبقى قابلة للعمل دون اتصال بالإنترنت."
+      },
+      "esriDynamic": {
+        "title": "طبقة خريطة Esri الديناميكية",
+        "description": "مكوّن DynamicMapLayer من react-esri-leaflet مُركَّب كعنصر فرعي داخل الخريطة - يعرض خدمة خرائط ArcGIS Server (عبر VITE_MAP_ESRI_DYNAMIC_URL، وعادةً خادم العميل الداخلي، وهو آمن للمواقع المعزولة) فوق بلاطات الأساس نفسها. خادم عينات Esri العام المستخدم افتراضيًا مخصص للتطوير والعرض التوضيحي فقط.",
+        "notConfigured": "اضبط VITE_MAP_ESRI_DYNAMIC_URL على عنوان خدمة خرائط ArcGIS Server لتفعيل هذا العرض التوضيحي."
+      },
+      "map3dDark": {
+        "title": "خريطة ثلاثية الأبعاد داكنة بمبانٍ حقيقية",
+        "description": "منقولة من نمط MapLibre الداكن في تطبيق RRM.Web القديم، بما في ذلك بروز المباني بارتفاعاتها الحقيقية (مثل برج خليفة). تتطلب رمز وصول Mapbox عبر الإنترنت (VITE_MAPBOX_ACCESS_TOKEN) - هذه ميزة للعروض التوضيحية التجارية وليست شيئًا يمكن للمواقع المعزولة الاعتماد عليه.",
+        "notConfigured": "اضبط VITE_MAPBOX_ACCESS_TOKEN في ملف .env.local غير المتتبَّع بـ git لتفعيل هذا العرض التوضيحي."
+      },
+      "map3dLight": {
+        "title": "خريطة ثلاثية الأبعاد فاتحة بمبانٍ حقيقية",
+        "description": "نفس بروز المباني بارتفاعاتها الحقيقية الموجود في الخريطة الداكنة، بنمط ألوان فاتح - لا يوجد نمط قديم منقول عنه هذا النمط، فقد صُمم من جديد ليطابق النسخة الداكنة. تتطلب رمز وصول Mapbox عبر الإنترنت (VITE_MAPBOX_ACCESS_TOKEN) - هذه ميزة للعروض التوضيحية التجارية وليست شيئًا يمكن للمواقع المعزولة الاعتماد عليه."
+      }
+    }
+  },
+  "welcome": {
+    "title": "إطار عمل ViTIP للويب",
+    "intro": "الأساس القابل لإعادة الاستخدام الذي تُبنى عليه كل تطبيقات ViTIP للويب. تستهلكه التطبيقات من المصدر كحزمة pnpm workspace - أي مكوّن يُضاف هنا يصبح قابلاً للاستيراد في التطبيق فوراً، وأي تغيير في السمة أو الخط أو القائمة يتم مرة واحدة هنا.",
+    "contentsTitle": "ما بداخله",
+    "contentsHint": "كل ما يلي موجود تحت framework/src بتنظيم طبقات Feature-Sliced Design.",
+    "contents": {
+      "theme": "رموز السمة، الوضع الداكن/الفاتح، الخطوط، RTL - ملف theme.css واحد",
+      "ui": "مكتبة مكونات shared/ui (نماذج، جداول، رسوم بيانية، خرائط، ...)",
+      "shell": "هيكل التطبيق: الرأس، القائمة العلوية، درج الجوال، القائمة العائمة، مسار التنقل، التذييل، وضع التركيز",
+      "auth": "مصادقة Keycloak OIDC، تهيئة الجلسة عبر /me، حراس المسارات",
+      "factories": "createFrameworkStore / createFrameworkRouter / pageRoute",
+      "i18n": "بنية i18n مع مساحات أسماء تُحمَّل عند الحاجة",
+      "tooling": "أدوات الاختبار وإعدادات ESLint / TypeScript المشتركة"
+    },
+    "contractTitle": "ما يوفره التطبيق",
+    "contractHint": "عقد المضيف - الأشياء القليلة التي يتوقعها إطار العمل من التطبيق المحيط به.",
+    "contract": {
+      "version": "__APP_VERSION__ - تعريف Vite من إصدار package.json الخاص بك",
+      "i18n": "استدعاء initI18n({ loaders }) مرة واحدة من نقطة الدخول",
+      "store": "مخزن من createFrameworkStore() يُمرَّر إلى AppProviders",
+      "router": "createFrameworkRouter({ authenticatedRoutes }) مع صفحاتك",
+      "public": "ملفا theme-init.js و silent-callback.{html,js} يُقدَّمان من public/"
+    },
+    "usageTitle": "استخدامه في تطبيق",
+    "usageHint": "ثلاثة ملفات صغيرة تُركِّب تطبيقاً على إطار العمل؛ كل ما عداها يُستورد عبر المسارات الفرعية للحزمة.",
+    "standaloneTitle": "هذا المضيف المستقل",
+    "standaloneHint": "إطار العمل يعمل هنا بمفرده: قائمة ثابتة من عنصرين وجلسة ثابتة - لا يُستدعى مزود هوية ولا واجهة API من هذا المضيف أبداً. التطبيقات المبنية على إطار العمل هي وحدها التي تتصل بواجهة API.",
+    "openShowcase": "افتح معرض مكونات الواجهة"
+  },
+  "domainPicker": {
+    "title": "اختر مجالًا",
+    "close": "إغلاق اختيار المجال",
+    "morePages": "+{{count}} أخرى",
+    "locked": "ليس لديك صلاحية الوصول إلى هذا النطاق",
+    "closeButton": "إغلاق",
+    "hint": "مرّر المؤشر فوق مجال لترى حالته · انقر مجالًا لفتحه · Esc للإغلاق",
+    "states": {
+      "good": "جيد",
+      "watch": "للمتابعة",
+      "poor": "ضعيف",
+      "critical": "حرج"
+    },
+    "healthy": "{{healthy}} من {{total}} مؤشرات سليمة",
+    "openAlerts": "{{alerts}} تنبيهات مفتوحة",
+    "kpis": "مؤشرات الأداء",
+    "topAlerts": "أهم التنبيهات",
+    "moreAlerts": "+{{more}} أخرى",
+    "minutesAgo": "قبل {{minutes}} د",
+    "hoursAgo": "قبل {{hours}} س"
+  },
+  "footer": {
+    "poweredBy": "بدعم من {{product}}"
+  },
+  "branding": {
+    "previewing": "معاينة المسودة على هذه الصفحة",
+    "previewingHint": "أنت وحدك من يراها. يرى الآخرون الإصدار {{version}}.",
+    "previewingProductHint": "أنت وحدك من يراها. يرى الآخرون مظهر المنتج.",
+    "exitPreview": "إنهاء المعاينة"
+  }
+}

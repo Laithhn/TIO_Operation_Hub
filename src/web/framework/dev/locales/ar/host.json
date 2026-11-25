@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "الرئيسية",
+    "uiComponents": "مكونات الواجهة",
+    "commandCenter": "مركز القيادة",
+    "domains": {
+      "dashboard": "لوحة المعلومات",
+      "enforcement": "الإنفاذ",
+      "intelligence": "الاستخبارات",
+      "monitoring": "المراقبة",
+      "diagnostics": "التشخيص",
+      "configuration": "الإعدادات",
+      "administration": "الإدارة",
+      "aiAssistant": "المساعد الذكي"
+    },
+    "domainDescriptions": {
+      "dashboard": "نظرة عامة تشغيلية ومؤشرات الأداء",
+      "enforcement": "إنفاذ قوانين المرور",
+      "intelligence": "البحث عن المركبات والأشخاص وملفات القضايا",
+      "monitoring": "حالة الأجهزة ومراقبة المواقع",
+      "diagnostics": "تشخيص النظام والسجلات",
+      "configuration": "إعداد المواقع والأجهزة والقواعد",
+      "administration": "المستخدمون والأدوار والصلاحيات",
+      "aiAssistant": "مساعدة مدعومة بالذكاء الاصطناعي"
+    }
+  }
+}

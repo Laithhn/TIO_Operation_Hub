@@ -1,0 +1,570 @@
+{
+  "app": {
+    "name": "ViTIP.One"
+  },
+  "theme": {
+    "toggle": "Toggle theme",
+    "light": "Light mode",
+    "dark": "Dark mode"
+  },
+  "language": {
+    "switch": "Switch language",
+    "title": "Language"
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "tagline": "Advanced Security Operations Platform",
+    "description": "Continue to your organization's sign-in page to access ViTIP.One.",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "loginError": "We couldn't start the sign-in process. Please try again.",
+    "callbackErrorTitle": "We couldn't finish signing you in",
+    "callbackErrorDescription": "Something went wrong completing sign-in. Please try again.",
+    "backToLogin": "Back to sign in",
+    "profileErrorTitle": "We couldn't load your profile",
+    "profileErrorDescription": "You signed in successfully, but we were unable to load your account details. Please try again.",
+    "retry": "Retry",
+    "logout": "Log out"
+  },
+  "user": {
+    "unknown": "Unknown user"
+  },
+  "placeholder": {
+    "comingSoonTitle": "Coming soon",
+    "comingSoonHint": "This screen is on the roadmap and isn't built yet."
+  },
+  "floatingNav": {
+    "label": "Floating",
+    "toggle": "Toggle navigation",
+    "scrollUp": "Scroll menu up",
+    "scrollDown": "Scroll menu down",
+    "scrollSubUp": "Scroll submenu up",
+    "scrollSubDown": "Scroll submenu down"
+  },
+  "header": {
+    "notifications": "Notifications",
+    "noNotifications": "No notifications",
+    "openMenu": "Open menu",
+    "enterFullScreen": "Enter full screen",
+    "exitFullScreen": "Exit full screen",
+    "search": "Search",
+    "searchUnavailable": "Search is not available yet",
+    "accountMenu": "Account menu"
+  },
+  "topNav": {
+    "chooseDomain": "Choose domain",
+    "dragToMove": "Drag to move the navigation",
+    "showPages": "Show page names",
+    "hidePages": "Hide page names",
+    "layoutHorizontal": "Show pages in a row",
+    "layoutVertical": "Show pages in a column",
+    "more": "More"
+  },
+  "breadcrumb": {
+    "home": "Home"
+  },
+  "sideMenu": {
+    "platform": "Platform",
+    "changeDomain": "Change domain"
+  },
+  "sectionRail": {
+    "search": "Search pages",
+    "noResults": "No pages found",
+    "soon": "Soon",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "toggleGroup": "Show or hide the pages of {{name}}"
+  },
+  "common": {
+    "loading": "Loading...",
+    "close": "Close",
+    "mainNav": "Main",
+    "save": "Save",
+    "back": "Back",
+    "cancel": "Cancel",
+    "create": "Create",
+    "delete": "Delete",
+    "saving": "Saving…",
+    "retry": "Retry",
+    "reload": "Reload",
+    "somethingWentWrong": "Something went wrong.",
+    "welcome": "Welcome",
+    "welcomeUser": "Welcome, {{name}}",
+    "basePageHint": "This is a base page. Compose it from shared/ui components - never hardcode styles here.",
+    "pageNotFound": "Page not found",
+    "pageNotFoundHint": "The page you're looking for doesn't exist or has moved.",
+    "backToHome": "Back to home",
+    "fileUpload": {
+      "label": "Upload file",
+      "prompt": "Drag and drop a file here, or click to browse",
+      "promptMultiple": "Drag and drop files here, or click to browse",
+      "tooLarge": "{{name}} is too large.",
+      "unsupportedType": "{{name}} is not a supported file type.",
+      "remove": "Remove {{name}}"
+    },
+    "table": {
+      "rowsPerPage": "Rows per page",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "noResults": "No results.",
+      "filterPlaceholder": "Filter…",
+      "clearFilter": "All",
+      "export": "Export",
+      "pageInfo": "Page {{page}} of {{pageCount}}",
+      "showingInfo": "Showing {{start}}-{{end}} of {{total}}"
+    },
+    "combobox": {
+      "placeholder": "Select an option...",
+      "searchPlaceholder": "Search...",
+      "noResults": "No results.",
+      "clear": "Clear selection"
+    },
+    "datePicker": {
+      "placeholder": "Pick a date"
+    },
+    "dateTimePicker": {
+      "placeholder": "Pick a date & time",
+      "hour": "Hour",
+      "minute": "Minute"
+    },
+    "dateTimeRangePicker": {
+      "placeholder": "Pick a date & time range",
+      "from": "From",
+      "to": "To"
+    },
+    "treeSelect": {
+      "placeholder": "Select items...",
+      "searchPlaceholder": "Search...",
+      "noResults": "No results.",
+      "selectedCount": "{{count}} selected",
+      "clear": "Clear"
+    },
+    "dateRangePicker": {
+      "ariaLabel": "Date range filter",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "apply": "Apply",
+      "presets": {
+        "allTime": "All time",
+        "custom": "Custom",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "thisWeek": "This week (Sun-Today)",
+        "last7": "Last 7 days",
+        "lastWeek": "Last week (Sun-Sat)",
+        "last28": "Last 28 days",
+        "last30": "Last 30 days",
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "last90": "Last 90 days",
+        "quarterToDate": "Quarter to date",
+        "thisYear": "This year (Jan-Today)"
+      }
+    },
+    "passwordInput": {
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "photoLightbox": {
+      "photoWithCount": "Photo ({{current}} / {{total}})",
+      "previousPhoto": "Previous photo",
+      "nextPhoto": "Next photo"
+    },
+    "searchByBar": {
+      "search": "Search",
+      "searchBy": "Search by",
+      "value": "Enter a value",
+      "submit": "Search"
+    }
+  },
+  "uiComponents": {
+    "title": "UI Components",
+    "description": "Live reference of every shared/ui component in this app - see how each one renders and behaves before reusing it.",
+    "tabs": {
+      "typography": "Typography & Layout",
+      "forms": "Forms",
+      "overlays": "Overlays",
+      "feedback": "Feedback",
+      "table": "Data Table",
+      "charts": "Charts",
+      "maps": "Maps"
+    },
+    "typography": {
+      "title": "Typography",
+      "description": "Variant scale - headline, title, label, body, hint.",
+      "headline": "Headline text",
+      "titleSample": "Title text",
+      "label": "Label text",
+      "body": "Body text - the default paragraph style used across the app.",
+      "hint": "Hint text - muted, used for secondary/help copy."
+    },
+    "statItem": {
+      "title": "Stat Item & Floating Panel",
+      "description": "StatItem: KPI tile (icon + value + label) for dashboard stat grids - the icon carries any accent color, the text wears plain tokens. Shown here inside a FloatingPanel, the translucent \"glass\" surface for controls layered over a map or other full-bleed content.",
+      "activeSites": "Active sites",
+      "totalAlerts": "Total alerts",
+      "personnel": "Personnel",
+      "noIcon": "No icon"
+    },
+    "badge": {
+      "title": "Badge",
+      "description": "Status/label chips in every color variant.",
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "success": "Success",
+      "destructive": "Destructive",
+      "outline": "Outline"
+    },
+    "divider": {
+      "title": "Divider",
+      "description": "Horizontal and vertical separators.",
+      "above": "Content above",
+      "below": "Content below",
+      "left": "Left",
+      "right": "Right"
+    },
+    "descriptionList": {
+      "title": "Description List",
+      "description": "Read-only key/value record view - label on the leading side, value on the trailing side, rows separated by a hairline divider.",
+      "personNationId": "PersonNationID",
+      "nameAr": "NameAr",
+      "nameEn": "NameEn",
+      "personUnifiedNo": "PersonUnifiedNo",
+      "nationalityCode": "NationalityCode",
+      "nationalityDesc": "NationalityDesc",
+      "dateOfBirth": "DateOfBirth",
+      "placeOfBirth": "PlaceOfBirth",
+      "placeOfBirthEn": "PlaceOfBirthEn",
+      "gender": "Gender",
+      "genderDesc": "GenderDesc"
+    },
+    "brandLogo": {
+      "title": "Brand Logo",
+      "description": "Light and dark contrast variants.",
+      "light": "Light background",
+      "dark": "Dark background"
+    },
+    "brandPulseRail": {
+      "title": "Brand Pulse Rail",
+      "description": "A heartbeat-pulsing vitronic logo that rolls a rail of actions out toward the reading end, capped by the enforcement-camera icon that flashes once the rail is fully open.",
+      "trigger": "Open quick actions",
+      "rail": "Quick actions",
+      "camera": "Enforcement camera",
+      "devices": "Devices",
+      "alerts": "Alerts",
+      "reports": "Reports",
+      "settings": "Settings"
+    },
+    "buttons": {
+      "title": "Button",
+      "description": "All variants and sizes.",
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "outline": "Outline",
+      "ghost": "Ghost",
+      "destructive": "Destructive",
+      "success": "Success",
+      "link": "Link",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "iconButton": {
+      "title": "Icon Button",
+      "description": "Icon-only button in three sizes.",
+      "settingsLabel": "Settings"
+    },
+    "inputs": {
+      "title": "Input",
+      "description": "Text input, including invalid and disabled states.",
+      "defaultPlaceholder": "Type here...",
+      "invalidPlaceholder": "This field has an error",
+      "invalidHint": "This field is required.",
+      "disabledPlaceholder": "Disabled"
+    },
+    "passwordInput": {
+      "title": "Password input",
+      "description": "A password field with a show/hide toggle.",
+      "placeholder": "Enter password"
+    },
+    "photoLightbox": {
+      "title": "Photo lightbox",
+      "description": "Clickable photo thumbnails that open a larger view with Previous/Next navigation."
+    },
+    "radioGroup": {
+      "title": "Radio group",
+      "description": "A group of mutually-exclusive options.",
+      "basic": "Basic",
+      "pro": "Pro",
+      "enterprise": "Enterprise (disabled)"
+    },
+    "scrollStrip": {
+      "title": "Scroll strip",
+      "description": "A horizontal, scroll-snap strip of cards with prev/next arrows and page dots.",
+      "previous": "Previous",
+      "next": "Next",
+      "pageLabel": "Page {{current}} of {{total}}"
+    },
+    "stepper": {
+      "title": "Stepper",
+      "description": "A horizontal step-progress indicator for a status pipeline."
+    },
+    "textarea": {
+      "title": "Textarea",
+      "description": "Multi-line text input.",
+      "placeholder": "Write a longer note..."
+    },
+    "select": {
+      "title": "Select",
+      "description": "Dropdown selection (Radix Select).",
+      "placeholder": "Choose an option",
+      "optionA": "Option A",
+      "optionB": "Option B",
+      "optionC": "Option C"
+    },
+    "combobox": {
+      "title": "Combobox",
+      "description": "Searchable single-select dropdown - 1,000 customers, filter by typing.",
+      "placeholder": "Select a customer...",
+      "searchPlaceholder": "Search customers...",
+      "noResults": "No customers found.",
+      "clear": "Clear selection"
+    },
+    "treeSelect": {
+      "title": "Tree Select",
+      "description": "Searchable, virtualized multi-select - 25,000 items (500 main components x 50 sub-components each). Selecting a main component selects all of its sub-components.",
+      "placeholder": "Select components...",
+      "searchPlaceholder": "Search components...",
+      "noResults": "No components found.",
+      "selectedCount": "{{count}} selected",
+      "clear": "Clear"
+    },
+    "datePicker": {
+      "title": "Date Picker",
+      "description": "Calendar popover for picking a single date.",
+      "placeholder": "Pick a date"
+    },
+    "dateTimePicker": {
+      "title": "Date Time Picker",
+      "description": "Calendar popover for picking a single date and time.",
+      "placeholder": "Pick a date & time",
+      "hour": "Hour",
+      "minute": "Minute"
+    },
+    "dateTimeRangePicker": {
+      "title": "Date Time Range Picker",
+      "description": "Calendar popover for picking a From/To date and time range.",
+      "placeholder": "Pick a date & time range",
+      "from": "From",
+      "to": "To",
+      "hour": "Hour",
+      "minute": "Minute"
+    },
+    "dialog": {
+      "title": "Dialog",
+      "description": "Modal dialog with focus trap and scroll lock.",
+      "trigger": "Open dialog",
+      "heading": "Confirm action",
+      "body": "Are you sure you want to continue? This is just a showcase - nothing will actually happen.",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "sheet": {
+      "title": "Sheet",
+      "description": "Edge-anchored slide-in drawer, used for the mobile nav.",
+      "trigger": "Open sheet",
+      "heading": "Panel title",
+      "body": "Any content can live in here - filters, notifications, or a mobile nav."
+    },
+    "popover": {
+      "title": "Popover",
+      "description": "Anchored floating panel.",
+      "trigger": "Open popover",
+      "body": "Popovers are great for small, contextual pieces of content."
+    },
+    "tooltip": {
+      "title": "Tooltip",
+      "description": "Hover hint, shown on hover/focus.",
+      "trigger": "Hover me",
+      "content": "This is a tooltip"
+    },
+    "dropdownMenu": {
+      "title": "Dropdown Menu",
+      "description": "Contextual action menu with checkbox and radio items.",
+      "trigger": "Actions",
+      "label": "My Account",
+      "profile": "Profile",
+      "settings": "Settings",
+      "showNotifications": "Show notifications",
+      "themeLight": "Light",
+      "themeDark": "Dark"
+    },
+    "collapsible": {
+      "title": "Collapsible",
+      "description": "Expand/collapse a content panel.",
+      "trigger": "Toggle details",
+      "body": "This content expands and collapses with an animated height transition."
+    },
+    "spinner": {
+      "title": "Spinner",
+      "description": "Loading indicator in a few sizes."
+    },
+    "skeleton": {
+      "title": "Skeleton",
+      "description": "Loading placeholder blocks."
+    },
+    "avatar": {
+      "title": "Avatar",
+      "description": "User avatar with image fallback."
+    },
+    "toast": {
+      "title": "Toast",
+      "description": "Transient notifications (sonner).",
+      "trigger": "Show toast",
+      "message": "This is a toast notification."
+    },
+    "dynamicIcon": {
+      "title": "Dynamic Icon",
+      "description": "Lazily-loaded lucide icons by name - used for the menu-driven nav icons."
+    },
+    "table": {
+      "title": "Data Table",
+      "description": "Virtualized, paginated, sortable table with per-column filtering and CSV export. Rows update live every few seconds - watch the Value column.",
+      "columnId": "ID",
+      "columnName": "Name",
+      "columnStatus": "Status",
+      "columnValue": "Value",
+      "rowsPerPage": "Rows per page",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "noResults": "No results.",
+      "pageInfo": "Page {{page}} of {{pageCount}}",
+      "showingInfo": "Showing {{start}}-{{end}} of {{total}}",
+      "statusOnline": "Online",
+      "statusOffline": "Offline",
+      "statusWarning": "Warning",
+      "filterNamePlaceholder": "Filter by name…",
+      "filterStatusPlaceholder": "Filter by status",
+      "filterPlaceholder": "Filter…",
+      "clearFilter": "All",
+      "export": "Export"
+    },
+    "charts": {
+      "lineChart": {
+        "title": "Line Chart",
+        "description": "Trend over time - multiple series, each with its own categorical color, legend, and hover tooltip.",
+        "axisMonth": "Month",
+        "seriesCars": "Cars",
+        "seriesTrucks": "Trucks"
+      },
+      "barChart": {
+        "title": "Bar Chart",
+        "description": "Violations by type - a single series across nominal categories takes one color (bar length already encodes the value, so category isn't re-colored).",
+        "seriesCount": "Violations",
+        "categorySpeeding": "Speeding",
+        "categoryRedLight": "Red Light",
+        "categoryIllegalParking": "Illegal Parking",
+        "categoryWrongWay": "Wrong Way"
+      },
+      "pieChart": {
+        "title": "Pie Chart",
+        "description": "Composition - each slice is a separate nominal category, so each takes its own categorical color plus a legend.",
+        "categorySedan": "Sedan",
+        "categoryTruck": "Truck",
+        "categoryMotorcycle": "Motorcycle",
+        "categoryBus": "Bus"
+      }
+    },
+    "maps": {
+      "leafletMap": {
+        "title": "Map",
+        "description": "Generic 2D map primitive (Leaflet) - device markers and popups composed as children; offline-capable tile source, no GPU dependency.",
+        "camera1": "Camera 1",
+        "camera2": "Camera 2",
+        "camera3": "Camera 3"
+      },
+      "map3d": {
+        "title": "3D Map (optional)",
+        "description": "MapLibre GL JS tilted-camera layer - only offered where WebGL is supported and renders nothing otherwise. Building extrusion needs vector data most dark sites won't have, so this demo uses a plain pitched raster style instead.",
+        "unsupported": "3D map unavailable - WebGL isn't supported in this browser/environment."
+      },
+      "darkMap": {
+        "title": "Dark Map",
+        "description": "The `dark` prop applies a CSS filter over the same tile source (ported from the legacy RRM.Web app) - no separate dark tile provider, so it stays offline-capable."
+      },
+      "esriDynamic": {
+        "title": "Esri Dynamic Map Layer",
+        "description": "react-esri-leaflet's DynamicMapLayer composed as a Map child - renders an ArcGIS Server MapService (VITE_MAP_ESRI_DYNAMIC_URL, typically the customer's on-prem server, which stays dark-site-safe) over the same base tiles. The public Esri sample service used by default is dev/demo-only.",
+        "notConfigured": "Set VITE_MAP_ESRI_DYNAMIC_URL to an ArcGIS Server MapService URL to enable this demo."
+      },
+      "map3dDark": {
+        "title": "Dark 3D Map with real buildings",
+        "description": "Ported from the legacy RRM.Web app's dark MapLibre style, including real building-height extrusion (e.g. Burj Khalifa). Requires an online Mapbox access token (VITE_MAPBOX_ACCESS_TOKEN) - this is a sales-demo capability, not something dark sites can rely on.",
+        "notConfigured": "Set VITE_MAPBOX_ACCESS_TOKEN in a gitignored .env.local to enable this demo."
+      },
+      "map3dLight": {
+        "title": "Light 3D Map with real buildings",
+        "description": "Same real building-height extrusion as the dark 3D map, in a light-theme palette - there is no legacy style to port this from, it was built fresh for parity with the dark version. Requires an online Mapbox access token (VITE_MAPBOX_ACCESS_TOKEN) - this is a sales-demo capability, not something dark sites can rely on."
+      }
+    }
+  },
+  "welcome": {
+    "title": "ViTIP Web Framework",
+    "intro": "The reusable foundation every ViTIP web application is built on. Applications consume it from source as a pnpm workspace package - a component added here is importable in an application immediately, and a theme, font or menu change is made once, here.",
+    "contentsTitle": "What's inside",
+    "contentsHint": "Everything below lives under framework/src, laid out as Feature-Sliced Design layers.",
+    "contents": {
+      "theme": "Theme tokens, dark/light modes, fonts, RTL - one theme.css",
+      "ui": "The shared/ui component library (forms, tables, charts, maps, ...)",
+      "shell": "The application shell: header, top nav, mobile drawer, floating nav, breadcrumbs, footer, focus mode",
+      "auth": "Keycloak OIDC auth, the /me session bootstrap, route guards",
+      "factories": "createFrameworkStore / createFrameworkRouter / pageRoute",
+      "i18n": "i18n infrastructure with lazy-loaded namespaces",
+      "tooling": "Test utilities and shareable ESLint / TypeScript configs"
+    },
+    "contractTitle": "What an application provides",
+    "contractHint": "The host contract - the few things the framework expects from the application around it.",
+    "contract": {
+      "version": "__APP_VERSION__ - a Vite define from your package.json version",
+      "i18n": "initI18n({ loaders }) called once from your entry point",
+      "store": "A store from createFrameworkStore(), handed to AppProviders",
+      "router": "createFrameworkRouter({ authenticatedRoutes }) with your pages",
+      "public": "theme-init.js and silent-callback.{html,js} served from public/"
+    },
+    "usageTitle": "Using it in an application",
+    "usageHint": "Three small files compose an application on the framework; everything else is imported through the package subpaths.",
+    "standaloneTitle": "This standalone host",
+    "standaloneHint": "The framework is running on its own here: a hardcoded two-entry menu and a static session - no identity provider and no API are ever called from this host. Only applications built on the framework talk to an API.",
+    "openShowcase": "Open the UI components showcase"
+  },
+  "domainPicker": {
+    "title": "Choose a domain",
+    "close": "Close domain picker",
+    "morePages": "+{{count}} more",
+    "locked": "You do not have access to this domain",
+    "closeButton": "Close",
+    "hint": "Hover a domain to see its status · click a domain to open it · Esc to close",
+    "states": {
+      "good": "Good",
+      "watch": "Watch",
+      "poor": "Poor",
+      "critical": "Critical"
+    },
+    "healthy": "{{healthy}} of {{total}} KPIs healthy",
+    "openAlerts": "{{alerts}} open alerts",
+    "kpis": "KPIs",
+    "topAlerts": "Top alerts",
+    "moreAlerts": "+{{more}} more",
+    "minutesAgo": "{{minutes}}m ago",
+    "hoursAgo": "{{hours}}h ago"
+  },
+  "footer": {
+    "poweredBy": "Powered by {{product}}"
+  },
+  "branding": {
+    "previewing": "Previewing your draft on this page",
+    "previewingHint": "Only you can see it. Everyone else still sees Version {{version}}.",
+    "previewingProductHint": "Only you can see it. Everyone else still sees the product look.",
+    "exitPreview": "Exit preview"
+  }
+}

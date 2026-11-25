@@ -1,0 +1,2 @@
+# Direct binary, not `pnpm exec` - see pre-commit.
+node_modules/.bin/commitlint --edit "$1"
