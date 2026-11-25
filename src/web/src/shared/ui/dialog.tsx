@@ -23,6 +23,9 @@ export function ModalDialog({ title, onClose, children, wide }: { title: string;
         aria-describedby={undefined}
         className={cn('max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden', wide ? 'max-w-4xl' : 'max-w-xl')}
         onInteractOutside={e => { if ((e.target as HTMLElement | null)?.closest?.(KIT_POPUPS)) e.preventDefault(); }}
+        // A kit list open over the dialog (A118 searchable select, a menu) closes first on Escape; Radix hears Escape on the document
+        // before the list does, so the dialog leaves it to the list.
+        onEscapeKeyDown={e => { if (document.querySelector(KIT_POPUPS)) e.preventDefault(); }}
       >
         <DialogHeader className="pe-8">
           <DialogTitle>{title}</DialogTitle>

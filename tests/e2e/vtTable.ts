@@ -45,6 +45,8 @@ const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export async function startDelete(scope: Scope, what: string | RegExp) {
   const page = 'page' in scope ? scope.page() : scope;
   const source = typeof what === 'string' ? `${escaped(what)}$` : what.source.replace(/^\^/, '');
-  await scope.getByRole('button', { name: new RegExp(`^Actions for .*${source}`) }).or(scope.getByRole('button', { name: 'More', exact: true })).first().click();
+  // The page's More menu is in <main>: the header navigation has a More button too (A128).
+  const more = ('page' in scope ? scope : scope.getByRole('main')).getByRole('button', { name: 'More', exact: true });
+  await scope.getByRole('button', { name: new RegExp(`^Actions for .*${source}`) }).or(more).first().click();
   await page.getByRole('menuitem', { name: new RegExp(`^Delete .*${source}`) }).click();
 }

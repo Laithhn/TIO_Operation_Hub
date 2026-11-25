@@ -42,7 +42,8 @@ async function renameThroughConfiguration(page: Page, slug: string, title: strin
   await page.locator('main').getByRole('link', { name: category, exact: true }).click();
   await page.locator('main').getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/config/${slug}$`));
-  await expect(page.locator('aside').getByRole('link', { name: title, exact: true })).toBeVisible();
+  // A128: the Configuration tree at the top of the section rail.
+  await expect(page.getByRole('navigation', { name: 'Configuration', exact: true }).getByRole('link', { name: title, exact: true })).toBeVisible();
   if (slug !== 'case-statuses') {
     await expect(page.getByRole('button', { name: '+ Add', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Delete / })).toHaveCount(0);

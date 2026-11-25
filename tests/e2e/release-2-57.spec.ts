@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { pageMore } from './shell';
 const api = async <T>(page: Page, path: string) => page.evaluate(async p => (await (await fetch(`/api/v1${p}`)).json()) as T, path);
 
 test.describe('Second usability review (A105)', () => {
@@ -8,7 +9,7 @@ test.describe('Second usability review (A105)', () => {
       ? route.fulfill({ json: { items: [], page: 1, pageSize: 25, totalCount: 0 } }) : route.fallback());
     await page.goto('/escalations');
     await expect(page.getByText('No active escalations.')).toBeVisible();
-    await expect(page.getByText(/Records :- 1 OF 0/)).toHaveCount(0);
+    await expect(page.getByText(/1 - 0 of 0/)).toHaveCount(0);
     const pager = page.getByRole('navigation', { name: 'Pagination' });
     await expect(pager).toHaveText('0 records');
     await expect(pager.getByRole('button')).toHaveCount(0);
@@ -59,7 +60,7 @@ test.describe('Second usability review (A105)', () => {
     await page.goto(`/products/${products[0].id}`);
     await expect(page.getByRole('navigation', { name: 'Product sections' }).getByRole('link', { name: /^Versions/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Delete product', exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await pageMore(page).click();
     await expect(page.getByRole('menuitem', { name: 'Delete product' })).toBeVisible();
   });
 

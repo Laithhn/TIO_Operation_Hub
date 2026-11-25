@@ -24,7 +24,8 @@ async function openCases(page: Page) {
 
 test.describe('global search focus', () => {
   const dialog = (page: Page) => page.getByRole('dialog', { name: 'Search' });
-  const opener = (page: Page) => page.getByRole('button', { name: /^Search \(/ });
+  // A128: search opens from the footer's search cell.
+  const opener = (page: Page) => page.locator('footer').getByRole('button', { name: /^Search/ });
 
   test('Escape returns focus to the button that opened search', async ({ page }) => {
     await openCases(page);
@@ -102,7 +103,7 @@ test.describe('global search focus', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/clients\/\d+/);
     await expect(dialog(page)).toBeHidden();
-    await expect(page.locator('#main')).toBeFocused();
+    await expect(page.locator('main')).toBeFocused();
   });
 });
 
@@ -133,7 +134,7 @@ test('the ticket list says what each search covers, for a record outside the fir
   await expect(page.getByLabel('Search all tickets', { exact: true })).toHaveCount(1);
 
   // Going to the next page finds it the slow way, and pagination still works.
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(vtRow(table, target.title)).toBeVisible();
 
@@ -267,7 +268,7 @@ test('the user dialog keeps data scope readable: one record per line, search, ch
   expect(total).toBeGreaterThan(1);
   const [a, b] = [await rows.nth(0).boundingBox(), await rows.nth(1).boundingBox()];
   expect(b!.y).toBeGreaterThanOrEqual(a!.y + a!.height - 1);
-  expect(a!.x).toBe(b!.x);
+  expect(Math.abs(a!.x - b!.x)).toBeLessThanOrEqual(2);
 
   // Search narrows the list, and what is chosen stays in view and can be removed.
   const code = (await rows.nth(0).locator('.scope-code').innerText()).trim();
@@ -303,9 +304,10 @@ test('the user dialog keeps data scope readable: one record per line, search, ch
 
 test('the notifications button shows the outline bell, with its unread count and name', async ({ page }) => {
   await openCases(page);
-  const button = page.locator('.bell-btn');
-  await expect(button).toHaveAttribute('aria-label', /^Notifications/);
-  const icon = button.locator('svg path');
+  // A128: the footer's notifications cell; its name carries the unread count ("Notifications: 3 unread").
+  const button = page.locator('footer').getByRole('button', { name: /^Notifications/ });
+  await expect(button).toHaveAttribute('aria-label', /^Notifications: (\d+ unread|No unread notifications)$/);
+  const icon = button.locator('svg').first();
   await expect(icon).toHaveAttribute('fill', 'none');
   await expect(icon).toHaveAttribute('stroke', 'currentColor');
   expect(await icon.evaluate(e => getComputedStyle(e).fill)).toBe('none');

@@ -40,7 +40,23 @@ export default defineConfig(({ mode }) => {
     // (`::placeholder:not(...)`). Temporary until that CSS is removed (VITIP.ONE migration M8).
     build: {
       outDir: '../TioHub.Api/wwwroot', emptyOutDir: true, sourcemap: false, assetsInlineLimit: 0, chunkSizeWarningLimit: 902, cssMinify: 'esbuild',
-      rollupOptions: { output: { manualChunks: frameworkManualChunks } }
+      rolldownOptions: {
+        // Chunk groups, in priority order: React first, then the framework's own rules (frameworkManualChunks). Rolldown pulls a group's
+        // dependencies into it, so with the framework's rules alone React ended up in the 'leaflet' chunk (react-leaflet depends on it)
+        // and every page downloaded Leaflet with React.
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'react-vendor', test: /[\/]node_modules[\/](react|react-dom|scheduler)[\/]/, priority: 20 },
+              { name: (id: string) => frameworkManualChunks(id) ?? null, priority: 10 }
+            ]
+          }
+        },
+        // The framework's ui barrel re-exports its Leaflet map (shared/ui/Map.tsx), which it keeps side-effect free so that it tree-shakes
+        // out where no map is drawn; the leaflet packages themselves declare no "sideEffects", so without this every page would download
+        // Leaflet (166 kB). Leaflet still loads where a map uses it (the Client Map's fallback without WebGL2).
+        treeshake: { moduleSideEffects: (id: string) => !/[\/]node_modules[\/](leaflet|react-leaflet|@react-leaflet[\/]core)[\/][^?]*\.js$/.test(id) }
+      }
     },
     server: { port: webPort, strictPort: Boolean(env.TIOHUB_WEB_PORT), proxy: { '/api': apiUrl, '/env.js': apiUrl } },
     test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'] }

@@ -8,7 +8,9 @@ import { signOut } from '../api';
 import { hubRoutes } from '../App';
 import { setDisplayZone } from '../format';
 import { useMe, type Me } from '../hooks';
+import { ErrorBox } from '../ui/kit';
 import { APP_NAMESPACE } from './i18n';
+import { ConfigRailTop } from './ConfigRailTop';
 import { FooterStatus } from './FooterStatus';
 import { FrameworkStoreContext } from './frameworkStore';
 import { menuLabels, toStaticSession } from './session';
@@ -27,10 +29,27 @@ function HubSignOutBridge() {
   return null;
 }
 
+/**
+ * WCAG 2.4.1: the first stop of the keyboard, as in the old shell (the framework layout has none). Shown only while focused; it moves
+ * focus to the page (<main>), past the header, the top navigation and the section rail.
+ */
+function SkipLink() {
+  return (
+    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-[100] focus:bg-background focus:px-3 focus:py-2 focus:text-foreground focus:outline-2 focus:outline-ring"
+      onClick={e => {
+        const main = document.querySelector('main');
+        if (!main) return;
+        e.preventDefault();
+        main.tabIndex = -1;
+        main.focus();
+      }}>Skip to content</a>
+  );
+}
+
 function SignedIn({ me }: { me: Me }) {
   // One store and router per sign-in: nothing of a previous session's state survives a sign-out (the page reloads anyway).
   const store = useMemo(() => createFrameworkStore(), []);
-  const router = useMemo(() => createFrameworkRouter({ authenticatedRoutes: hubRoutes, footerStatus: <FooterStatus /> }), []);
+  const router = useMemo(() => createFrameworkRouter({ authenticatedRoutes: hubRoutes, footerStatus: <FooterStatus />, sectionRailTop: view => <ConfigRailTop view={view} /> }), []);
   // The session only changes when the rights or the menu do (GET /me is polled every 15 s).
   const key = JSON.stringify([me.id, me.displayName, me.rights, me.menu]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -44,6 +63,7 @@ function SignedIn({ me }: { me: Me }) {
     <FrameworkStoreContext.Provider value={store}>
     <AppProviders store={store} staticSession={session}>
       <HubSignOutBridge />
+      <SkipLink />
       <RouterProvider router={router} />
     </AppProviders>
     </FrameworkStoreContext.Provider>
@@ -57,7 +77,8 @@ export function FrameworkApp() {
   setDisplayZone(me.data?.timeZone);
   if (me.data?.app.mustChangePassword) { location.replace('/account/password'); return null; }
   // A 401 sends the browser to /login (api.ts); anything else is shown on the loading screen's place.
-  if (me.error) return <div role="alert" className="p-6">The session could not be loaded: {me.error.message}</div>;
+  // The server's explanation (no access, account deactivated...) as before the migration; a failure offers Try again.
+  if (me.error) return <div className="p-6"><ErrorBox error={me.error} /></div>;
   if (!me.data) return <div className="h-screen"><BrandLoaderScreen mode="light" /></div>;
   return <SignedIn me={me.data} />;
 }

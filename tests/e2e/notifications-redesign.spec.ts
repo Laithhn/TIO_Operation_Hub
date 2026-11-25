@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { bellButton, footer } from './shell';
 
 /*
  * A72: notification pop-up and center — severity sections, grouping, tabs, counters, actions, empty and error states.
@@ -39,7 +40,7 @@ async function stub(page: Page, calls: string[], opts: { fail?: boolean } = {}) 
 }
 
 const openBell = async (page: Page) => {
-  await page.getByRole('button', { name: /^Notifications/ }).click();
+  await bellButton(page).click();
   const pop = page.getByRole('dialog', { name: 'Notifications' });
   await expect(pop).toBeVisible();
   return pop;
@@ -52,7 +53,8 @@ test.describe('A72 notification pop-up', () => {
     const calls: string[] = [];
     await stub(page, calls);
     await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Notifications, 4 unread' })).toBeVisible();
+    // A128: the bell is the footer's notifications cell; its name carries the unread count.
+    await expect(footer(page).getByRole('button', { name: 'Notifications: 4 unread' })).toBeVisible();
     const pop = await openBell(page);
     await expect(pop.getByRole('heading', { name: 'Notifications' })).toBeVisible();
     await expect(pop.getByLabel('4 unread')).toHaveText('4');
@@ -110,7 +112,7 @@ test.describe('A72 notification pop-up', () => {
     await expect.poll(() => calls.includes('POST /api/v1/notifications/read-all')).toBe(true);
     await page.keyboard.press('Escape');
     await expect(pop).toBeHidden();
-    await expect(page.getByRole('button', { name: /^Notifications/ })).toBeFocused();
+    await expect(bellButton(page)).toBeFocused();
   });
 
   test('an action marks the notice as read and opens its record', async ({ page }) => {
@@ -175,7 +177,7 @@ test.describe('A72 notification pop-up', () => {
     await stub(page, []);
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/');
-    const bell = page.getByRole('button', { name: /^Notifications/ });
+    const bell = bellButton(page);
     if (await bell.isVisible()) {
       await bell.click();
       const box = await page.getByRole('dialog', { name: 'Notifications' }).boundingBox();

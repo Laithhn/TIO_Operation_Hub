@@ -106,6 +106,9 @@
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     margin-bottom: 1rem; overflow: clip;
   }
+  /* A panel holding an open pop-up of the hub's own (Client 360 years, the multi-pick filters, chart tips) lets it out: clipped, it hid
+   * under the next panel and could not be clicked. */
+  .panel:has(.c360-years-pop, .mp-panel, .viz-tip) { overflow: visible; }
   .panel-head { border-bottom: 1px solid var(--border-subtle); padding: 0.75rem 1rem; min-height: 3rem; }
   .panel-head h2 { font-size: var(--type-lg); line-height: var(--type-lg-leading); font-weight: 700; color: var(--card-foreground); margin: 0; }
   .panel-body { padding: 1rem; }
@@ -136,4 +139,12 @@
   }
   .input:focus-visible { outline: none; border-color: var(--ring); }
   .input[aria-invalid='true'] { border-color: var(--attention-high); }
+}
+
+/* The framework header's Search and Notifications buttons are placeholders ("not available yet", "No notifications"): the hub's
+ * working search and notifications are the footer cells (app/FooterStatus.tsx). Hidden so nobody is told there is nothing new, and
+ * so each name is on one control only. Matched by icon, not by the translated label. */
+@layer utilities {
+  [data-header-end] > button:has(> svg.lucide-search),
+  [data-header-end] > button:has(> svg.lucide-bell) { display: none; }
 }

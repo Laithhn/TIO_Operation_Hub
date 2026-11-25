@@ -296,6 +296,8 @@ table.grid th .grid-sort{white-space:nowrap}
 
 /* A47 notes workspace (OneNote-like) */
 .notes{display:grid;grid-template-columns:250px 290px minmax(0,1fr);height:calc(100vh - var(--hdr) - var(--status));margin:0 calc(-1 * var(--content-pad-x, var(--gap))) calc(-1 * var(--content-pad-bottom, 24px));background:var(--surface);border-top:1px solid var(--line);min-width:0}
+/* VITIP.ONE (A128): on its full-bleed route the workspace fills <main> (no page padding to cancel, no old header/footer heights). */
+.legacy-page:not(.legacy-canvas) .notes{margin:0;height:100%}
 /* GUI-02: panes never widen the workspace (min-width:0 on the tracks and the panes); the page-list title and the pane context ellipsize. */
 .notes>*{min-width:0;box-sizing:border-box}
 .notes-back,.notes-editor-back{display:none}

@@ -1,6 +1,7 @@
 import { startDelete } from './vtTable';
 import { expect, test, type Page } from '@playwright/test';
 
+import { pageMore, sectionRail } from './shell';
 // A76: the Jira screens against the real API. No Jira site is reachable from these tests: connection creation stores
 // the fields and refused sites never leave the server. Run data is supplied by route interception and is fictional.
 async function signIn(page: Page, account = 'DEV\\manager') {
@@ -13,7 +14,7 @@ test.beforeEach(async ({ page }) => { await signIn(page); });
 
 test('administrators reach Jira Connections and an internal site is refused', async ({ page }) => {
   await page.goto('/admin');
-  await page.locator('aside.side').getByRole('link', { name: 'Jira Connections' }).click();
+  await sectionRail(page).getByRole('link', { name: 'Jira Connections' }).click();
   await expect(page.getByRole('heading', { name: 'Jira Connections', exact: true })).toBeVisible();
   await expect(page.getByText('Automatic synchronization is switched off')).toBeVisible();
   await page.getByRole('button', { name: '+ New connection' }).click();
@@ -327,7 +328,7 @@ test('a Jira-synced ticket shows its status read-only and only actions that do n
   await expect(page.getByText('Assigned in Jira to Fictional Representative')).toBeVisible();
   for (const name of ['Start work', 'Set waiting', 'End waiting', 'Close', 'Cancel ticket', 'Change due date', 'Change status', 'Reopen', 'Request validation'])
     await expect(page.locator('.page-head').getByRole('button', { name, exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await pageMore(page).click();
   for (const name of ['Cancel ticket', 'Change due date', 'Change status'])
     await expect(page.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');

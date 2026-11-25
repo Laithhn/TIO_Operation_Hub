@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-
+
+import { sectionRail } from './shell';
 // Administration → Configuration navigation: categories, sidebar tree and search, overview cards, breadcrumbs.
 // The expected tree mirrors src/web/src/configRegistry.ts; a change there must be made here on purpose.
 const TREE: [string, [string, string][]][] = [
@@ -9,7 +10,8 @@ const TREE: [string, [string, string][]][] = [
     ['Operating systems', '/admin/config/operating-systems'], ['Project phases', '/admin/config/project-phases']]],
   ['Products & Installations', [['Component roles', '/admin/config/component-roles']]],
   ['Contracts & Tickets', [['Contract types', '/admin/config/contract-types'], ['Ticket types', '/admin/config/case-types'], ['Ticket statuses', '/admin/config/case-statuses'],
-    ['Escalation channels', '/admin/config/escalation-channels'], ['Priority guidance', '/admin/config/priority-guidance']]],
+    ['Escalation channels', '/admin/config/escalation-channels'], ['Priority guidance', '/admin/config/priority-guidance'],
+    ['Payment milestone work statuses', '/admin/config/payment-work-statuses'], ['Payment milestone client approvals', '/admin/config/payment-client-approvals']]],
   ['Teams', [['Team member roles', '/admin/config/team-member-roles']]],
   ['System', [['Review policies', '/admin/policies'], ['Jira instances', '/admin/jira'], ['Settings', '/admin/settings']]]
 ];
@@ -17,7 +19,8 @@ const TREE: [string, [string, string][]][] = [
 async function signIn(page: Page, account = 'DEV\\manager') {
   await page.context().addCookies([{ name: 'tiohub-dev-user', value: encodeURIComponent(account), url: test.info().project.use.baseURL as string }]);
 }
-const side = (page: Page) => page.locator('aside.side');
+// A128: the configuration tree sits at the top of the VITIP.ONE section rail on the configuration pages (app/ConfigRail.tsx).
+const side = (page: Page) => page.getByRole('navigation', { name: 'Configuration', exact: true });
 const category = (page: Page, name: string) => side(page).getByRole('button', { name, exact: true });
 const search = (page: Page) => side(page).getByRole('textbox', { name: 'Search configuration' });
 const expandedCategories = (page: Page) => side(page).locator('.cfg-cat[aria-expanded="true"]').allTextContents();
@@ -25,7 +28,7 @@ const expandedCategories = (page: Page) => side(page).locator('.cfg-cat[aria-exp
 test.beforeEach(async ({ page }) => {
   await signIn(page);
   await page.goto('/admin/config');
-  await page.evaluate(() => { sessionStorage.removeItem('tiohub.config-nav'); localStorage.removeItem('tiohub.side-mini'); });
+  await page.evaluate(() => { sessionStorage.removeItem('tiohub.config-nav'); });
 });
 
 test.describe('Configuration navigation', () => {
@@ -66,7 +69,7 @@ test.describe('Configuration navigation', () => {
         await expect(category(page, cat)).toHaveAttribute('aria-expanded', 'true');
         const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
         await expect(crumbs).toHaveText(['Administration', 'Configuration', cat, name].join('›'));
-        await expect(page.locator('.state-msg.error')).toHaveCount(0);
+        await expect(page.locator('[data-state="error"]')).toHaveCount(0);
       }
     }
   });
@@ -89,8 +92,8 @@ test.describe('Configuration navigation', () => {
     expect(await expandedCategories(page)).toEqual(['System']);
     await expect(side(page).getByLabel('Current configuration page')).toHaveText('System › Jira instances');
     await expect(side(page).getByRole('link', { name: 'Jira instances', exact: true })).toHaveAttribute('aria-current', 'page');
-    // Configuration stays the current Administration entry for its System pages.
-    await expect(side(page).getByRole('link', { name: 'Configuration', exact: true })).toHaveClass(/active/);
+    // The Administration pages stay listed under the tree.
+    await expect(sectionRail(page).getByRole('link', { name: 'Configuration', exact: true })).toBeVisible();
     await category(page, 'Servers').click();
     await expect(category(page, 'System')).toHaveAttribute('aria-expanded', 'false');
     await side(page).getByRole('link', { name: 'Server roles', exact: true }).click();
@@ -194,19 +197,30 @@ test.describe('Configuration navigation', () => {
 
   test('collapsed sidebar, tablet drawer and phone layout', async ({ page }) => {
     await page.goto('/admin/config/case-types');
-    await side(page).getByRole('button', { name: 'Collapse menu' }).click();
-    await expect(page.locator('.cfg-nav')).toHaveCount(0);
-    await expect(side(page).getByRole('link', { name: 'Configuration' })).toBeVisible();
-    await side(page).getByRole('button', { name: 'Expand menu' }).click();
+    // Collapsed, the rail is a strip of icons without the tree; expanded again, the tree shows the current category.
+    await page.getByRole('button', { name: 'Collapse menu' }).click();
+    // Away from the strip: a mouse over it opens the rail as a preview. The preview stays mounted, hidden and inert, so the tree is
+    // checked as assistive technology meets it.
+    await page.mouse.move(1200, 500);
+    await expect(side(page)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Configuration', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Expand menu' }).click();
     await expect(category(page, 'Contracts & Tickets')).toHaveAttribute('aria-expanded', 'true');
 
+    // At 768 px (the framework's md) the rail and its tree are still there; below it the menu drawer lists Configuration, whose
+    // overview leads to every category.
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.getByRole('button', { name: /^Menu/ }).click();
-    const drawer = page.locator('#hub-drawer');
-    await expect(drawer.getByRole('button', { name: 'Contracts & Tickets', exact: true })).toHaveAttribute('aria-expanded', 'true');
-    await drawer.getByRole('textbox', { name: 'Search configuration' }).fill('zones');
-    await drawer.getByRole('link', { name: /^Network zones/ }).click();
+    await search(page).fill('zones');
+    await side(page).getByRole('link', { name: /^Network zones/ }).click();
     await expect(page).toHaveURL(/\/admin\/config\/network-zones$/);
+    await page.setViewportSize({ width: 700, height: 1000 });
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Main' });
+    // The drawer opens a section on its own pages only; a configuration page is not one of them, so Administration is opened here.
+    const admin = drawer.getByRole('button', { name: 'Administration', exact: true });
+    if (await admin.getAttribute('aria-expanded') !== 'true') await admin.click();
+    await drawer.getByRole('link', { name: 'Configuration', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/config$/);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/admin/config');

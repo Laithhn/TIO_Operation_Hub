@@ -5,6 +5,8 @@ type Role = { id: number; name: string; rights: string[]; version: string };
 
 async function api<T>(page: Page, path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', version?: string): Promise<T> {
   return page.evaluate(async ({ path, body, method, version }) => {
+    // The page's own first request issues the antiforgery cookie; a write can arrive before that request has finished.
+    if (!document.cookie.includes('XSRF-TOKEN=')) await fetch('/api/v1/me');
     const token = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1];
     const response = await fetch(`/api/v1${path}`, {
       method,

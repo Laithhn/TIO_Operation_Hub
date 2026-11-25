@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../hooks';
-import { menuLabels, toStaticSession } from './session';
+import { currentSection, menuLabels, toStaticSession } from './session';
 
 const me = {
   id: 7, account: 'demo.lead', displayName: 'Leon Brandt', timeZone: 'Asia/Dubai', roles: ['Engineer'], roleLabels: ['Engineer'],
@@ -41,5 +41,20 @@ describe('menuLabels', () => {
     expect(menuLabels(me.menu)).toEqual({
       'nav.cases': 'Tickets', 'nav.cases-all': 'All tickets', 'nav.cases-new': 'New ticket', 'nav.notes': 'Notes'
     });
+  });
+});
+
+describe('currentSection (UX-001: the section line above the page title on phones)', () => {
+  it('names the section holding the page, also for pages below its routes', () => {
+    expect(currentSection(me.menu, '/cases')).toBe('Tickets');
+    expect(currentSection(me.menu, '/cases/new')).toBe('Tickets');
+    expect(currentSection(me.menu, '/cases/42/edit')).toBe('Tickets');
+    expect(currentSection(me.menu, '/notes')).toBe('Notes');
+  });
+
+  it('names no section for a page outside the menu', () => {
+    expect(currentSection(me.menu, '/notifications')).toBeUndefined();
+    expect(currentSection(me.menu, '/casesx')).toBeUndefined();
+    expect(currentSection(undefined, '/cases')).toBeUndefined();
   });
 });

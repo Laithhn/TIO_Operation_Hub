@@ -168,7 +168,7 @@ export function NotesWorkspace() {
           sections={allSections.map(s => ({ id: s.id, label: `${s.notebook.name} › ${s.name}` }))} onSubPage={id => newPage(1, id)} />
       </section>
 
-      <main className="notes-editor-pane" aria-label="Page">
+      <section className="notes-editor-pane" aria-label="Page">
         <div className="notes-editor-back">
           <Button variant="secondary" size="sm" className="notes-back hidden max-[720px]:inline-flex" type="button" onClick={() => go('pages')} data-pane-focus="editor" aria-label={`Back to pages${listTitle ? ` of ${listTitle}` : ''}`}>
             <span aria-hidden="true">‹</span> Pages
@@ -183,7 +183,7 @@ export function NotesWorkspace() {
         ) : current.error ? <div className="notes-empty"><StateMessage kind="error">This page does not exist or is not yours.</StateMessage></div>
           : current.data ? <Editor key={current.data.id} page={current.data} onSaved={() => qc.invalidateQueries({ queryKey: ['notes', 'pages'] })} onChanged={refresh} />
           : <StateMessage kind="loading" />}
-      </main>
+      </section>
 
       {dialog?.kind === 'notebook' && <NameDialog title={dialog.item ? 'Notebook' : 'New notebook'} colors={tree.data?.colors ?? []} item={dialog.item}
         onSave={async v => { if (dialog.item) await put(`/notes/notebooks/${dialog.item.id}`, v); else { const r = await post<{ id: number }>('/notes/notebooks', v); setOpenBooks(o => ({ ...o, [r.id]: true })); } await refresh(); }}

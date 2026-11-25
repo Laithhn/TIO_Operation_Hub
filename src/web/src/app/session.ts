@@ -34,3 +34,15 @@ export function menuLabels(menu: MeMenuNode[] | undefined): Record<string, strin
   walk(menu ?? []);
   return out;
 }
+
+const routeActive = (route: string, pathname: string) => pathname === route || pathname.startsWith(`${route}/`);
+const holds = (n: MeMenuNode, pathname: string): boolean =>
+  (!!n.route && routeActive(n.route, pathname)) || (n.children ?? []).some(c => holds(c, pathname));
+
+/**
+ * UX-001: the label of the header section a page belongs to, chosen as the framework's top navigation chooses its marked area
+ * (widgets/TopNavMenu findActiveAreaId: the first section whose route, or one of its pages' routes, is the path or a parent of it).
+ */
+export function currentSection(menu: MeMenuNode[] | undefined, pathname: string): string | undefined {
+  return (menu ?? []).find(s => holds(s, pathname))?.label;
+}

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startDelete, vtRows, vtTable } from './vtTable';
 
+import { pageMore } from './shell';
 const api = async <T>(page: Page, path: string) => page.evaluate(async p => (await (await fetch(`/api/v1${p}`)).json()) as T, path);
 
 test.describe('Usability improvements (A102)', () => {
@@ -106,7 +107,7 @@ test.describe('Usability improvements (A102)', () => {
     const details = page.getByRole('complementary', { name: 'Ticket details' });
     await expect(details.getByRole('heading', { name: 'Management summary' })).toBeVisible();
     await expect(details.getByText('Responsible team', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await pageMore(page).click();
     await expect(page.getByRole('menuitem', { name: /^Delete ticket/ })).toBeVisible();
   });
 

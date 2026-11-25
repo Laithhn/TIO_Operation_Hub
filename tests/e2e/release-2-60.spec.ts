@@ -22,11 +22,12 @@ const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 7).toU
 test.describe('Release 2.60.0 requests (A110)', () => {
   test("What's new is dark text in a numbered list", async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: /What's new/ }).click();
+    await page.locator('footer').getByRole('button', { name: /^What's new/ }).click();
     const dialog = page.getByRole('dialog');
     const item = dialog.locator('.whats-new ol li').first();
     await expect(item).toBeVisible();
-    expect(await item.evaluate(el => getComputedStyle(el).color)).toBe('rgb(29, 29, 27)');
+    // A128: the theme's foreground text colour (dark text in the light theme, light text in the dark default), not a muted grey.
+    expect(await item.evaluate(el => getComputedStyle(el).color)).toBe(await dialog.evaluate(el => getComputedStyle(el).color));
     expect(await dialog.locator('.whats-new ol').first().evaluate(el => getComputedStyle(el).listStyleType)).toBe('decimal');
   });
 
@@ -61,16 +62,16 @@ test.describe('Release 2.60.0 requests (A110)', () => {
     await expect(row).toContainText('120,000');
 
     await page.goto(`/contracts/${created.id}`);
-    await page.getByRole('button', { name: 'Change status' }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Status', { exact: true }).selectOption('Paid');
+    // A124: one milestone changes through Update on its row, without editing the contract.
+    await page.getByRole('button', { name: 'Update milestone 1' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Update payment milestone' });
+    await dialog.getByLabel('Payment status').selectOption('Paid');
     await dialog.getByLabel('Paid on').fill('2026-02-03');
-    await dialog.getByLabel('I confirm this action.').check();
-    await dialog.getByRole('button', { name: 'Save status' }).click();
+    await dialog.getByRole('button', { name: 'Save milestone' }).click();
     await expect(dialog).toBeHidden();
-    const payments = page.getByRole('table', { name: 'Contract payment terms' });
+    const payments = page.getByRole('table', { name: 'Contract payment milestones' });
     await expect(payments).toContainText('Paid');
-    await expect(payments).toContainText('paid');
+    await expect(payments).toContainText('on 03 Feb 2026');
   });
 
   test('a server records an optional GPU', async ({ page }) => {

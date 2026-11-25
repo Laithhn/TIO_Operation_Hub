@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
 
+import { sectionRail } from './shell';
 /* A71: client logos — upload with preview in the client form, shown wherever the client appears, initials fallback, removal. */
 
 async function signIn(page: Page, account = 'DEV\\manager') {
@@ -93,7 +94,7 @@ test.describe.serial('A71 client logos', () => {
     const attention = page.locator('tbody tr').filter({ hasText: client.code }).first();
     if (await attention.count()) await expect(logoIn(attention)).toHaveClass(/has-img/);
     if (client.country) {
-      await page.getByRole('complementary', { name: 'Section menu' }).getByRole('link', { name: 'Client map' }).click();
+      await sectionRail(page).getByRole('link', { name: 'Client map' }).click();
       // A73: the country explorer, then the client in the country details panel.
       await page.locator('.cmap-country', { hasText: client.country }).first().click();
       const side = page.getByRole('complementary', { name: 'Country details' }).locator('tr', { hasText: client.code }).first();

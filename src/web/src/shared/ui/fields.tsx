@@ -15,9 +15,7 @@ export function FormRow({ label, required, error, hint, wide, children }: FieldP
   const desc = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
   return (
     <div className={cn('field flex min-w-0 flex-col gap-1.5', wide && 'wide')} data-invalid={error ? true : undefined}>
-      <label htmlFor={id} className={cn('font-semibold', error && 'text-attention-high')}>
-        {label}{required && <span aria-hidden="true" className="text-attention-high"> *</span>}
-      </label>
+      <label htmlFor={id} className={cn('font-semibold', required && "after:ml-1 after:text-attention-high after:content-['*']", error && 'text-attention-high')}>{label}</label>
       {children(id, desc)}
       {error ? <p className="text-attention-high" id={`${id}-err`}>{error}</p> : hint ? <p className="text-muted-foreground" id={`${id}-hint`}>{hint}</p> : null}
     </div>

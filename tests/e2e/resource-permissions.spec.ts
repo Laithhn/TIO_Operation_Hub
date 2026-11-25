@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VT_ROW } from './vtTable';
-
+
+import { pageMore, sectionRail } from './shell';
 const unique = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 async function api<T>(page: Page, path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', version?: string): Promise<T> {
   return page.evaluate(async ({ path, body, method, version }) => {
@@ -42,7 +43,7 @@ test.describe('Resource permissions in application actions', () => {
     await role(page, ['ClientStructure:Create']);
     await page.goto('/clients');
     await expect(page.getByRole('link', { name: '+ New Client', exact: true })).toBeVisible();
-    await expect(page.locator('aside').getByRole('link', { name: 'New client', exact: true })).toBeVisible();
+    await expect(sectionRail(page).getByRole('link', { name: 'New client', exact: true })).toBeVisible();
     await page.goto(`/clients/${client.id}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
@@ -63,7 +64,7 @@ test.describe('Resource permissions in application actions', () => {
     await expect(page.locator('aside').getByRole('link', { name: 'New client', exact: true })).toHaveCount(0);
     await page.goto(`/products/${products[0].id}`);
     // A105: Delete product is under More.
-    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await pageMore(page).click();
     await expect(page.getByRole('menuitem', { name: 'Delete product', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
   });
@@ -79,7 +80,7 @@ test.describe('Resource permissions in application actions', () => {
     await expect(page.getByRole('menuitem', { name: 'Server', exact: true })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Installation (product)', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await pageMore(page).click();
     await page.getByRole('menuitem', { name: 'Copy servers or environment…', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Copy to other environments', exact: true });
     await expect(dialog).toBeVisible();
@@ -141,7 +142,7 @@ test.describe('Resource permissions in application actions', () => {
     await api(page, `/clients/${client.id}/archive`, { reason: 'Resource permission browser regression' }, 'POST', `"${row.version}"`);
     await role(page, ['Environments:ArchiveRestore']);
     await page.goto('/clients');
-    await page.locator('aside').getByRole('link', { name: 'Archived records', exact: true }).click();
+    await sectionRail(page).getByRole('link', { name: 'Archived records', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Archived records', exact: true })).toBeVisible();
     const archived = page.locator(VT_ROW).filter({ hasText: code });
     await expect(archived).toBeVisible();

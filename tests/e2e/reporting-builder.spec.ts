@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VT_HEADER } from './vtTable';
 
+import { sectionNames, sectionRail } from './shell';
 /* A70: Reporting Center as a first-level section and the Cases Report Builder (preview, saved reports, asynchronous exports, schedules). */
 
 const unique = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-const sectionMenu = (page: Page) => page.getByRole('complementary', { name: 'Section menu' });
+const sectionMenu = (page: Page) => sectionRail(page);
 
 async function openBuilder(page: Page) {
   const preview = page.waitForResponse(r => r.url().endsWith('/api/v1/reporting/reports/cases/preview') && r.request().method() === 'POST');
@@ -30,22 +31,26 @@ test.describe('A70 Reporting Center navigation', () => {
     await page.goto('/');
     const main = page.getByRole('navigation', { name: 'Main' });
     await expect(main.getByRole('link', { name: 'Dashboard' })).toBeVisible();
-    const order = await page.locator('.nav-measure [data-key]').allTextContents();
+    const order = await sectionNames(page);
     expect(order.indexOf('Reporting Center')).toBe(order.indexOf('Teams') + 1);
     expect(order.indexOf('Administration')).toBe(order.indexOf('Reporting Center') + 1);
     await expect(sectionMenu(page).getByRole('link', { name: 'Reporting Center' })).toHaveCount(0);
     // A first-level section: in the header, or in the header's More list when the header is too narrow for every section (GUI-10).
-    const inHeader = main.locator(':scope > a', { hasText: 'Reporting Center' });
-    if (await inHeader.count()) await inHeader.click();
-    else { await main.getByRole('button', { name: /^More/ }).click(); await page.locator('#nav-more-list').getByRole('link', { name: 'Reporting Center' }).click(); }
-    await expect(page).toHaveURL(/\/reporting-center$/);
-    await expect(main.locator('a[aria-current="page"]')).toHaveText('Reporting Center');
+    // The header re-arranges its entries once it has measured itself: retry if an entry is replaced while it is clicked.
+    await expect(async () => {
+      const inHeader = main.getByRole('link', { name: 'Reporting Center' });
+      if (await inHeader.isVisible()) await inHeader.click({ timeout: 3000 });
+      else { await main.getByRole('button', { name: 'More', exact: true }).click({ timeout: 3000 }); await page.getByRole('menuitem', { name: 'Reporting Center' }).click({ timeout: 3000 }); }
+      await expect(page).toHaveURL(/\/reporting-center$/, { timeout: 3000 });
+    }).toPass({ timeout: 30_000 });
+    const active = main.locator('[class*="after:bg-[var(--top-nav-active-indicator)]"]');
+    await expect(active).toHaveText(/^(Reporting Center|More)$/);
     for (const area of ['Overview', 'Report library', 'Tickets report builder', 'My reports', 'Scheduled reports', 'Export history', 'Templates'])
       await expect(sectionMenu(page).getByRole('link', { name: area })).toBeVisible();
     await page.screenshot({ path: 'test-results/a70-overview-1600.png', fullPage: true });
     // Deep links keep the section active.
     await page.goto('/reporting-center/templates');
-    await expect(main.locator('a[aria-current="page"]')).toHaveText('Reporting Center');
+    await expect(active).toHaveText(/^(Reporting Center|More)$/);
     await expect(sectionMenu(page).getByRole('link', { name: 'Templates' })).toHaveAttribute('aria-current', 'page');
     // The thirteen catalog reports stay in the library.
     await page.goto('/reporting-center/library');
@@ -55,9 +60,10 @@ test.describe('A70 Reporting Center navigation', () => {
   test('phones: the drawer lists the Reporting Center with its areas', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/reporting-center/history');
-    await page.getByRole('button', { name: 'Menu, current section Reporting Center' }).click();
-    const all = page.getByRole('navigation', { name: 'All sections' });
-    await expect(all.locator('.drawer-section.current')).toContainText('Reporting Center (current section)');
+    // A128: the VITIP.ONE menu drawer opens on the current section.
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const all = page.getByRole('dialog', { name: 'Main' });
+    await expect(all.getByRole('button', { name: 'Reporting Center', exact: true })).toHaveAttribute('aria-expanded', 'true');
     await expect(all.getByRole('link', { name: 'Tickets report builder' })).toBeVisible();
     await page.screenshot({ path: 'test-results/a70-drawer-390.png' });
     await all.getByRole('link', { name: 'Tickets report builder' }).click();

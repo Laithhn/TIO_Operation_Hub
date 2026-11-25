@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// VtWebGuiFramework frame (2.34): every page renders inside the framework frame — header with primary links,
-// first sidebar (except the full-width Notes workspace), the main toolbar slot with the page title, and the footer —
-// and opens without an error state. Detail pages use the first record the signed-in manager can see.
+import { ACTIVE_SECTION, footer, mainNav, pageTitle, sectionRail } from './shell';
+// VITIP.ONE shell (A128, replacing the VtWebGuiFramework frame of 2.34): every page renders inside the framework layout — header with
+// the top navigation (one section marked), the section rail, the page title in <main>, and the footer — and opens without an error
+// state. Detail pages use the first record the signed-in manager can see.
 
 /** Calls the API from the signed-in page (same cookies as the app). */
 async function getJson(page: Page, path: string): Promise<unknown> {
@@ -26,17 +27,21 @@ const STATIC = [
 
 async function expectFramed(page: Page, path: string, sidebarMarker = true) {
   await page.goto(path);
-  await expect(page.locator('header.hdr'), path).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Main' }).locator('a[aria-current="page"]'), path).toHaveCount(1);
-  await expect(page.locator('footer.status'), path).toContainText('TIO Operations Hub');
-  await expect(page.locator('aside.side'), `${path}: first sidebar`).toBeVisible();
-  if (sidebarMarker) await expect(page.locator('aside.side [class*="marker__marker"]'), `${path}: sidebar marker`).toHaveCount(1);
-  await expect(page.locator('#viMainToolbar h1'), `${path}: main toolbar title`).toBeVisible();
-  await expect(page.locator('.state-msg.error'), `${path}: error state`).toHaveCount(0);
+  await expect(page.getByRole('banner'), path).toBeVisible();
+  // The notifications center is reached from the footer bell, not from a section, so no section is marked there.
+  if (path !== '/notifications')
+    await expect(mainNav(page).locator(':is(a, button)[class*="after:bg-[var(--top-nav-active-indicator)]"]'), `${path}: current section`).toHaveCount(1);
+  await expect(footer(page), path).toContainText('TIO Operations Hub');
+  if (path !== '/notifications') await expect(sectionRail(page), `${path}: section rail`).toBeVisible();
+  // The current page is marked in the rail, or, for the configuration pages, in the Configuration tree at its top.
+  if (sidebarMarker && path !== '/notifications')
+    await expect(page.locator(':is(div:has(> div input[aria-label="Search pages"]) > nav, [role="navigation"][aria-label="Configuration"]) a[aria-current="page"]').first(), `${path}: rail marker`).toBeVisible();
+  await expect(pageTitle(page), `${path}: page title`).toBeVisible();
+  await expect(page.locator('[data-state="error"]'), `${path}: error state`).toHaveCount(0);
   await expect(page.getByText('Page not found'), path).toHaveCount(0);
 }
 
-test.describe('VtWebGuiFramework frame on every page', () => {
+test.describe('VITIP.ONE shell on every page', () => {
   test('list, form, dashboard and administration pages render in the frame', async ({ page }) => {
     test.setTimeout(240_000);
     for (const path of STATIC) await expectFramed(page, path);
@@ -75,31 +80,34 @@ test.describe('VtWebGuiFramework frame on every page', () => {
     for (const path of paths) await expectFramed(page, path, false);
   });
 
-  // A73: the Client Map is a full-width, map-first page with its own title bar (no section menu, no framework toolbar title).
+  // A73/A128: the Client Map is a full-bleed, map-first page with its own title panel (the main area has no padding).
   test('the Client Map uses the full width of the frame with its own title bar', async ({ page }) => {
     await page.goto('/map');
-    await expect(page.locator('header.hdr')).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Main' }).locator('a[aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('footer.status')).toContainText('TIO Operations Hub');
-    await expect(page.locator('aside.side')).toHaveCount(0);
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(mainNav(page).getByRole('link', { name: 'Dashboard' })).toHaveClass(ACTIVE_SECTION);
+    await expect(footer(page)).toContainText('TIO Operations Hub');
     await expect(page.getByRole('heading', { level: 1, name: 'Client Map' })).toBeVisible();
-    await expect(page.locator('.state-msg.error')).toHaveCount(0);
+    expect(await page.getByRole('main').evaluate(m => getComputedStyle(m).paddingLeft)).toBe('0px');
+    await expect(page.locator('[data-state="error"]')).toHaveCount(0);
   });
 
-  test('the Notes workspace uses the full width of the frame', async ({ page }) => {
+  test('the Notes workspace fills the page beside the rail', async ({ page }) => {
     await page.goto('/notes');
-    await expect(page.locator('header.hdr')).toBeVisible();
-    await expect(page.locator('aside.side')).toHaveCount(0);
-    await expect(page.locator('.hub-app.bare')).toHaveCount(1);
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(sectionRail(page).getByRole('link', { name: 'My notes' })).toBeVisible();
+    await expect(page.locator('.notes')).toHaveCount(1);
+    // One main landmark: the editor pane is a section of it.
+    await expect(page.getByRole('main')).toHaveCount(1);
   });
 
-  test('below 900 px the first sidebar is an off-canvas drawer', async ({ page }) => {
-    await page.setViewportSize({ width: 768, height: 1024 });
+  test('below 768 px the section rail gives way to the menu drawer', async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 1024 });
     await page.goto('/cases');
-    const side = page.locator('aside.side');
-    await expect.poll(async () => (await side.boundingBox())?.x ?? 0).toBeLessThan(0);
-    await page.getByRole('button', { name: 'Menu, current section Tickets' }).click();
-    await expect.poll(async () => (await side.boundingBox())?.x ?? -1).toBe(0);
-    await expect(side.getByRole('link', { name: 'All tickets' })).toBeVisible();
+    await expect(sectionRail(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Main' });
+    await expect(drawer.getByRole('link', { name: 'All tickets' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
   });
 });

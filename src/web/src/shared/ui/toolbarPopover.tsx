@@ -16,7 +16,8 @@ export function ToolbarPopover({ open, onOpenChange, trigger, label, width, acti
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="end"
-        collisionPadding={8}
+        // Clear of the framework footer at the bottom of the screen (--layout-footer-height, 2rem), so Clear and Close stay usable (GUI-04).
+        collisionPadding={{ top: 8, right: 8, left: 8, bottom: 40 }}
         data-hub-popup
         style={{ width: `min(${width}px, calc(100vw - 16px))`, maxHeight: 'var(--radix-popover-content-available-height)' }}
         className="flex flex-col gap-3 p-3"

@@ -3,7 +3,7 @@ export const WHATS_NEW: { version: string; date: string; changes: string[] }[] =
   {
     version: '2.72.0', date: '25 November 2026', changes: [
       'A new look: the hub now uses the VITIP.ONE design of the other VITIP applications, in dark mode by default. Switch to light mode in the account menu at the top right.',
-      "The menu is at the top, each section's pages are in the rail on the left, and search (Ctrl+K), notifications and What's new are in the footer.",
+      "The menu is at the top and each section's pages are in the rail on the left. + New, search (Ctrl+K), notifications and What's new are in the footer at the bottom.",
       'The Client Map fills the screen: clients are markers coloured by their status, and the country list and details float over the map.'
     ]
   },

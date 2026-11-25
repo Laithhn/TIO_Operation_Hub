@@ -1,11 +1,12 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useLocation, useMatches, type RouteObject } from 'react-router';
+import { createBrowserRouter, Link, Navigate, Outlet, useLocation, useMatches, type RouteObject } from 'react-router';
 import { setDisplayZone } from './format';
 import { useMe } from './hooks';
 import { hasRight, canAccessPath, isAdministrator, hasAccess } from './rights';
-import { ErrorBox, PageHead, Restricted, StateMessage } from './ui/kit';
+import { ErrorBox, PageHead, Restricted, SectionContext, StateMessage } from './ui/kit';
 import { LoadBoundary } from './ui/LoadBoundary';
 import { LegacyScope } from './vt/LegacyScope';
+import { currentSection } from './app/session';
 
 // GUI-13: pages load with their route (one chunk per page module), so the first screen does not download every page. The shell
 // stays in place while a page loads; in-app navigation keeps the previous page until the next one is ready (router transitions).
@@ -94,9 +95,10 @@ function Root() {
   // migrated yet keep the hub kit's look inside `.legacy-page` until their module is rebuilt (MIGRATION_PLAN.md, M4-M7).
   // A full-bleed page (route handle `chromeless`, e.g. the Client Map) runs edge to edge under the shell: no canvas padding.
   const chromeless = matches.some(m => (m.handle as { chromeless?: boolean } | undefined)?.chromeless);
-  return <LegacyScope canvas={!chromeless} className={chromeless ? 'h-full' : undefined}><LoadBoundary resetKey={loc.pathname}>{!canAccessPath(me.data, loc.pathname, loc.search)
-    ? <><PageHead title="Access denied" /><Restricted need="Your roles do not grant the permissions required for this page. Ask an administrator to review your access." help="role" /></>
-    : <Suspense fallback={<StateMessage kind="loading" />}><Outlet /></Suspense>}</LoadBoundary></LegacyScope>;
+  // UX-001: phones show the current section above the page title (PageHead's SectionLabel), as the header keeps only the wordmark.
+  return <SectionContext.Provider value={currentSection(me.data?.menu, loc.pathname)}><LegacyScope canvas={!chromeless} className={chromeless ? 'h-full' : undefined}><LoadBoundary resetKey={loc.pathname}>{!canAccessPath(me.data, loc.pathname, loc.search)
+    ? <><PageHead title="Access denied" /><Restricted need="Your roles do not grant the permissions required for this page. Ask an administrator to review your access." help="role" /><HomeLink /></>
+    : <Suspense fallback={<StateMessage kind="loading" />}><Outlet /></Suspense>}</LoadBoundary></LegacyScope></SectionContext.Provider>;
 }
 
 /** Sign-in pages render without the shell, so they get their own loading and failure states. */
@@ -131,11 +133,15 @@ function NoAccess() {
   </>);
 }
 
+/** The way back from a denied page (the VITIP.ONE header's wordmark is not a link, unlike the old header's logo). */
+function HomeLink() {
+  return <p className="mt-4"><Link to="/">Go to the TIO Operations Hub home page</Link></p>;
+}
 function AdminRoute({ children }: { children: ReactNode }) {
   const me = useMe();
   if (me.isLoading) return <StateMessage kind="loading" />;
   if (me.error) return <ErrorBox error={me.error} />;
-  if (!isAdministrator(me.data)) return <><PageHead title="Access denied" /><Restricted need="The Administration right is required for this page." help="role" /></>;
+  if (!isAdministrator(me.data)) return <><PageHead title="Access denied" /><Restricted need="The Administration right is required for this page." help="role" /><HomeLink /></>;
   return <>{children}</>;
 }
 
@@ -215,7 +221,8 @@ export const hubRoutes: RouteObject[] = [
       { path: 'commitments/new', element: <CommitmentForm /> },
       { path: 'commitments/external', element: <ExternalReliability /> },
       { path: 'commitments/:id', element: <CommitmentDetail /> },
-      { path: 'notes', element: <NotesWorkspace /> },
+      // The Notes workspace fills the page beside the rail, edge to edge, as it did in the old frame.
+      { path: 'notes', element: <NotesWorkspace />, handle: { chromeless: true } },
       { path: 'escalations', element: <EscalationList /> },
       { path: 'escalations/new', element: <EscalationForm /> },
       { path: 'escalations/:id', element: <EscalationDetail /> },

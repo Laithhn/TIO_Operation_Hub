@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { vtTable, startDelete } from './vtTable';
 
+import { footer, sectionRail } from './shell';
 // A96-A98, against the real API, the built front end and the fictional seed of an isolated database.
 
 async function api<T>(page: Page, path: string, body?: unknown): Promise<T> {
@@ -89,14 +90,15 @@ test("What's new opens from the footer and shows the running version", async ({ 
   const me = await api<{ app: { version: string } }>(page, '/me');
   await page.evaluate(() => localStorage.removeItem('tiohub.whats-new.seen'));
   await page.reload();
-  const link = page.locator('footer.status').getByRole('button', { name: "What's new" });
-  await expect(link.locator('.dot')).toBeVisible();
+  const link = footer(page).getByRole('button', { name: /^What's new/ });
+  // A128: the footer cell reads "new" until What's new is opened for the running version.
+  await expect(link).toContainText('new');
   await link.click();
   const dialog = page.getByRole('dialog', { name: "What's new" });
   await expect(dialog.getByRole('heading', { name: new RegExp(`^Version ${me.app.version.replaceAll('.', '\\.')} · running now`) })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect(link.locator('.dot')).toHaveCount(0);
+  await expect(link).not.toContainText('new');
   await expect(link).toBeFocused();
 });
 
@@ -113,7 +115,7 @@ test('My dashboard shows my own work and each figure opens its list', async ({ p
 
 test('engineers start on My dashboard and managers on the overview, and both can open the other', async ({ page, baseURL }) => {
   const as = (who: string) => page.context().addCookies([{ name: 'tiohub-dev-user', value: encodeURIComponent(who), url: baseURL! }]);
-  const side = page.getByRole('complementary', { name: 'Section menu' });
+  const side = sectionRail(page);
 
   await as('DEV\\engineer');
   await page.goto('/');

@@ -1,18 +1,24 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/* A73: Client Map redesign — dark map-first page: toolbar with layers and filters, country explorer, map, country details. */
+import { mainNav, sectionRail } from './shell';
+/*
+ * A73 Client Map, rebuilt on the VITIP.ONE BaseMap (A128): a full-bleed map with floating panels - the left panel (layers,
+ * filters, country and client lists), the country details on the right and the legend at the bottom.
+ */
 
 async function signIn(page: Page, account = 'DEV\\manager') {
   await page.context().addCookies([{ name: 'tiohub-dev-user', value: encodeURIComponent(account), url: test.info().project.use.baseURL as string }]);
 }
-const explorer = (page: Page) => page.getByRole('complementary', { name: 'Country explorer' });
+const explorer = (page: Page) => page.getByRole('region', { name: 'Client Map' });
 const details = (page: Page) => page.getByRole('complementary', { name: 'Country details' });
 const layers = (page: Page) => page.getByRole('radiogroup', { name: 'Map layer' });
+const map = (page: Page) => page.getByRole('main').getByRole('region', { name: 'Map' }).first();
 
 async function open(page: Page, url = '/map') {
   await page.goto(url);
   await expect(page.getByRole('heading', { level: 1, name: 'Client Map' })).toBeVisible();
-  await expect(page.getByRole('group', { name: /OpenStreetMap of clients by country/ })).toBeVisible({ timeout: 15000 });
+  await expect(map(page)).toBeVisible({ timeout: 15000 });
+  await expect(map(page).getByRole('button', { name: 'Zoom in' })).toBeVisible({ timeout: 15000 });
 }
 
 test.describe('A73 Client Map', () => {
@@ -20,21 +26,22 @@ test.describe('A73 Client Map', () => {
 
   test('default view: full width, dark toolbar with totals, Clients layer, countries listed, select-a-country state', async ({ page }) => {
     await open(page);
-    await expect(page.getByRole('complementary', { name: 'Section menu' })).toHaveCount(0);   // full width
-    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();               // the hub header stays
+    await expect(mainNav(page)).toBeVisible();               // the hub header stays
+    await expect(sectionRail(page)).toBeVisible();           // and the Dashboard section rail
     await expect(page.getByText(/\d+ clients? in \d+ countr(y|ies) · as of/)).toBeVisible();
     await expect(layers(page).getByRole('radio', { name: /Clients/ })).toHaveAttribute('aria-checked', 'true');
     await expect(layers(page).getByRole('radio')).toHaveCount(5);
-    const bg = await page.locator('.cmap').evaluate(e => getComputedStyle(e).backgroundColor);
-    expect(bg).toBe('rgb(6, 21, 38)');
     const countries = explorer(page).getByRole('list', { name: 'Countries' }).getByRole('button');
     expect(await countries.count()).toBeGreaterThan(0);
     await expect(details(page).getByRole('heading', { name: 'Select a country' })).toBeVisible();
-    // The explorer's client total matches the toolbar.
+    // The explorer's client total matches the summary line.
     const total = Number((await page.getByText(/\d+ clients? in/).textContent())!.match(/(\d+) client/)![1]);
     await expect(explorer(page).getByRole('tab', { name: `Clients (${total})` })).toBeVisible();
-    const box = await page.locator('.cmap-center').boundingBox();
-    expect(box!.width).toBeGreaterThan(700);   // the map is the largest area at 1600 px
+    // Full bleed: the map takes the whole page beside the rail, the panels float over it.
+    const box = await map(page).boundingBox();
+    const main = await page.getByRole('main').boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(main!.width - 1);
+    expect(box!.width).toBeGreaterThan(1000);
     await page.screenshot({ path: 'test-results/visual-client-map-1600.png' });
   });
 
@@ -75,10 +82,10 @@ test.describe('A73 Client Map', () => {
 
   test('switching layers updates the legend and the list figures; search, sort and the clients tab', async ({ page }) => {
     await open(page);
-    for (const [layer, legend] of [['Servers', 'Servers per country'], ['Open tickets', 'Open tickets per country'], ['Overdue', 'Overdue items per country'], ['Contracts', 'Active contracts per country'], ['Clients', 'Clients per country']]) {
+    for (const [layer, legend] of [['Servers', 'servers per country'], ['Open tickets', 'open tickets per country'], ['Overdue', 'overdue per country'], ['Contracts', 'contracts per country'], ['Clients', 'clients per country']]) {
       await layers(page).getByRole('radio', { name: new RegExp(`^${layer}`) }).click();
       await expect(layers(page).getByRole('radio', { name: new RegExp(`^${layer}`) })).toHaveAttribute('aria-checked', 'true');
-      await expect(page.getByLabel(legend)).toBeVisible();
+      await expect(page.getByLabel('Map legend')).toContainText(`Shading = ${legend}`);
     }
     await expect(page).toHaveURL(/layer=clients|\/map$/);
     // Search narrows the list; sort by name orders it alphabetically.
@@ -113,6 +120,7 @@ test.describe('A73 Client Map', () => {
     await open(page, '/map?country=Saudi+Arabia');
     await expect(details(page).getByRole('heading', { name: 'Saudi Arabia' })).toBeVisible();
     const before = await explorer(page).getByRole('list', { name: 'Countries' }).getByRole('button').count();
+    await explorer(page).getByRole('button', { name: 'Filters', exact: true }).click();
     // A region without Saudi Arabia: the selection is cleared, the list only holds that region's countries.
     const region = page.getByLabel('Region');
     const options = await region.locator('option').allTextContents();
@@ -139,20 +147,22 @@ test.describe('A73 Client Map', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page);
     await page.screenshot({ path: 'test-results/visual-client-map-1280.png' });
-    await page.getByRole('button', { name: 'Hide countries' }).click();
-    await expect(explorer(page)).toBeHidden();
-    await page.getByRole('button', { name: 'Countries', exact: true }).click();
-    await expect(explorer(page)).toBeVisible();
+    // The left panel folds to its title bar and opens again.
+    await explorer(page).getByRole('button', { name: 'Collapse the panel' }).click();
+    await expect(explorer(page).getByRole('list', { name: 'Countries' })).toBeHidden();
+    await explorer(page).getByRole('button', { name: 'Expand the panel' }).click();
+    await expect(explorer(page).getByRole('list', { name: 'Countries' })).toBeVisible();
     await page.setViewportSize({ width: 820, height: 1000 });
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Client Map' })).toBeVisible();
     await expect(page.locator('#cmap-filters')).toBeHidden();
-    await page.getByRole('button', { name: /^Filters/ }).click();
+    // On a tablet the panel starts folded, so the map shows first.
+    await explorer(page).getByRole('button', { name: 'Expand the panel' }).click();
+    await explorer(page).getByRole('button', { name: 'Filters', exact: true }).click();
     await expect(page.getByLabel('Region')).toBeVisible();
-    await page.getByRole('button', { name: 'Countries', exact: true }).click();
     await explorer(page).getByRole('button', { name: /^Saudi Arabia:/ }).click();
-    await expect(explorer(page)).toBeHidden();   // the drawer closes, the details drawer opens
     await expect(details(page).getByRole('heading', { name: 'Saudi Arabia' })).toBeVisible();
+    await expect(map(page)).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await page.screenshot({ path: 'test-results/visual-client-map-820.png' });
@@ -161,10 +171,10 @@ test.describe('A73 Client Map', () => {
   test('the Operations Command Center is unchanged and still links to the map', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Operations Command Center' })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: 'Section menu' })).toBeVisible();
-    await page.getByRole('link', { name: 'Client map' }).first().click();
+    await expect(sectionRail(page)).toBeVisible();
+    await sectionRail(page).getByRole('link', { name: 'Client map' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Client Map' })).toBeVisible();
-    await page.getByRole('link', { name: 'Operations Command Center' }).click();
+    await page.getByRole('link', { name: 'Command Center' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Operations Command Center' })).toBeVisible();
   });
 });

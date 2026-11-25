@@ -103,3 +103,19 @@
 | Browser, Client Map | `/env.js` served (text/javascript, no-store, configured tiles); full-bleed MapLibre map; clustered client bubble coloured by worst status; country list selection flies to and outlines the country; client marker opens the popup with figures and *Open client*; light and dark switch live with the right tiles |
 
 Not run: Playwright e2e, .NET full SQL suite, framework `pnpm verify`, ESLint, Steiger and knip, screenshot comparison with the VITIP.ONE reference app, dark/light and responsive checks beyond the screens above.
+
+## Release 2.72.0 checks (25 Nov 2026)
+
+| Check | Result |
+|---|---|
+| .NET full SQL suite (isolated QA LocalDB) | 813/814 on `33c7458`; the one failure was the A127 migration missing from `Stage1IntegrityTests` (pre-existing on main), fixed in `5168ab7`, rerun 3/3 |
+| Playwright, first run on the new shell | 101 passed, 117 failed, 3 did not run (1.2 h): old shell selectors, the required-field asterisk inside the label text, and hub features the shell change had dropped |
+| Playwright, after the fixes | Full run: **215 passed, 6 failed** (20.6 min); the 6 fixed (spec timing and waits) and passing in targeted reruns of their files (config-navigation, frame-smoke, granular-rights, gui-fixes, reporting-builder, journeys) |
+| `vitest run` | Pass, 30 files, **326 tests** (2 new for `currentSection`) |
+| `tsc -b --noEmit` | Pass |
+| `vite build` | Pass; entry **660 kB** (React in its own 219 kB chunk); Leaflet no longer on pages without a map |
+| Cold load `/clients` (UX-003 lab profile) | 1.67 MB of script (1.2 MB budget before the migration; now 1.75 MB, KNOWN_ISSUES #31) |
+
+Fixed in the app because of the run (KNOWN_ISSUES #35, #37): required asterisk by CSS; A72 notifications pop-up and "+ New" quick create as footer cells; skip link; phone section line; Configuration tree in the rail; home link on access-denied pages; the server's no-access explanation on the session screen; Notes full-bleed with one `main`; Escape in a dialog with an open searchable list; toolbar panels clear of the footer; pop-ups no longer clipped by panels; focus returned after search and What's new.
+Stale specs from earlier releases updated as well: A119 (client status comments), A123 (Tickets dashboard right), A124 (payment milestones), A127 (System Administrator holds all rights).
+

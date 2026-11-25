@@ -20,9 +20,9 @@ test('Features stay collapsed until opened, so the comparison stays readable', a
   await page.goto('/admin/roles');
   const matrix = page.getByRole('region', { name: 'Role and right comparison' });
   await expect(matrix.getByRole('rowheader', { name: /View pages and records/ })).toHaveCount(0);
-  await matrix.getByRole('button', { name: 'Expand Tickets: Tickets' }).click();
+  await matrix.getByRole('button', { name: 'Expand Tickets: Tickets', exact: true }).click();
   await expect(matrix.getByRole('rowheader', { name: /View pages and records/ })).toBeVisible();
-  await matrix.getByRole('button', { name: 'Collapse Tickets: Tickets' }).click();
+  await matrix.getByRole('button', { name: 'Collapse Tickets: Tickets', exact: true }).click();
   await expect(matrix.getByRole('rowheader', { name: /View pages and records/ })).toHaveCount(0);
 });
 

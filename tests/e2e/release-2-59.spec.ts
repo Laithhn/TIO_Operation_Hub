@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { sectionRail } from './shell';
 const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
 async function confirmDialog(page: Page, button: string) {
@@ -19,7 +20,7 @@ test.describe('Audience dashboards (A108, A109)', () => {
     await expect(page.getByRole('heading', { name: 'Work queue — what runs out first' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Production environment condition' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Hygiene — mine' })).toBeVisible();
-    const side = page.getByRole('complementary', { name: 'Section menu' });
+    const side = sectionRail(page);
     await expect(side.getByRole('link', { name: 'Operational' })).toBeVisible();
     await page.getByRole('button', { name: 'My work' }).click();
     await expect(page.getByRole('link', { name: /^My open tickets: \d+/ })).toBeVisible();
@@ -52,7 +53,8 @@ test.describe('Audience dashboards (A108, A109)', () => {
     await page.getByRole('button', { name: 'Update status' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Status', { exact: true }).selectOption('AtRisk');
-    await dialog.getByLabel(/^Reason/).fill(reason);
+    // A119: the reason is "Comments / feedback".
+    await dialog.getByLabel(/^Comments/).fill(reason);
     await confirmDialog(page, 'Record status');
     const verdict = page.getByRole('region', { name: 'Client status' });
     await expect(verdict.locator('.ad-verdict-st')).toContainText('At risk');

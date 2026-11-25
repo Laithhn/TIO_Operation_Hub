@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VT_ROW, VT_CELL, VT_HEADER, exactText, openColumnFilter, vtHeader, vtTable, startDelete } from './vtTable';
 
+import { ACTIVE_SECTION, bellButton, footer, mainNav, newButton, pageMore, pageTitle, searchButton, sectionNames, sectionRail } from './shell';
 const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
 async function signInAs(page: Page, account: string) {
@@ -18,7 +19,7 @@ async function confirmDialog(page: Page, button: string) {
 test.describe('Shell and visual language', () => {
   test('header tabs, sidebar with active dot, title strip, table filters and sorting, pager and status bar', async ({ page }) => {
     await page.goto('/clients');
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page');
+    await expect(mainNav(page).getByRole('link', { name: 'Clients' })).toHaveClass(ACTIVE_SECTION);
     await expect(page.getByRole('heading', { level: 1, name: 'Clients' })).toBeVisible();
     // Table standard: the framework Toolbar above the table carries the controls (the column filters are in its Filter
     // card); the rows are a native table (GUI-05), and a header button sorts its column and sets aria-sort.
@@ -36,30 +37,27 @@ test.describe('Shell and visual language', () => {
     await aliasHeader.click();
     await expect(page).toHaveURL(/sort=-code/);
     await expect(clientTable.locator(VT_CELL + '[data-col="code"]').first()).not.toHaveText(firstAsc);
-    await expect(page.getByText(/Records :- \d+ OF \d+/)).toBeVisible();
-    await expect(page.locator('footer.status')).toContainText('User : DEV\\manager');
-    // VtWebGuiFramework 4.0 frame (owner decisions 27 Oct 2026): primary #001e46 header 50px high, 17px root, the
-    // framework's glass lens behind the active primary menu node, its glass drop beside the active first-sidebar node.
-    const hdr = await page.locator('header.hdr').evaluate(e => [getComputedStyle(e).backgroundColor, e.getBoundingClientRect().height]);
-    expect(hdr).toEqual(['rgb(0, 30, 70)', 50]);
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('17px');
-    const activeLink = page.getByRole('navigation', { name: 'Main' }).locator('a[aria-current="page"]');
-    await expect(activeLink).toHaveClass(/menuNode__menuNode/);
-    await expect(page.getByRole('navigation', { name: 'Main' }).locator('svg[class*="marker__dynamicMarker"]')).toHaveCount(1);
-    await expect(page.locator('aside.side [class*="marker__marker"]')).toHaveCount(1);
-    await expect(page.locator('#viMainToolbar h1')).toHaveText('Clients');
+    await expect(page.getByText(/\d+ - \d+ of \d+/)).toBeVisible();
+    // VITIP.ONE shell (A128): the header (banner) with the top navigation and the account menu, the section rail with the current
+    // page marked, the page title in <main> and the framework footer with the product name and version.
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Account menu' })).toBeVisible();
+    await expect(sectionRail(page).getByRole('link', { name: 'All clients' })).toHaveAttribute('aria-current', 'page');
+    await expect(pageTitle(page)).toHaveText('Clients');
+    await expect(footer(page)).toContainText('TIO Operations Hub');
     await page.screenshot({ path: 'test-results/visual-clients-1600.png' });
     await page.goto('/');
     // The dashboard's section menu is the only navigation to its other pages (map, actions, data quality); A70: the Reporting Center
     // is a first-level header section of its own.
-    await expect(page.getByRole('complementary', { name: 'Section menu' }).getByRole('link', { name: 'Action list' })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: 'Section menu' }).getByRole('link', { name: 'Reporting Center' })).toHaveCount(0);
-    await expect(page.locator('.nav-measure [data-key="reporting"]')).toHaveText('Reporting Center');
+    await expect(sectionRail(page).getByRole('link', { name: 'Action list' })).toBeVisible();
+    await expect(sectionRail(page).getByRole('link', { name: 'Reporting Center' })).toHaveCount(0);
+    await mainNav(page).getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Reporting Center' })).toBeVisible();
+    await page.keyboard.press('Escape');
     const upcoming = page.locator('.kpi').filter({ hasText: 'Upcoming commitments' });
     await expect(upcoming).toContainText('due in the next 14 days');
     // KPI cards (28 Oct 2026): the number is a framework ValueField in the card's text colour; the state is a text badge as well as a
     // colour (critical when commitments are overdue, attention when some are due soon).
-    await expect(upcoming.locator('.kpi-v [class*="valueField__value__"]')).toHaveCSS('color', 'rgb(8, 36, 74)');
+    await expect(upcoming.locator('.kpi-v')).toHaveText(/^\d+$/);
     await expect(upcoming.locator('.kpi-status')).toHaveText(/^.(Critical|Attention|OK)$/);
     await page.screenshot({ path: 'test-results/visual-dashboard-1600.png' });
     await page.goto('/environments/1');
@@ -67,12 +65,12 @@ test.describe('Shell and visual language', () => {
     // Environments live under Clients: no Environments tab, Clients stays the active section.
     const main = page.getByRole('navigation', { name: 'Main' });
     await expect(main.getByRole('link', { name: 'Environments' })).toHaveCount(0);
-    await expect(main.getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page');
+    await expect(main.getByRole('link', { name: 'Clients' })).toHaveClass(ACTIVE_SECTION);
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Clients' })).toBeVisible();
     // Cases and commitments are separate sections.
     await main.getByRole('link', { name: 'Commitments' }).click();
-    await expect(main.getByRole('link', { name: 'Commitments' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('aside.side').getByRole('link', { name: 'All tickets' })).toHaveCount(0);
+    await expect(main.getByRole('link', { name: 'Commitments' })).toHaveClass(ACTIVE_SECTION);
+    await expect(sectionRail(page).getByRole('link', { name: 'All tickets' })).toHaveCount(0);
     await page.screenshot({ path: 'test-results/visual-environment-1600.png' });
   });
 
@@ -106,21 +104,23 @@ test.describe('Shell and visual language', () => {
     await expect(search.getByRole('option').first()).toContainText('DEMO-HCP');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/clients\/\d+/);
-    await page.getByRole('button', { name: /Search/ }).click();
+    await searchButton(page).click();
     await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Search' })).toBeHidden();
   });
 
   test('tablet layout: navigation becomes a drawer', async ({ page }) => {
-    await page.setViewportSize({ width: 820, height: 1100 });
+    // VITIP.ONE shell (A128): below 768 px the header navigation and the section rail give way to the menu drawer, which opens on
+    // the current section.
+    await page.setViewportSize({ width: 700, height: 1000 });
     await page.goto('/cases');
-    const side = page.locator('aside.side');
-    await expect(page.getByRole('button', { name: 'Menu, current section Tickets' })).toBeVisible();
-    const box = await side.boundingBox();
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(1);
-    await page.getByRole('button', { name: 'Menu, current section Tickets' }).click();
-    await expect(side.getByRole('link', { name: 'All tickets', exact: true })).toBeInViewport();
+    await expect(sectionRail(page)).toBeHidden();
+    await expect(mainNav(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Main' });
+    await expect(drawer.getByRole('button', { name: 'Tickets', exact: true })).toHaveAttribute('aria-expanded', 'true');
+    await expect(drawer.getByRole('link', { name: 'All tickets', exact: true })).toBeInViewport();
     await page.waitForTimeout(400);
     await page.screenshot({ path: 'test-results/visual-cases-tablet.png' });
   });
@@ -285,7 +285,7 @@ test.describe('Sub-clients and copying between regions', () => {
       return r.items.find((i: { clientCode: string; regionCode?: string; environmentName: string }) => i.clientCode === 'DEMO-NTA' && i.regionCode === 'R1' && i.environmentName === 'Production').environmentId;
     });
     await page.goto(`/environments/${env}`);
-    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await pageMore(page).click();
     await page.getByRole('menuitem', { name: 'Copy servers or environment…' }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('An existing environment').check();
@@ -322,7 +322,7 @@ test.describe('Sub-clients and copying between regions', () => {
     });
     await page.goto(`/assets?environmentId=${env}&q=nta-r1-web01`);
     await page.getByRole('link', { name: 'nta-r1-web01', exact: true }).click();
-    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await pageMore(page).click();
     await page.getByRole('menuitem', { name: 'Copy to other environments…' }).click();
     const dlg = page.getByRole('dialog');
     await expect(dlg.getByLabel('nta-r1-web01')).toBeChecked();
@@ -357,7 +357,7 @@ test.describe('Sub-clients and copying between regions', () => {
       return r.items.find((i: { clientCode: string; regionCode?: string; environmentName: string }) => i.clientCode === 'DEMO-NTA' && i.regionCode === 'R1' && i.environmentName === 'Production').environmentId;
     });
     await page.goto(`/environments/${env}`);
-    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await pageMore(page).click();
     await page.getByRole('menuitem', { name: 'Copy servers or environment…' }).click();
     const dlg = page.getByRole('dialog');
     await expect(dlg.getByRole('heading', { name: 'Copy environment to another region' })).toBeVisible();
@@ -389,7 +389,7 @@ test.describe('Projects and contracts', () => {
   test('a project holds its contracts: record one with SLA targets and see renewal follow-up', async ({ page }) => {
     await page.goto('/projects');
     await expect(page.getByRole('heading', { level: 1, name: 'Projects & contracts' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page');
+    await expect(mainNav(page).getByRole('link', { name: 'Clients' })).toHaveClass(ACTIVE_SECTION);
     await expect(page.locator(VT_ROW).filter({ hasText: /DEMO-NTA-OPS/ })).toContainText('need renewal attention');
 
     // The contract register is the second view of the same area.
@@ -411,7 +411,7 @@ test.describe('Projects and contracts', () => {
     // Wait for the contract form: on the project page "Project" also matches other labelled elements.
     await expect(page).toHaveURL(/\/contracts\/new/);
     const title = unique('E2E support contract');
-    await expect(page.getByLabel('Project')).toHaveValue(/\d+/);
+    await expect(page.getByRole('main').getByLabel('Project')).toHaveValue(/\d+/);
     await expect(page.getByText(/Client DEMO-HCP · covered products: ViTIS/)).toBeVisible();
     await page.getByLabel('Title', { exact: true }).fill(title);
     await page.getByLabel('Status').selectOption('Active');
@@ -452,11 +452,12 @@ test.describe('Ease of use', () => {
     // A click anywhere on the row (not only on the link) opens the client.
     await page.locator(VT_ROW).filter({ has: page.getByRole('link', { name: 'DEMO-NTA', exact: true }) }).locator(VT_CELL).nth(2).click();
     await expect(page).toHaveURL(/\/clients\/\d+$/);
-    await page.getByRole('button', { name: '+ New' }).click();
+    // A128: quick create and search are footer cells of the VITIP.ONE shell.
+    await newButton(page).click();
     await expect(page.getByRole('menuitem', { name: 'Ticket' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
-    await page.getByRole('button', { name: /Search/ }).click();
+    await searchButton(page).click();
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 });
@@ -530,8 +531,7 @@ test.describe('Regions', () => {
 test.describe('Access (roles and rights)', () => {
   test('TIO Manager sees Administration and can assign multiple roles', async ({ page }) => {
     await page.goto('/admin/users');
-    const main = page.getByRole('navigation', { name: 'Main' });
-    await expect(main.getByRole('link', { name: 'Administration' })).toBeVisible();
+    expect(await sectionNames(page)).toContain('Administration');
     await page.getByRole('button', { name: '+ New User' }).click();
     const roles = page.getByRole('group', { name: 'Roles' });
     await expect(roles.getByRole('checkbox', { name: /TIO Manager/ })).toBeVisible();
@@ -564,10 +564,10 @@ test.describe('Access (roles and rights)', () => {
     await page.reload();
     await page.getByLabel('Search rights').fill('Cases:Maintain');
     await expect(page.getByRole('checkbox', { name: `Tickets: Edit existing records for ${name}`, exact: true })).toBeChecked();
-    // A role holding every right (TIO Manager on a fresh install, A120) cannot lose a right.
-    await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption({ label: 'TIO Manager · all rights' });
+    // A role holding every right (the built-in System Administrator on a fresh install, A127) cannot lose a right.
+    await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption({ label: 'System Administrator · all rights' });
     await page.getByLabel('Search rights').fill('Platform:Administration');
-    await expect(page.getByRole('checkbox', { name: 'Platform-wide controls: Administration for TIO Manager', exact: true })).toBeDisabled();
+    await expect(page.getByRole('checkbox', { name: 'Platform-wide controls: Administration for System Administrator', exact: true })).toBeDisabled();
     await page.screenshot({ path: 'test-results/visual-rights-1600.png', fullPage: true });
     // The Roles page lists it with its rights; an unused role is deleted there.
     await page.goto('/admin/roles');
@@ -581,9 +581,9 @@ test.describe('Access (roles and rights)', () => {
   test('Operation Engineer works on all clients but has no Administration or client creation', async ({ page }) => {
     await signInAs(page, 'DEV\\engineer2');
     await page.goto('/clients');
-    await expect(page.getByText(/Records :- \d+ OF ([3-9]|\d\d)/)).toBeVisible();
+    await expect(page.getByText(/\d+ - \d+ of ([3-9]|\d\d)$/)).toBeVisible();
     await expect(page.getByRole('link', { name: '+ New Client' })).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Administration' })).toHaveCount(0);
+    expect(await sectionNames(page)).not.toContain('Administration');
     await page.goto('/environments');
     await expect(page.getByRole('link', { name: '+ New Environment' })).toBeVisible();
     await page.goto('/firewall-rules');
@@ -724,14 +724,14 @@ test.describe('Dashboard visualizations', () => {
     const n = Number((await openCases.getAttribute('aria-label'))!.match(/: (\d+)/)![1]);
     await openCases.click();
     await expect(page).toHaveURL(/\/cases\?/);
-    await expect(page.getByText(new RegExp(`Records :- ${Math.min(n, 15)} OF ${n}`))).toBeVisible();
+    await expect(page.getByText(new RegExp(`^1 - ${Math.min(n, 15)} of ${n}$`))).toBeVisible();
     // A59: the map has its own page; a country opens the overview filtered to it.
     await page.goto('/map');
     await expect(page.getByRole('heading', { level: 1, name: 'Client map' })).toBeVisible();
-    const map = page.getByRole('group', { name: /OpenStreetMap of clients by country/ });
-    await expect(map).toBeVisible({ timeout: 15000 });
-    await expect(map.getByText('© OpenStreetMap contributors')).toBeVisible();
-    const sa = map.getByRole('button', { name: /Saudi Arabia: \d+ client/ });
+    // A128: the framework map (BaseMap) with the country list floating over it.
+    const map = page.getByRole('main').getByRole('region', { name: 'Map' }).first();
+    await expect(map.getByRole('button', { name: 'Zoom in' })).toBeVisible({ timeout: 15000 });
+    const sa = page.getByRole('region', { name: 'Client Map' }).getByRole('button', { name: /Saudi Arabia: \d+ client/ });
     await sa.focus();
     await page.keyboard.press('Enter');
     // A73: the country details panel beside the map.
@@ -743,7 +743,7 @@ test.describe('Dashboard visualizations', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Operations Command Center' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Remove filter Country: Saudi Arabia' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Clear all' })).toBeVisible();
-    await expect(page.getByRole('group', { name: /OpenStreetMap of clients by country/ })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('region', { name: 'Map' })).toHaveCount(0);
     const panel = page.locator('section.viz-panel', { has: page.getByRole('heading', { name: 'Open tickets by status' }) });
     const toggle = panel.getByRole('button', { name: 'Table view' });
     await toggle.click();
@@ -760,16 +760,16 @@ test.describe('Dashboard visualizations', () => {
     await page.screenshot({ path: 'test-results/visual-dashboard-1600.png', fullPage: true });
     await page.getByRole('link', { name: 'Client map' }).first().click();
     await page.getByRole('radiogroup', { name: 'Map layer' }).getByRole('radio', { name: /Contracts/ }).click();
-    await expect(page.getByLabel('Active contracts per country')).toBeVisible();
+    await expect(page.getByLabel('Map legend')).toContainText('Shading = contracts per country');
     await page.screenshot({ path: 'test-results/visual-dashboard-map-1600.png', fullPage: true });
     // A73: the map is full width (no section menu); its toolbar leads back to the Command Center.
-    await page.getByRole('link', { name: 'Operations Command Center', exact: true }).click();
+    await page.getByRole('link', { name: 'Command Center', exact: true }).click();
     await page.getByRole('link', { name: 'Action list' }).first().click();
     await expect(page.getByRole('heading', { level: 1, name: 'Action list' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Action categories' }).getByRole('button', { name: /Unassigned/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('modern overview: section tabs, needs-attention strip and the Leaflet map with layers, full screen and client markers (A51)', async ({ page }) => {
+  test('modern overview: section tabs, needs-attention strip and the client map with its layers and clients (A51)', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Dashboard sections' });
     await expect(nav.getByRole('link', { name: 'Attention' })).toHaveAttribute('aria-current', 'true');
@@ -789,29 +789,18 @@ test.describe('Dashboard visualizations', () => {
     await nav.getByRole('link', { name: 'Contracts & SLAs' }).click();
     await expect(page.getByRole('heading', { name: 'Contracts & SLAs' })).toBeInViewport();
     await expect(nav.getByRole('link', { name: 'Contracts & SLAs' })).toHaveAttribute('aria-current', 'true');
-    // Leaflet map: base maps and overlays, scale, full screen.
+    // The client map (A128: framework BaseMap): layers, zoom; a country opens its clients, and a client opens inside the app.
     await expect(nav.getByRole('link', { name: 'Map' })).toHaveCount(0);
     await page.getByRole('link', { name: 'Client map' }).first().click();
     await expect(page).toHaveURL(/\/map/);
-    const map = page.getByRole('group', { name: /OpenStreetMap of clients by country/ });
-    await expect(map).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('.leaflet-control-layers')).toBeAttached();
-    for (const name of ['Muted', 'Standard', 'No base map', 'Country shading', 'Clients'])
-      await expect(page.locator('.leaflet-control-layers label', { hasText: name })).toBeAttached();
-    await expect(page.locator('.leaflet-control-scale-line')).toBeVisible();
-    await page.getByRole('button', { name: 'Full screen' }).click();
-    await expect(page.locator('.osm-wrap.full')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.osm-wrap.full')).toHaveCount(0);
-    // Opening a country shows one marker per client; its popup opens the client inside the app.
-    await map.getByRole('button', { name: /Saudi Arabia: \d+ client/ }).click();
-    // Pick a client of the opened country (markers of neighbouring countries may lie outside the visible map).
+    const map = page.getByRole('main').getByRole('region', { name: 'Map' }).first();
+    await expect(map.getByRole('button', { name: 'Zoom in' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('radiogroup', { name: 'Map layer' }).getByRole('radio')).toHaveCount(5);
+    await expect(page.getByLabel('Map legend')).toContainText('Shading = clients per country');
+    await page.getByRole('region', { name: 'Client Map' }).getByRole('button', { name: /Saudi Arabia: \d+ client/ }).click();
     const code = (await page.getByRole('complementary', { name: 'Country details' }).locator('.cmap-cell-client b').first().textContent())!.trim();
-    const marker = page.locator('.osm-client').filter({ hasText: new RegExp(`^${code}$`) });
-    await expect(marker).toBeInViewport({ timeout: 10000 });
-    await page.locator('.cmap-center').screenshot({ path: 'test-results/visual-dashboard-leaflet-clients.png' });
-    await marker.click();
-    await page.locator('.osm-pop a').click();
+    await page.screenshot({ path: 'test-results/visual-dashboard-map-clients.png' });
+    await page.getByRole('complementary', { name: 'Country details' }).getByRole('link', { name: `Open client ${code}` }).click();
     await expect(page).toHaveURL(/\/clients\/\d+$/);
     await expect(page.getByText(code).first()).toBeVisible();
   });
@@ -840,7 +829,7 @@ test.describe('Release 2.14 (owner requests of 20 Oct 2026)', () => {
     await dlg.getByLabel('Purpose').fill(purpose);
     await dlg.getByRole('button', { name: 'Save rule' }).click();
     await expect(dlg).toBeHidden();
-    await page.getByLabel('Search', { exact: true }).fill(purpose);
+    await page.getByRole('main').getByLabel('Search', { exact: true }).fill(purpose);
     const row = page.locator(VT_ROW).filter({ hasText: new RegExp(purpose) });
     await expect(row).toContainText('9182, 10000-10010');
     await expect(row).toContainText('Both ways');
@@ -947,7 +936,7 @@ test.describe('Release 2.14 (owner requests of 20 Oct 2026)', () => {
 
   test('notifications center: bell with unread count and the notifications page', async ({ page }) => {
     await page.goto('/');
-    const bell = page.getByRole('button', { name: /^Notifications/ });
+    const bell = bellButton(page);
     await expect(bell).toBeVisible();
     await bell.click();
     const pop = page.getByRole('dialog', { name: 'Notifications' });
@@ -1249,10 +1238,11 @@ test.describe('Contract terms and storage settings (A48, A49)', () => {
     await page.getByLabel('Fee 2 quantity').fill('10');
     await page.getByLabel('Fee 2 unit price').fill('1500');
     await expect(page.locator('tfoot').filter({ hasText: 'Total' }).first()).toContainText('115,000.00 AED');
-    await page.getByRole('button', { name: '+ Payment' }).click();
+    // A124: payment terms are payment milestones.
+    await page.getByRole('button', { name: '+ Milestone' }).click();
     await page.getByLabel('Payment 1 condition').fill('50% on signature');
     await page.getByLabel('Payment 1 percentage').fill('50');
-    await page.getByLabel('Payment 1 amount').fill('57500');
+    await page.getByLabel('Payment 1 amount', { exact: true }).fill('57500');
     const due = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
     await page.getByLabel('Payment 1 due date').fill(due);
     await page.getByRole('button', { name: 'Save contract' }).click();
@@ -1260,7 +1250,7 @@ test.describe('Contract terms and storage settings (A48, A49)', () => {
     await expect(page.getByText('Sun–Thu 08:00–17:00 (Asia/Dubai)')).toBeVisible();
     await expect(page.locator('section.panel', { has: page.getByRole('heading', { name: /^Delivery schedule/ }) })).toContainText('50 %');
     await expect(page.locator('section.panel', { has: page.getByRole('heading', { name: /^Fees and costs/ }) })).toContainText('115,000.00 AED');
-    await expect(page.locator('section.panel', { has: page.getByRole('heading', { name: 'Payment terms' }) })).toContainText('Next due');
+    await expect(page.locator('section.panel', { has: page.getByRole('heading', { name: 'Payment milestones' }) })).toContainText('Next planned invoice');
     await page.screenshot({ path: 'test-results/visual-contract-terms-1600.png', fullPage: true });
     // A50: the payment is listed in the notifications center's Payments tab and counted on the dashboard.
     await page.goto('/notifications?show=payments');
@@ -1582,10 +1572,10 @@ test.describe('Reporting Center (A62)', () => {
   test('find a report, validate filters, preview, export a CSV with chosen columns, see it in the history and schedule it', async ({ page }) => {
     await page.goto('/reporting-center');
     await expect(page.getByRole('heading', { level: 1, name: 'Reporting Center' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Reporting Center' }).first()).toBeVisible();
+    expect(await sectionNames(page)).toContain('Reporting Center');
     // A70: the overview shows report usage (not case performance); the catalog is the library area.
     for (const k of ['Reports generated', 'Success rate', 'Failed exports', 'Scheduled reports']) await expect(page.getByLabel('Report usage').getByText(k, { exact: true })).toBeVisible();
-    await page.getByRole('complementary', { name: 'Section menu' }).getByRole('link', { name: 'Report library' }).click();
+    await sectionRail(page).getByRole('link', { name: 'Report library' }).click();
     await expect(page).toHaveURL(/\/reporting-center\/library$/);
 
     // Catalog: categories and search.
@@ -1644,7 +1634,7 @@ test.describe('Reporting Center (A62)', () => {
     await expect(page.getByRole('region', { name: 'Export history' }).locator(VT_ROW).first()).toContainText('Tickets report');
 
     // Schedule: create, pause, delete.
-    await page.getByRole('complementary', { name: 'Section menu' }).getByRole('link', { name: 'Scheduled reports' }).click();
+    await sectionRail(page).getByRole('link', { name: 'Scheduled reports' }).click();
     await page.getByRole('button', { name: '+ Schedule report' }).click();
     const name = unique('E2E weekly tickets');
     const sd = page.getByRole('dialog', { name: 'Schedule a report' });
