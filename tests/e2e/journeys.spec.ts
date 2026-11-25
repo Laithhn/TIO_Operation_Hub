@@ -411,7 +411,7 @@ test.describe('Projects and contracts', () => {
     // Wait for the contract form: on the project page "Project" also matches other labelled elements.
     await expect(page).toHaveURL(/\/contracts\/new/);
     const title = unique('E2E support contract');
-    await expect(page.getByRole('main').getByLabel('Project')).toHaveValue(/\d+/);
+    await expect(page.getByRole('main').getByLabel('Project', { exact: true })).toHaveValue(/\d+/);
     await expect(page.getByText(/Client DEMO-HCP · covered products: ViTIS/)).toBeVisible();
     await page.getByLabel('Title', { exact: true }).fill(title);
     await page.getByLabel('Status').selectOption('Active');

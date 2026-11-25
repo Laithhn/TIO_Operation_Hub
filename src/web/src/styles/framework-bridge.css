@@ -144,6 +144,16 @@
 /* The framework header's Search and Notifications buttons are placeholders ("not available yet", "No notifications"): the hub's
  * working search and notifications are the footer cells (app/FooterStatus.tsx). Hidden so nobody is told there is nothing new, and
  * so each name is on one control only. Matched by icon, not by the translated label. */
+/* The hub's tables carry the legacy class `grid` (kit DataTable and the page tables); Tailwind's `.grid` utility (display: grid, utilities
+ * layer) won over the kit and turned the table into a grid, so the header row and the body sized their columns separately and the
+ * headers no longer stood over their columns. A table stays a table (higher specificity in the same layer). */
+@layer utilities {
+  table.grid { display: table; }
+  /* The row-actions column's cells carry `.row-actions`, whose button-group rule (display: inline-flex) took them out of the table:
+   * the pinned Actions header no longer stood over its cells. */
+  table.grid :is(th, td).row-actions { display: table-cell; }
+}
+
 @layer utilities {
   [data-header-end] > button:has(> svg.lucide-search),
   [data-header-end] > button:has(> svg.lucide-bell) { display: none; }

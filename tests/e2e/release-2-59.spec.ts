@@ -63,7 +63,10 @@ test.describe('Audience dashboards (A108, A109)', () => {
     await page.getByRole('button', { name: /^Years/ }).click();
     const years = page.getByRole('group', { name: 'Choose years' });
     const thisYear = new Date().getFullYear();
-    await years.getByRole('checkbox', { name: String(thisYear - 1) }).check();
+    // The ticks follow the page address, which the router updates in a transition: click, then wait for the tick.
+    const lastYear = years.getByRole('checkbox', { name: String(thisYear - 1) });
+    await lastYear.click();
+    await expect(lastYear).toBeChecked();
     await expect(page).toHaveURL(new RegExp(`years=${thisYear - 1}%2C${thisYear}`));
     await expect(page.getByText(`Paid / due dates in ${thisYear - 1}–${thisYear}`)).toBeVisible();
     await page.keyboard.press('Escape');
