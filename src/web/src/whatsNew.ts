@@ -1,6 +1,13 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.72.0', date: '25 November 2026', changes: [
+      'A new look: the hub now uses the VITIP.ONE design of the other VITIP applications, in dark mode by default. Switch to light mode in the account menu at the top right.',
+      "The menu is at the top, each section's pages are in the rail on the left, and search (Ctrl+K), notifications and What's new are in the footer.",
+      'The Client Map fills the screen: clients are markers coloured by their status, and the country list and details float over the map.'
+    ]
+  },
+  {
     version: '2.71.0', date: '20 November 2026', changes: [
       'Tickets → Tickets dashboard: figures, tickets by status, unresolved tickets per responsible party, statistics per owner, priority, type and client, and the latest activity. Every number opens the tickets it counts.',
       'Contract payment terms now follow the payment milestone template: planned and actual invoice date, invoice no., work status, client approval, amount received and outstanding. Update on a row changes one milestone without editing the contract.',
