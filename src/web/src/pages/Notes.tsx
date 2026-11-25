@@ -8,6 +8,7 @@ import { Icon } from '../ui/Icon';
 import { Dialog, FormError, Panel, SelectInput, StateMessage, TextInput, useToast } from '../ui/kit';
 import { useForm } from '../hooks';
 import { useClientOptions } from './common';
+import { Button } from '@vitip/web-framework/ui';
 
 /**
  * A47: personal notes, OneNote style — notebooks, coloured sections, pages with sub-pages, a rich page editor with autosave, pasted
@@ -142,26 +143,26 @@ export function NotesWorkspace() {
                       ]} />
                     </li>
                   ))}
-                  <li><button disabled={!canCreate} className="linkbtn notes-add" onClick={() => setDialog({ kind: 'section', notebookId: nb.id })}>+ Section</button></li>
+                  <li><Button variant="link" size="sm" className="h-auto justify-start px-3 py-1 notes-add" disabled={!canCreate} onClick={() => setDialog({ kind: 'section', notebookId: nb.id })}>+ Section</Button></li>
                 </ul>
               )}
             </div>
           ))}
-          <button disabled={!canCreate} className="linkbtn notes-add" onClick={() => setDialog({ kind: 'notebook' })}>+ Notebook</button>
+          <Button variant="link" size="sm" className="h-auto justify-start px-3 py-1 notes-add" disabled={!canCreate} onClick={() => setDialog({ kind: 'notebook' })}>+ Notebook</Button>
         </div>
         <p className="hint notes-private"><Icon name="lock" size={12} /> Only you can see your notes.</p>
       </aside>
 
       <section className="notes-pages" aria-label="Pages">
         <div className="notes-pages-head">
-          <button type="button" className="btn btn-sm notes-back" onClick={() => go('nav')} aria-label="Back to notebooks"><span aria-hidden="true">‹</span> Notebooks</button>
+          <Button variant="secondary" size="sm" className="notes-back hidden max-[720px]:inline-flex" type="button" onClick={() => go('nav')} aria-label="Back to notebooks"><span aria-hidden="true">‹</span> Notebooks</Button>
           {sectionName && <span className="sec-tab" style={{ background: cssColor(sectionName.color) }} aria-hidden="true" />}
           <h2 tabIndex={-1} data-pane-focus="pages">{sectionName && <span className="notes-context">{sectionName.notebook.name} › </span>}{listTitle}</h2>
-          {canCreate && view?.kind === 'section' && <button className="btn btn-sm btn-primary" onClick={() => newPage()}>+ Page</button>}
-          {canDelete && view?.kind === 'bin' && (pages.data?.length ?? 0) > 0 && <button className="btn btn-sm" onClick={async () => {
+          {canCreate && view?.kind === 'section' && <Button size="sm" onClick={() => newPage()}>+ Page</Button>}
+          {canDelete && view?.kind === 'bin' && (pages.data?.length ?? 0) > 0 && <Button variant="secondary" size="sm" onClick={async () => {
             if (!window.confirm('Delete every page in the recycle bin permanently?')) return;
             await post('/notes/recycle-bin/empty'); await refresh(); openPage(null);
-          }}>Empty</button>}
+          }}>Empty</Button>}
         </div>
         <PageList rows={pages.data} loading={pages.isLoading} view={view} selected={pageId} onOpen={showPage} onRefresh={refresh}
           sections={allSections.map(s => ({ id: s.id, label: `${s.notebook.name} › ${s.name}` }))} onSubPage={id => newPage(1, id)} />
@@ -169,15 +170,15 @@ export function NotesWorkspace() {
 
       <main className="notes-editor-pane" aria-label="Page">
         <div className="notes-editor-back">
-          <button type="button" className="btn btn-sm notes-back" onClick={() => go('pages')} data-pane-focus="editor" aria-label={`Back to pages${listTitle ? ` of ${listTitle}` : ''}`}>
+          <Button variant="secondary" size="sm" className="notes-back hidden max-[720px]:inline-flex" type="button" onClick={() => go('pages')} data-pane-focus="editor" aria-label={`Back to pages${listTitle ? ` of ${listTitle}` : ''}`}>
             <span aria-hidden="true">‹</span> Pages
-          </button>
+          </Button>
           {pageTitle && <span className="notes-context" aria-hidden="true">{pageTitle}</span>}
         </div>
         {!pageId ? (
           <div className="notes-empty">
             <p>Select a page or create one.</p>
-            {canCreate && allSections.length > 0 && <button className="btn btn-primary" onClick={() => newPage()}>+ New page</button>}
+            {canCreate && allSections.length > 0 && <Button onClick={() => newPage()}>+ New page</Button>}
           </div>
         ) : current.error ? <div className="notes-empty"><StateMessage kind="error">This page does not exist or is not yours.</StateMessage></div>
           : current.data ? <Editor key={current.data.id} page={current.data} onSaved={() => qc.invalidateQueries({ queryKey: ['notes', 'pages'] })} onChanged={refresh} />
@@ -236,8 +237,8 @@ function PageList({ rows, loading, view, selected, onOpen, onRefresh, sections, 
             </button>
             {inBin ? (
               <span className="notes-row-actions">
-                <button disabled={!canMaintain} className="linkbtn" onClick={async () => { await post(`/notes/pages/${r.id}/restore`); await onRefresh(); }}>Restore</button>
-                <button disabled={!canDelete} className="linkbtn danger-link" onClick={async () => { if (!window.confirm('Delete this page permanently?')) return; await del(`/notes/pages/${r.id}/permanent`); onOpen(null); await onRefresh(); }}>Delete</button>
+                <Button variant="link" size="sm" className="h-auto p-0" disabled={!canMaintain} onClick={async () => { await post(`/notes/pages/${r.id}/restore`); await onRefresh(); }}>Restore</Button>
+                <Button variant="link" size="sm" className="h-auto p-0 text-destructive" disabled={!canDelete} onClick={async () => { if (!window.confirm('Delete this page permanently?')) return; await del(`/notes/pages/${r.id}/permanent`); onOpen(null); await onRefresh(); }}>Delete</Button>
               </span>
             ) : (
               <ItemMenu label={`Page ${r.title || 'Untitled page'}`} items={[
@@ -260,7 +261,7 @@ function MoveDialog({ page, sections, onClose, onMove }: { page: PageRow; sectio
   return (
     <Dialog title={`Move “${page.title || 'Untitled page'}”`} onClose={onClose}>
       <div className="form-grid"><SelectInput label="To section" wide value={to} onChange={setTo} options={sections.map(s => ({ value: String(s.id), label: s.label }))} empty={null} /></div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={to === String(page.sectionId)} onClick={() => onMove(Number(to))}>Move</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={to === String(page.sectionId)} onClick={() => onMove(Number(to))}>Move</Button></div>
     </Dialog>
   );
 }
@@ -283,7 +284,7 @@ function NameDialog({ title, item, colors, notebooks, notebookId, onSave, onClos
         </div>
         {notebooks && <SelectInput label="Notebook" wide value={f.values.notebookId} onChange={v => f.set('notebookId', v)} options={notebooks} empty={null} />}
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy || !f.values.name.trim()} onClick={save}>Save</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy || !f.values.name.trim()} onClick={save}>Save</Button></div>
     </Dialog>
   );
 }
@@ -404,7 +405,7 @@ function Editor({ page, onSaved, onChanged }: { page: PageT; onSaved: () => void
         <span className="sec-dot" style={{ background: cssColor(page.sectionColor) }} /> {page.notebook} › {page.section}
         <span className={`note-status ${state}`} role="status">{readOnly ? 'Read only' : status}</span>
       </div>
-      {state === 'conflict' && <div className="notice warn">This page was changed in another window or tab. <button className="linkbtn" onClick={() => window.location.reload()}>Reload the latest version</button> (copy your recent text first if you need it).</div>}
+      {state === 'conflict' && <div className="notice warn">This page was changed in another window or tab. <Button variant="link" size="sm" className="h-auto p-0" onClick={() => window.location.reload()}>Reload the latest version</Button> (copy your recent text first if you need it).</div>}
       <input id="note-title" className="note-title" placeholder="Page title" aria-label="Page title" value={title} readOnly={readOnly} maxLength={300}
         onChange={e => { setTitle(e.target.value); schedule(); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); body.current?.focus(); } }} />
       <div className="note-meta">
@@ -412,7 +413,7 @@ function Editor({ page, onSaved, onChanged }: { page: PageT; onSaved: () => void
         <span className="note-link">
           {link.label ? <span className={`link-chip${link.gone ? ' gone' : ''}`}>{link.projectId ? '▣ Project ' : link.clientId ? '◆ Client ' : ''}{link.label}{link.gone ? ' (deleted)' : ''}</span> : <span className="link-chip personal">Personal</span>}
           {link.clientId && !link.gone && <Link to={link.projectId ? `/projects/${link.projectId}` : `/clients/${link.clientId}`}>Open</Link>}
-          {!readOnly && <button className="linkbtn" onClick={() => setLinkOpen(true)}>Change link</button>}
+          {!readOnly && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setLinkOpen(true)}>Change link</Button>}
         </span>
       </div>
       {!readOnly && (
@@ -486,8 +487,8 @@ function LinkDialog({ page, current, onClose, onSaved }: {
         </div>
       )}
       <p className="hint">Linking only helps you find the page from the client or project. It stays private: nobody else sees it.</p>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={f.busy || (v.kind !== 'personal' && !v.clientId) || (v.kind === 'project' && !v.projectId)} onClick={save}>Save link</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button disabled={f.busy || (v.kind !== 'personal' && !v.clientId) || (v.kind === 'project' && !v.projectId)} onClick={save}>Save link</Button></div>
     </Dialog>
   );
 }
@@ -505,7 +506,7 @@ export function MyNotesPanel({ clientId, projectId }: { clientId?: number; proje
   };
   const rows = useMemo(() => q.data ?? [], [q.data]);
   return (
-    <Panel title={`My notes${rows.length ? ` (${rows.length})` : ''}`} actions={canCreate && <button className="btn" onClick={create}>+ New note</button>} pad={false}>
+    <Panel title={`My notes${rows.length ? ` (${rows.length})` : ''}`} actions={canCreate && <Button variant="secondary" onClick={create}>+ New note</Button>} pad={false}>
       <p className="hint" style={{ padding: '8px 12px 0', margin: 0 }}><Icon name="lock" size={12} /> Private: only you see your notes.</p>
       {q.isLoading ? <StateMessage kind="loading" /> : rows.length === 0 ? <div className="panel-body"><StateMessage kind="none">You have no notes linked here.</StateMessage></div> : (
         <ul className="my-notes">{rows.map(r => (

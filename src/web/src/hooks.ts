@@ -11,7 +11,11 @@ export type Me = {
   scopedAllowRights?: string[];
   scope: { allClients: boolean; clientCount: number; projectCount: number; allInternal: boolean; internalTeamCount: number; hasBusinessAccess: boolean };
   app: { version: string; environmentName: string; supportContact: string; devSignIn: boolean; authMode: string; mustChangePassword: boolean; map: { tileUrl: string; attribution: string } | null };
+  /** D-M2: the navigation menu the server built for this user (VITIP.ONE MenuNode shape plus the English label). */
+  menu?: MeMenuNode[];
 };
+
+export type MeMenuNode = { id: string; labelKey: string; label: string; icon?: string; route?: string; submenu?: string; children?: MeMenuNode[] };
 
 export type Lookup = { listName: string; code: string; label: string; description?: string; isRetired: boolean; category?: string };
 export type Reference = {

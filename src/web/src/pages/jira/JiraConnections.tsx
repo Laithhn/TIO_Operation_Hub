@@ -10,6 +10,7 @@ import { Icon } from '../../ui/Icon';
 import { useClientOptions } from '../common';
 import { JiraBadge, KV, SyncOffNotice } from './shared';
 import './jira.css';
+import { Button } from '@vitip/web-framework/ui';
 
 type TestStep = { name: string; passed: boolean; detail: string };
 type Connection = {
@@ -100,9 +101,9 @@ export function JiraConnections() {
     <QueryState q={q}>{d && <>
       <PageHead title="Jira Connections" crumbs={[{ to: '/admin', label: 'Administration' }, { label: 'Integrations' }]} sub="Manage Jira sites, credentials, space discovery and synchronization health. The hub only reads from Jira."
         actions={<>
-          <button className="btn" onClick={() => { q.refetch(); spaces.refetch(); health.refetch(); }}>Refresh</button>
-          <Link className="btn" to="/admin/integrations/jira/review">Sync preview</Link>
-          {canCreate && <button className="btn btn-primary" onClick={() => setDialog('new')}>+ New connection</button>}
+          <Button variant="secondary" onClick={() => { q.refetch(); spaces.refetch(); health.refetch(); }}>Refresh</Button>
+          <Button asChild variant="secondary"><Link to="/admin/integrations/jira/review">Sync preview</Link></Button>
+          {canCreate && <Button onClick={() => setDialog('new')}>+ New connection</Button>}
         </>} />
       <SyncOffNotice on={d.syncEnabled} />
       {message && <div className="notice warn">{message}</div>}
@@ -110,7 +111,7 @@ export function JiraConnections() {
           <Panel id="jira-connections" title="Configured connections" pad={false}>
             <div className="toolbar" style={{ margin: 8 }}><TextInput label="Filter connections" value={filter} onChange={setFilter} placeholder="Name or site" /></div>
             <DataTable<Connection> caption="Configured Jira connections" tools={false} rows={rows} rowKey={x => x.id} empty={filter ? 'nomatch' : 'none'} columns={[
-              { key: 'n', header: 'Connection name', render: x => <button className={`linkbtn ${x.id === c?.id ? 'jira-row-selected' : ''}`} aria-pressed={x.id === c?.id} onClick={() => setSelectedId(x.id)}>{x.name}</button> },
+              { key: 'n', header: 'Connection name', render: x => <Button variant="link" size="sm" className={x.id === c?.id ? 'h-auto p-0 font-bold' : 'h-auto p-0'} aria-pressed={x.id === c?.id} onClick={() => setSelectedId(x.id)}>{x.name}</Button> },
               { key: 't', header: 'Type', render: () => 'Jira Cloud' },
               { key: 's', header: 'Jira site', render: x => siteHost(x.siteUrl) },
               { key: 'a', header: 'Auth mode', render: x => x.authMode === 'ScopedApiToken' ? 'Scoped API token' : 'API token' },
@@ -118,14 +119,14 @@ export function JiraConnections() {
               { key: 'h', header: 'Sync health', render: x => <JiraBadge value={x.health} /> },
               { key: 'l', header: 'Last test', render: x => <When v={x.lastTestAt} /> },
               { key: 'st', header: 'Status', render: x => <JiraBadge value={x.status} /> },
-              { key: 'x', header: 'Actions', render: x => <button className="linkbtn" onClick={() => setSelectedId(x.id)}>View</button> }
+              { key: 'x', header: 'Actions', render: x => <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setSelectedId(x.id)}>View</Button> }
             ]} />
           </Panel>
       <div className="jira-admin-grid">
         {c && <div className="jira-col">
           <Panel title="Connection details" actions={canMaintain && <>
-            <button className="btn" onClick={() => setDialog('edit')}>Edit</button>
-            <button className={`btn ${c.isEnabled ? 'btn-danger' : ''}`} onClick={() => setDialog('status')}>{c.isEnabled ? 'Disable' : 'Enable'}</button></>}>
+            <Button variant="secondary" onClick={() => setDialog('edit')}>Edit</Button>
+            <Button variant={c.isEnabled ? 'destructive' : 'secondary'} onClick={() => setDialog('status')}>{c.isEnabled ? 'Disable' : 'Enable'}</Button></>}>
             <p style={{ marginTop: 0 }}><b>{c.name}</b> <JiraBadge value={c.status} /></p>
             <KV items={[
               ['Jira site URL', <a href={c.siteUrl} target="_blank" rel="noopener noreferrer">{c.siteUrl}</a>], ['Connection type', 'Jira Cloud'], ['Cloud ID', c.cloudId && <span className="mono">{c.cloudId}</span>], ['Auth mode', authLabel(c.authMode)],
@@ -134,8 +135,8 @@ export function JiraConnections() {
             ]} />
           </Panel>
           <Panel title="Credentials & security" actions={canMaintain && <>
-            <button className="btn" onClick={() => setDialog('rotate')}>Rotate credentials</button>
-            <button className="btn" disabled={busy === 'test'} onClick={test}>Test credentials</button></>}>
+            <Button variant="secondary" onClick={() => setDialog('rotate')}>Rotate credentials</Button>
+            <Button variant="secondary" disabled={busy === 'test'} onClick={test}>Test credentials</Button></>}>
             <KV items={[
               ['Username / e-mail', c.accountEmail], ['API token', c.credential.hasToken ? <span aria-label="Stored, not shown">{c.credential.masked}</span> : <Badge tone="bad">Not available</Badge>],
               ['Secret store', c.credential.provider === 'EnvironmentVariable' ? 'Server environment variable' : 'Encrypted on the server (data protection)'], ['Secret reference', c.credential.reference && <span className="mono">{c.credential.reference}</span>]
@@ -144,13 +145,13 @@ export function JiraConnections() {
           </Panel>
         </div>}
         {c && <div className="jira-col">
-          <Panel title="Connection test results" actions={canMaintain && <button className="btn" disabled={busy === 'test'} onClick={test}>{busy === 'test' ? 'Testing…' : 'Run test'}</button>}>
+          <Panel title="Connection test results" actions={canMaintain && <Button variant="secondary" disabled={busy === 'test'} onClick={test}>{busy === 'test' ? 'Testing…' : 'Run test'}</Button>}>
             {!c.lastTestAt ? <StateMessage kind="none">Not tested yet.</StateMessage> : <>
               <div className={`notice ${c.lastTestOk ? '' : 'warn'}`} style={{ marginBottom: 0 }}>{c.lastTestOk ? 'Last test successful' : 'Last test found problems'} in {c.lastTestDurationMs} ms · {fmtDateTime(c.lastTestAt)}</div>
               <ul className="jira-steps">{(c.lastTest ?? []).map(s => <li key={s.name}><Icon name={s.passed ? 'ok' : 'error'} size={16} /><span>{s.name}: <b>{s.passed ? 'Passed' : 'Failed'}</b></span><span className="detail">{s.detail}</span></li>)}</ul>
             </>}
           </Panel>
-          <Panel title="Discovery configuration" actions={canMaintain && <button className="btn" disabled={busy === 'discover'} onClick={discover}>Discover now</button>}>
+          <Panel title="Discovery configuration" actions={canMaintain && <Button variant="secondary" disabled={busy === 'discover'} onClick={discover}>Discover now</Button>}>
             <KV items={[
               ['Discovery mode', 'On demand'], ['Sync interval', 'Set per client (default every 15 minutes)'], ['Initial import', 'First run of each space'], ['Incremental sync', <JiraBadge value={d.syncEnabled ? 'Enabled' : 'Disabled'} />], ['Full reconciliation', 'Set per client (default weekly)'],
               ['Last discovery', c.lastDiscoveryAt ? fmtDateTime(c.lastDiscoveryAt) : 'Never'], ...(c.lastDiscoveryError ? [['Discovery error', <span className="err">{c.lastDiscoveryError}</span>] as [string, React.ReactNode]] : [])
@@ -166,7 +167,7 @@ export function JiraConnections() {
                 ['Comments synced (24h)', health.data.last24h.comments], ['Failed records (24h)', <span className={health.data.last24h.failed ? 'err' : ''}>{health.data.last24h.failed}</span>], ['Average duration', health.data.averageDurationSeconds != null ? `${health.data.averageDurationSeconds} s` : '—']
               ]} />
               {health.data.pendingConflicts > 0 && <div className="notice warn" style={{ marginTop: 8 }}>{health.data.pendingConflicts} item(s) need review.</div>}
-              <div className="form-actions" style={{ marginTop: 8 }}><Link className="btn" to="/admin/integrations/jira/conflicts">View failures</Link><Link className="btn" to={`/admin/integrations/jira/monitoring?connectionId=${c.id}`}>Open sync history</Link></div>
+              <div className="form-actions" style={{ marginTop: 8 }}><Button asChild variant="secondary"><Link to="/admin/integrations/jira/conflicts">View failures</Link></Button><Button asChild variant="secondary"><Link to={`/admin/integrations/jira/monitoring?connectionId=${c.id}`}>Open sync history</Link></Button></div>
             </> : <StateMessage kind="loading" />}
           </Panel>
           <Panel title="Client usage">
@@ -177,8 +178,8 @@ export function JiraConnections() {
         </div>}
       </div>
       {c && <Panel id="jira-spaces" title="Discovered spaces and sync health" pad={false} actions={<>
-        {canMaintain && <button className="btn" disabled={busy === 'discover'} onClick={discover}>{busy === 'discover' ? 'Discovering…' : 'Discover spaces'}</button>}
-        <Link className="btn" to={`/admin/integrations/jira/monitoring?connectionId=${c.id}`}>View sync history</Link></>}>
+        {canMaintain && <Button variant="secondary" disabled={busy === 'discover'} onClick={discover}>{busy === 'discover' ? 'Discovering…' : 'Discover spaces'}</Button>}
+        <Button asChild variant="secondary"><Link to={`/admin/integrations/jira/monitoring?connectionId=${c.id}`}>View sync history</Link></Button></>}>
         <div className="hint" style={{ margin: '8px 10px 0' }}>Connection: <b>{c.name}</b>. Discovery never assigns a space; assign spaces from the client's Jira integration tab.</div>
         <DataTable<SpaceRow> caption="Discovered Jira spaces" exportName="jira-spaces" rows={spaces.data} loading={spaces.isLoading} error={spaces.error} rowKey={s => s.id} columns={[
           { key: 'k', header: 'Space key', render: s => <a href={`${c.siteUrl}/browse/${encodeURIComponent(s.projectKey)}`} target="_blank" rel="noopener noreferrer" className="mono">{s.projectKey}</a> },
@@ -189,7 +190,7 @@ export function JiraConnections() {
           { key: 'u', header: 'Tickets', className: 'num', render: s => s.cases },
           { key: 'h', header: 'Health', render: s => <JiraBadge value={s.missing ? 'NotAccessible' : s.health === 'Success' ? 'Healthy' : s.health ?? 'NotConfigured'} /> },
           { key: 's', header: 'Status', render: s => <JiraBadge value={s.state} /> },
-          { key: 'r', header: '', render: s => canMaintain && s.assignedClient && <button className="linkbtn" onClick={() => setReassign(s)}>Reassign</button> }
+          { key: 'r', header: '', render: s => canMaintain && s.assignedClient && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setReassign(s)}>Reassign</Button> }
         ]} />
       </Panel>}
       {!c && <Panel><StateMessage kind="none">No Jira connection yet. Create one to discover spaces.</StateMessage></Panel>}
@@ -230,8 +231,8 @@ function ReassignDialog({ connectionId, space, clients, onClose }: { connectionI
       </div>
       <label className="check" style={{ marginTop: 12 }}><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I confirm this action.</label>
       <div className="form-actions">
-        <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn btn-danger" disabled={!confirmed || f.busy} onClick={run}>{f.busy ? 'Saving…' : 'Reassign'}</button>
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button variant="destructive" disabled={!confirmed || f.busy} onClick={run}>{f.busy ? 'Saving…' : 'Reassign'}</Button>
       </div>
     </Dialog>
   );
@@ -260,7 +261,7 @@ function ConnectionDialog({ connection: c, instances, onClose }: { connection?: 
         <TextInput label="Jira detail fields (custom fields, separated by ;)" wide value={v.detailFieldNames} onChange={x => f.set('detailFieldNames', x)} error={f.fieldError('detailFieldNames')} />
         {!c && <CredentialFields f={f} />}
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save'}</Button></div>
     </Dialog>
   );
 }
@@ -291,7 +292,7 @@ function RotateDialog({ c, onClose }: { c: Connection; onClose: () => void }) {
         <TextInput label="Atlassian account e-mail" wide value={f.values.accountEmail} onChange={x => f.set('accountEmail', x)} error={f.fieldError('accountEmail')} />
         <CredentialFields f={f as never} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Replace credentials</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Replace credentials</Button></div>
     </Dialog>
   );
 }

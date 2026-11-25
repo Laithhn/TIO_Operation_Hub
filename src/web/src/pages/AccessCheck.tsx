@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { get, qs } from '../api';
 import { ErrorBox } from '../ui/kit';
+import { Button } from '@vitip/web-framework/ui';
 
 type User = { id: number; displayName: string; accountName: string; isActive: boolean };
 type CatalogRight = { key: string; label: string; module: string; isActive: boolean };
@@ -38,7 +39,7 @@ export default function AccessCheck() {
       <label>Scope<select value={scope} onChange={e => { setScope(e.target.value); setScopeId(''); reset(); }}><option value="none">No specific scope</option><option value="client">Client</option><option value="project">Project</option><option value="team">Internal team</option></select></label>
       {scope !== 'none' && <label>Scope target<select value={scopeId} onChange={e => { setScopeId(e.target.value); reset(); }}><option value="">Select a target</option>{items?.map(t => <option key={t.id} value={t.id}>{t.code} — {t.name}</option>)}</select></label>}
     </div>
-    <button className="btn btn-primary" disabled={result.isPending || !userId || !right || (scope !== 'none' && !scopeId)} onClick={() => result.mutate({ userId, right, scope, scopeId: scope === 'none' ? undefined : scopeId })}>Check access</button>
+    <Button disabled={result.isPending || !userId || !right || (scope !== 'none' && !scopeId)} onClick={() => result.mutate({ userId, right, scope, scopeId: scope === 'none' ? undefined : scopeId })}>Check access</Button>
     {checkedSelection && result.isPending && <p role="status">Checking…</p>}{checkedSelection && result.error && <ErrorBox error={result.error} />}
     {checkedSelection && result.data && <div role="status"><h3>{result.data.status === 'denied' ? 'Denied' : result.data.scope === 'none' ? 'Right passes; scope not checked' : 'Right and scope pass'}</h3><p>{result.data.reason}</p>
       {result.data.roles.length > 0 && <p>Active roles: {result.data.roles.join(', ')}</p>}

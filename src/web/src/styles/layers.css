@@ -1,0 +1,3 @@
+/* Cascade layer order for the whole SPA (imported first, so this declaration fixes the order): Tailwind's theme and base,
+ * then the legacy hub/VtWebGuiFramework styles (styles/legacy.scss), then the framework's components and utilities. */
+@layer theme, base, legacy, components, utilities;

@@ -1,9 +1,14 @@
+// @vitest-environment jsdom
+// (VITIP.ONE migration M3: the kit now draws with framework components, whose barrel loads Leaflet, which needs a window.)
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DataTable } from './kit';
+
+// jsdom has no matchMedia; the table reads it to choose its narrow layout. A wide screen, as in the browser tests.
+window.matchMedia ??= ((query: string) => ({ matches: false, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia;
 
 // The vendored GUI framework measures the DOM when it is imported; the table cells under test do not use it.
 vi.mock('../vt', () => {

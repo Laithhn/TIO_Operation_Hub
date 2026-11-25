@@ -7,6 +7,7 @@ import { Logo, Icon } from '../ui/Icon';
 import { FormError, StateMessage, TextInput } from '../ui/kit';
 import { computerZone } from '../ui/pickers';
 import { cx, frameCss } from '../vt/frame';
+import { Button } from '@vitip/web-framework/ui';
 
 // Forms sign-in screens (Security/AuthEndpoints.cs). They render outside the application shell.
 
@@ -39,7 +40,7 @@ export function LoginPage() {
   const [claiming, setClaiming] = useState(false);
   if (cfg.isLoading) return <AuthFrame title="Sign in"><StateMessage kind="loading" /></AuthFrame>;
   if (cfg.data && cfg.data.mode.toLowerCase() !== 'forms') {
-    return <AuthFrame title="Sign in" sub="This installation uses Windows sign-in. Open the hub again; your organization account is used automatically."><Link className="btn btn-primary" to="/">Open the hub</Link></AuthFrame>;
+    return <AuthFrame title="Sign in" sub="This installation uses Windows sign-in. Open the hub again; your organization account is used automatically."><Button asChild><Link to="/">Open the hub</Link></Button></AuthFrame>;
   }
   if (cfg.data?.setupRequired) return <SetupForm rule={cfg.data.passwordRule} />;
   if (claiming && cfg.data?.ownerClaimRequired)
@@ -66,12 +67,12 @@ function SignInForm({ ownerClaim }: { ownerClaim?: { account: string; start: () 
           <AuthInput inputRef={account} label="Account name" autoComplete="username" value={f.values.accountName} onChange={v => f.set('accountName', v)} />
           <AuthInput label="Password" type="password" autoComplete="current-password" value={f.values.password} onChange={v => f.set('password', v)} />
         </div>
-        <button className="btn btn-primary auth-submit" disabled={f.busy || !f.values.accountName || !f.values.password}><Icon name="lock" size={14} /> Sign in</button>
+        <Button className="auth-submit" disabled={f.busy || !f.values.accountName || !f.values.password}><Icon name="lock" size={14} /> Sign in</Button>
         <p className="hint">Forgot your password? Ask the System Administrator to issue a temporary one.</p>
       </form>
       {ownerClaim && (
         <div className="auth-links">
-          <button type="button" className="linkbtn" onClick={ownerClaim.start}>Set up the {ownerClaim.account} owner account</button>
+          <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={ownerClaim.start}>Set up the {ownerClaim.account} owner account</Button>
         </div>
       )}
     </AuthFrame>
@@ -97,9 +98,9 @@ function ClaimOwnerForm({ rule, account, onCancel }: { rule: string; account: st
           <TextInput label="Claim code" required value={f.values.code} onChange={v => f.set('code', v)} error={f.fieldError('code')} />
           <PasswordPair f={f} rule={rule} mismatch={mismatch} field="password" />
         </div>
-        <button className="btn btn-primary auth-submit" disabled={f.busy}>Set the password and sign in</button>
+        <Button className="auth-submit" disabled={f.busy}>Set the password and sign in</Button>
         <div className="auth-links">
-          <button type="button" className="linkbtn" onClick={onCancel}>Back to sign in</button>
+          <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={onCancel}>Back to sign in</Button>
         </div>
       </form>
     </AuthFrame>
@@ -128,7 +129,7 @@ function SetupForm({ rule }: { rule: string }) {
           <TextInput label="Display name" required value={f.values.displayName} onChange={v => f.set('displayName', v)} error={f.fieldError('displayName')} />
           <PasswordPair f={f} rule={rule} mismatch={mismatch} field="password" />
         </div>
-        <button className="btn btn-primary auth-submit" disabled={f.busy}>Create TIO Manager and sign in</button>
+        <Button className="auth-submit" disabled={f.busy}>Create TIO Manager and sign in</Button>
       </form>
     </AuthFrame>
   );
@@ -174,7 +175,7 @@ export function ChangePasswordPage() {
   if (me.error instanceof ApiError && me.error.status === 401) return null; // redirected to sign-in
   if (done) return (
     <AuthFrame title="Password changed" sub="Your other sessions have been signed out.">
-      <button className="btn btn-primary auth-submit" onClick={() => location.assign('/')}>Continue to the hub</button>
+      <Button className="auth-submit" onClick={() => location.assign('/')}>Continue to the hub</Button>
     </AuthFrame>
   );
   return (
@@ -187,10 +188,10 @@ export function ChangePasswordPage() {
             onChange={v => f.set('currentPassword', v)} error={f.fieldError('currentPassword')} />
           <PasswordPair f={f} rule={cfg.data?.passwordRule ?? ''} mismatch={mismatch} field="newPassword" label="New password" />
         </div>
-        <button className="btn btn-primary auth-submit" disabled={f.busy}>Change password</button>
+        <Button className="auth-submit" disabled={f.busy}>Change password</Button>
         <div className="auth-links">
           {!forced && <Link to="/">Back to the hub</Link>}
-          <button type="button" className="linkbtn" onClick={signOut}>Sign out</button>
+          <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={signOut}>Sign out</Button>
         </div>
       </form>
     </AuthFrame>

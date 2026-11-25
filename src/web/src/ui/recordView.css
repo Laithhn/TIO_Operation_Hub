@@ -1,3 +1,5 @@
+/* VITIP.ONE migration: in the `legacy` cascade layer (styles/layers.css), below the framework's components and utilities. */
+@layer legacy {
 /* A106: record page as work area + details panel (ticket page first). Framework tokens only (A68): no new palette,
    no corner radius on surfaces (A103); round shapes only for avatars and timeline markers. */
 
@@ -21,11 +23,11 @@
 .rv-side-head h2 button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .rv-chev{flex:none;width:7px;height:7px;border-right:2px solid var(--fg-2);border-bottom:2px solid var(--fg-2);transform:rotate(-45deg);margin:0 4px 0 2px;transition:transform .15s}
 .rv-side.open .rv-chev{transform:rotate(45deg);margin-top:-3px}
-.rv-side-note{font-size:var(--fs-xs);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%}
+.rv-side-note{font-size:var(--fs-xs);color:var(--hub-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%}
 .rv-side-head .actions{display:flex;gap:6px}
 .rv-side-body{padding:8px 12px 12px}
 .rv-side-body > .notice:last-child,.rv-side-body > p:last-child{margin-bottom:0}
-.rv-sub{margin:12px 0 6px;font-size:var(--fs-xs);font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.rv-sub{margin:12px 0 6px;font-size:var(--fs-xs);font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--hub-muted)}
 
 .rv-facts{display:grid;grid-template-columns:minmax(104px,40%) minmax(0,1fr);margin:0;font-size:var(--fs)}
 .rv-fact{display:contents}
@@ -43,11 +45,11 @@
 .rv-keyfact:first-child{border-left:0}
 .rv-keyfact.rv-tone-bad{border-top-color:var(--bad)}
 .rv-keyfact.rv-tone-bad .rv-keyfact-label{color:var(--bad)}
-.rv-keyfact.rv-tone-warn{border-top-color:var(--attention-high)}
-.rv-keyfact-label{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+.rv-keyfact.rv-tone-warn{border-top-color:var(--hub-attention-high)}
+.rv-keyfact-label{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--hub-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
 .rv-keyfact-value{overflow-wrap:anywhere;font-weight:600}
 .rv-keyfact-value .badge,.rv-keyfact-value .sla-pair{font-weight:600}
-.rv-keyfact-meta{margin-top:2px;color:var(--muted);font-size:var(--fs-xs)}
+.rv-keyfact-meta{margin-top:2px;color:var(--hub-muted);font-size:var(--fs-xs)}
 
 /* ---------- tab content ---------- */
 .rv-tabs .vt-tabs{background:var(--surface);box-shadow:var(--dash-shadow)}
@@ -73,7 +75,7 @@
 
 /* search */
 .rv-search{position:relative;display:inline-flex;align-items:center;min-width:220px;flex:0 1 300px}
-.rv-search .ic{position:absolute;left:8px;color:var(--muted);pointer-events:none}
+.rv-search .ic{position:absolute;left:8px;color:var(--hub-muted);pointer-events:none}
 .rv-search input{width:100%;padding-left:30px}
 
 /* empty state */
@@ -95,7 +97,7 @@
 .rv-name{display:flex;gap:10px;align-items:flex-start;min-width:0}
 .rv-name-icon{flex:none;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--fg-2)}
 .rv-name b,.rv-name a{font-weight:600}
-.rv-table-foot{margin-top:6px;font-size:var(--fs-xs);color:var(--muted)}
+.rv-table-foot{margin-top:6px;font-size:var(--fs-xs);color:var(--hub-muted)}
 
 /* cards (references, impact groups) */
 .rv-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
@@ -124,7 +126,7 @@
 .rv-icon-marker{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line-strong);color:var(--fg-2)}
 .rv-icon-marker.rv-tone-jira{color:var(--link);border-color:var(--link)}
 .rv-icon-marker.rv-tone-good{color:var(--good);border-color:var(--good)}
-.rv-icon-marker.rv-tone-warn{color:var(--warn);border-color:var(--attention-high)}
+.rv-icon-marker.rv-tone-warn{color:var(--warn);border-color:var(--hub-attention-high)}
 .rv-icon-marker.rv-tone-bad{color:var(--bad);border-color:var(--bad)}
 
 /* before → after */
@@ -132,7 +134,7 @@
 .rv-val{display:inline-block;padding:0 6px;line-height:20px;max-width:100%;overflow-wrap:anywhere;font-size:var(--fs)}
 .rv-val.old{background:var(--surface-2);color:var(--fg-2);text-decoration:line-through;text-decoration-color:var(--line-strong)}
 .rv-val.new{background:var(--info-soft);color:var(--fg);font-weight:600}
-.rv-arrow{color:var(--muted)}
+.rv-arrow{color:var(--hub-muted)}
 
 /* timeline */
 .rv-timeline{list-style:none;margin:0;padding:0;position:relative}
@@ -142,7 +144,7 @@
 .rv-tl-marker{display:flex;justify-content:center;padding-top:1px;position:relative;z-index:1}
 .rv-tl-body{min-width:0}
 .rv-tl-title{overflow-wrap:anywhere;line-height:1.45}
-.rv-tl-meta{color:var(--muted);font-size:var(--fs-xs);margin-top:1px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.rv-tl-meta{color:var(--hub-muted);font-size:var(--fs-xs);margin-top:1px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 .rv-tl-changes{margin-top:6px;display:flex;flex-direction:column;gap:4px;padding:6px 10px;border:1px solid var(--line);background:var(--surface)}
 .rv-tl-change{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:8px;align-items:baseline}
 .rv-tl-change > b{font-weight:600;color:var(--fg-2);overflow-wrap:anywhere}
@@ -155,7 +157,7 @@
 .rv-measure.st-Met{border-left-color:var(--good)}
 .rv-measure.st-Breached{border-left-color:var(--bad)}
 .rv-measure.st-Pending{border-left-color:var(--navy)}
-.rv-measure.st-NotMeasurable{border-left-color:var(--attention-high)}
+.rv-measure.st-NotMeasurable{border-left-color:var(--hub-attention-high)}
 .rv-measure-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .rv-measure-head h3{margin:0;font-size:var(--fs);font-weight:600;flex:1}
 .rv-penalties{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -172,3 +174,4 @@
 .rv-details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .rv-details > summary{cursor:pointer;font-weight:600;font-size:var(--fs);color:var(--fg-2)}
 .rv-details[open] > summary{margin-bottom:4px}
+}

@@ -1,7 +1,7 @@
 // Facade over the vendored VtWebGuiFramework 4.0.0-rc.5 (vendor/vt-web-gui-framework) and VtWebGuiIcons.
 // Pages and the hub's kit import framework parts from here, never from the vendor folder directly.
 // Every framework component is imported from its folder, which exports it by name (framework rule).
-import '@vt/index.scss';
+// The framework's global sheet (fonts, reset, html 17px) is loaded inside the `legacy` cascade layer: styles/legacy.scss.
 
 export { color, layout, space, typo } from '@vt/assets/styles';
 export { Button } from '@vt/components/controls/button';

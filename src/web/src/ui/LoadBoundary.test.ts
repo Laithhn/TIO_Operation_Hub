@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// (VITIP.ONE migration M7: LoadBoundary now uses the framework Button, whose barrel loads Leaflet, which needs a window.)
 import { describe, expect, it } from 'vitest';
 import { isChunkError } from './LoadBoundary';
 

@@ -1,3 +1,5 @@
+/* VITIP.ONE migration: in the `legacy` cascade layer (styles/layers.css), below the framework's components and utilities. */
+@layer legacy {
 .org-optional { margin-top: 18px; border: 1px solid var(--line); border-radius:0; padding: 12px; }
 .org-optional > summary { cursor: pointer; font-weight: 600; }
 .org-drafts { padding-inline-start: 20px; }
@@ -22,3 +24,4 @@
 .org-shared { display: inline-block; border-radius:0; background: var(--info-soft); padding: 2px 6px; font-size: var(--fs-xs); margin-top: 6px; }
 .org-directory-toolbar { justify-content: space-between; margin-bottom: 12px; }
 @media (max-width: 700px) { .org-tree-row { margin-inline-start: 0 !important; } .org-node { min-width: 210px; } .org-controls > .field { max-width: none; } }
+}

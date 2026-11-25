@@ -1,8 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { Button, LineChart, PieChart } from '@vitip/web-framework/ui';
 import { DataTable, nodeText } from './kit';
-import { ValueField } from '../vt';
 
+// VITIP.ONE migration M4: trends and donuts are drawn with the framework's ECharts components (LineChart, PieChart). The bar,
+// column and part-to-whole charts and the rate trend stay the hub's own: every bar and segment is a link to the matching list
+// (owner rule: every count opens its records), bars carry status colours per item, and the rate trend has gaps and an objective
+// line - none of which the framework charts offer. Their colours are the framework chart palette (theme.css --chart-1..8 holds
+// the same VITRONIC values as SERIES / CAT below).
 // Chart kit for the dashboard. Rules (validated, see docs/DESIGN-RULES.md):
 // magnitude = one blue ramp; trend = categorical slots 1–2 with a legend + direct end labels;
 // reported condition = reserved status colours, always with a text label; text never wears the series colour.
@@ -118,50 +123,14 @@ function niceTicks(max: number): number[] {
 export type Point = { label: string; a: number; b: number };
 
 export function TrendLines({ data, aLabel, bLabel, height = 170 }: { data: Point[]; aLabel: string; bLabel: string; height?: number }) {
-  const tip = useTip();
-  const [hover, setHover] = useState<number | null>(null);
-  const W = 520, H = height, padL = 28, padR = 64, padT = 10, padB = 22;
-  const max = Math.max(1, ...data.flatMap(d => [d.a, d.b]));
-  const ticks = niceTicks(max);
-  const top = ticks[ticks.length - 1];
-  const x = (i: number) => padL + (i * (W - padL - padR)) / Math.max(1, data.length - 1);
-  const y = (v: number) => padT + (1 - v / top) * (H - padT - padB);
-  const path = (k: 'a' | 'b') => data.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(d[k])}`).join('');
-  const last = data.length - 1;
-  const onMove = (e: React.MouseEvent<SVGRectElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const rel = ((e.clientX - r.left) / r.width) * W;
-    const i = Math.max(0, Math.min(last, Math.round(((rel - padL) / (W - padL - padR)) * last)));
-    setHover(i);
-    const d = data[i];
-    tip.show(e, <><b>Week of {d.label}</b><div><span className="key" style={{ background: SERIES.blue }} />{aLabel}: {d.a}</div><div><span className="key" style={{ background: SERIES.orange }} />{bLabel}: {d.b}</div></>);
-  };
+  // Framework LineChart (ECharts): legend, crosshair tooltip and RTL mirroring come with it. The panel's "Table view" keeps the
+  // numbers available as text.
   return (
-    <div className="viz-wrap" ref={tip.ref}>
-      <div className="legend" aria-hidden="true">
-        <span><span className="key" style={{ background: SERIES.blue }} />{aLabel}</span>
-        <span><span className="key" style={{ background: SERIES.orange }} />{bLabel}</span>
-      </div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${aLabel} and ${bLabel} per week`}>
-        {ticks.map(t => <g key={t}><line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className="grid" /><text x={padL - 6} y={y(t) + 3} className="tick" textAnchor="end">{t}</text></g>)}
-        {data.map((d, i) => (i % 2 === last % 2) && <text key={i} x={x(i)} y={H - 6} className="tick" textAnchor="middle">{d.label}</text>)}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H - padB} className="crosshair" />}
-        <path d={path('a')} fill="none" stroke={SERIES.blue} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        <path d={path('b')} fill="none" stroke={SERIES.orange} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        {(['a', 'b'] as const).map(k => {
-          const pts = hover !== null ? [hover] : [last];
-          return pts.map(i => <circle key={k + i} cx={x(i)} cy={y(data[i][k])} r={4} fill={k === 'a' ? SERIES.blue : SERIES.orange} stroke="#fff" strokeWidth={2} />);
-        })}
-        {data.length > 0 && (Math.abs(y(data[last].a) - y(data[last].b)) < 12
-          // Converging ends: one combined label instead of two stacked ones.
-          ? <text x={W - padR + 8} y={y(data[last].a) + 3} className="end-label">{data[last].a === data[last].b ? `Both ${data[last].a}` : `${data[last].a} / ${data[last].b}`}</text>
-          : <>
-            <text x={W - padR + 8} y={y(data[last].a) + 3} className="end-label">{aLabel} {data[last].a}</text>
-            <text x={W - padR + 8} y={y(data[last].b) + 3} className="end-label">{bLabel} {data[last].b}</text>
-          </>)}
-        <rect x={padL} y={padT} width={W - padL - padR} height={H - padT - padB} fill="transparent" onMouseMove={onMove} onMouseLeave={() => { setHover(null); tip.hide(); }} />
-      </svg>
-      {tip.node}
+    <div className="viz-wrap" style={{ height }} role="img" aria-label={`${aLabel} and ${bLabel} per week${data.length ? `; latest week ${data[data.length - 1].label}: ${aLabel} ${data[data.length - 1].a}, ${bLabel} ${data[data.length - 1].b}` : ''}`}>
+      <LineChart className="aspect-auto h-full" data={data.map(d => ({ label: d.label, a: d.a, b: d.b }))} categoryKey="label"
+        series={{ a: { label: aLabel, color: SERIES.blue }, b: { label: bLabel, color: SERIES.orange } }}
+        // Counts of records: the axis labels only whole numbers (ECharts places ticks at 0.2, 0.4... for small counts).
+        valueFormatter={v => (Number.isInteger(v) ? String(v) : '')} />
     </div>
   );
 }
@@ -226,7 +195,7 @@ export function VizPanel({ title, sub, table, children, actions }: { title: stri
     <section className="panel viz-panel">
       <div className="panel-head">
         <h2>{title}</h2>
-        <div className="actions">{actions}<button className="linkbtn" aria-pressed={asTable} title={asTable ? 'Show the chart' : 'Show the data as a table'} onClick={() => setAsTable(v => !v)}>Table view</button></div>
+        <div className="actions">{actions}<Button variant="link" size="sm" className="h-auto px-0" aria-pressed={asTable} title={asTable ? 'Show the chart' : 'Show the data as a table'} onClick={() => setAsTable(v => !v)}>Table view</Button></div>
       </div>
       <div className="panel-body">
         {sub && <p className="hint" style={{ marginBottom: 8 }}>{sub}</p>}
@@ -295,7 +264,7 @@ export function Kpi({ label, value, icon, status = 'neutral', lines = [], bar, t
       </div>
       <div className="kpi-body">
         <span className="kpi-v">
-          {loading ? <span className="kpi-skel kpi-skel-v" /> : <ValueField value={unavailable ? 'Not available' : value} valueSize={size === 'small' ? 'large' : 'xl'} />}
+          {loading ? <span className="kpi-skel kpi-skel-v" /> : <span className="kpi-value-text font-bold tabular-nums leading-tight" style={{ fontSize: unavailable ? 'var(--type-base)' : size === 'small' ? 'var(--type-xl)' : 'var(--type-2xl)' }}>{unavailable ? 'Not available' : value}</span>}
         </span>
         {statusText && <span className="kpi-status" aria-hidden="true"><span className="kpi-glyph">{STATUS_GLYPH[status]}</span>{statusText}</span>}
       </div>
@@ -356,45 +325,25 @@ export function Donut({ data, colorOf, unit, centerLabel, size = 148 }: {
   data: (Bar & { glyph?: string })[]; colorOf: (b: Bar, i: number) => string; unit?: string; centerLabel?: string; size?: number;
 }) {
   const nav = useNavigate();
-  const tip = useTip();
-  const [hover, setHover] = useState<string | null>(null);
   const total = data.reduce((s, d) => s + d.value, 0);
   if (total === 0) return <div className="viz-empty">No records entered.</div>;
-  const r = size / 2, ring = 20, rin = r - ring, gap = data.filter(d => d.value > 0).length > 1 ? 0.012 : 0;
-  let a0 = -Math.PI / 2;
-  const arc = (from: number, to: number) => {
-    const p = (a: number, rad: number) => `${r + rad * Math.cos(a)} ${r + rad * Math.sin(a)}`;
-    const large = to - from > Math.PI ? 1 : 0;
-    return `M${p(from, r)}A${r} ${r} 0 ${large} 1 ${p(to, r)}L${p(to, rin)}A${rin} ${rin} 0 ${large} 0 ${p(from, rin)}Z`;
-  };
-  const segs = data.map((d, i) => {
-    const sweep = (d.value / total) * Math.PI * 2;
-    const from = a0 + gap, to = a0 + sweep - gap;
-    a0 += sweep;
-    return { d, i, path: d.value > 0 ? (sweep >= Math.PI * 2 - 1e-6 ? null : arc(from, Math.max(from + 0.001, to))) : undefined };
-  });
-  const hv = data.find(d => d.key === hover);
+  const shown = data.filter(d => d.value > 0);
+  // Framework PieChart (ECharts) as a donut; the hub's legend stays below it because each entry links to its list.
+  const slices = Object.fromEntries(data.map((d, i) => [d.key, { label: d.label, color: colorOf(d, i) }]));
   return (
-    <div className="viz-wrap donut-wrap" ref={tip.ref}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="donut" role="img" aria-label={`${centerLabel ?? 'Total'} ${total}: ${data.map(d => `${d.label} ${d.value}`).join(', ')}`}>
-        {segs.map(({ d, i, path }) => path === undefined ? null : path === null
-          ? <circle key={d.key} cx={r} cy={r} r={r - ring / 2} fill="none" stroke={colorOf(d, i)} strokeWidth={ring} />
-          : <path key={d.key} d={path} fill={colorOf(d, i)} opacity={hover && hover !== d.key ? 0.45 : 1} style={{ cursor: d.link ? 'pointer' : 'default' }}
-              onClick={() => d.link && nav(d.link)}
-              onMouseMove={e => { setHover(d.key); tip.show(e, <><b>{d.label}</b><div>{d.value} of {total} ({Math.round((d.value / total) * 100)} %)</div>{d.link && <div className="muted">Click to open the list</div>}</>); }}
-              onMouseLeave={() => { setHover(null); tip.hide(); }} />)}
-        <text x={r} y={r - 2} textAnchor="middle" className="donut-v">{hv ? hv.value : total}</text>
-        <text x={r} y={r + 15} textAnchor="middle" className="donut-l">{hv ? hv.label : centerLabel ?? unit ?? 'total'}</text>
-      </svg>
+    <div className="viz-wrap donut-wrap">
+      <div style={{ width: size, height: size }} role="img" aria-label={`${centerLabel ?? 'Total'} ${total}: ${data.map(d => `${d.label} ${d.value}`).join(', ')}`}>
+        <PieChart className="aspect-auto h-full" donut legend={false} data={shown.map(d => ({ key: d.key, value: d.value }))} nameKey="key" valueKey="value" slices={slices} />
+      </div>
       <ul className="partbar-legend donut-legend">
+        <li className="donut-total"><b>{total}</b> <span className="muted">{centerLabel ?? unit ?? 'total'}</span></li>
         {data.map((d, i) => (
-          <li key={d.key} onMouseEnter={() => setHover(d.key)} onMouseLeave={() => setHover(null)}>
+          <li key={d.key}>
             <span className="key sq" style={{ background: colorOf(d, i) }} />{d.glyph && <span aria-hidden="true">{d.glyph} </span>}
             {d.link ? <a href={d.link} onClick={e => { e.preventDefault(); nav(d.link!); }}>{d.label}</a> : d.label} <b>{d.value}</b> <span className="muted">{Math.round((d.value / total) * 100)} %</span>
           </li>
         ))}
       </ul>
-      {tip.node}
     </div>
   );
 }

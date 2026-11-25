@@ -1,10 +1,12 @@
+/* VITIP.ONE migration: in the `legacy` cascade layer (styles/layers.css), below the framework's components and utilities. */
+@layer legacy {
 /* A72 / A121: notification pop-up and center — one flat list with a severity icon per row. Colours come from the design tokens; every state is also written. */
 .bell-pop.ntf-pop { width: min(460px, calc(100vw - 16px)); }
 .ntf-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
 .ntf-head h2 { margin: 0; font-size: var(--fs-md, 15px); font-weight: 700; color: var(--fg); }
 .ntf-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: #fff; font-size: var(--fs-xs); font-weight: 700; line-height: 20px; text-align: center; }
 .ntf-readall { margin-left: auto; }
-.ntf-readall:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+.ntf-readall:disabled { color: var(--hub-muted); cursor: default; text-decoration: none; }
 .ntf-tabs { display: flex; gap: 0; margin: 0 14px 6px; border: 1px solid var(--line-strong); }
 .ntf-tabs [role="tab"] { flex: 1; border: 0; border-left: 1px solid var(--line-strong); background: transparent; padding: 5px 8px; font: inherit; font-size: var(--fs); color: var(--fg-2); cursor: pointer; }
 .ntf-tabs [role="tab"]:first-child { border-left: 0; }
@@ -26,13 +28,13 @@
 .ntf-title { font-weight: 500; color: var(--fg); overflow-wrap: anywhere; }
 .ntf.unread .ntf-title { font-weight: 700; }
 .ntf-body { color: var(--fg-2); font-size: var(--fs); margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.ntf-meta { margin-top: 3px; font-size: var(--fs-xs); color: var(--muted); }
+.ntf-meta { margin-top: 3px; font-size: var(--fs-xs); color: var(--hub-muted); }
 .ntf-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 44%; }
 .ntf-dot { width: 8px; height: 8px; margin: 5px 4px 0 0; border-radius: 50%; background: transparent; }
 .ntf.unread .ntf-dot { background: var(--link); }
 .ntf-act { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--navy); padding: 4px 10px; font: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; white-space: nowrap; }
 .ntf-act:hover { background: var(--surface-2); } .ntf-act:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
-.ntf-resolved .ntf-title, .ntf-resolved .ntf-body { color: var(--muted); }
+.ntf-resolved .ntf-title, .ntf-resolved .ntf-body { color: var(--hub-muted); }
 .ntf-pop .bell-foot { justify-content: flex-start; }
 .ntf-pop .bell-foot a { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -61,3 +63,4 @@
 .hdr .ntf-pop button.ntf-act { background: var(--surface); border: 1px solid var(--line-strong); color: var(--navy); }
 .hdr .ntf-pop .ntf-tabs button[role="tab"] { color: var(--fg-2); }
 .hdr .ntf-pop .ntf-tabs button[role="tab"][aria-selected="true"] { background: var(--navy); color: #fff; }
+}

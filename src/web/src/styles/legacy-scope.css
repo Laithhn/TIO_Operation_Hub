@@ -1,0 +1,17 @@
+/* Unlayered overrides for the transition (VITIP.ONE migration M2-M7). */
+
+/* The framework's rem scale is 16px (framework global.css); the legacy global sheet set 17px. */
+html { font-size: 100%; }
+
+/* A legacy page's ground: the framework theme's page background (its colour tokens follow the theme, see
+ * framework-bridge.css). It covers the framework <main>'s padding (p-4 md:p-6) and brings its own. */
+.legacy-canvas {
+  background: var(--background);
+  color: var(--foreground);
+  min-height: calc(100% + 2rem);
+  margin: -1rem;
+  padding: 1rem;
+}
+@media (min-width: 768px) {
+  .legacy-canvas { min-height: calc(100% + 3rem); margin: -1.5rem; padding: 1.5rem; }
+}

@@ -10,6 +10,7 @@ import { Badge, Checkbox, DataTable, PageHead, Pager, StateMessage, Tabs, useToa
 import { ClientDisplay } from '../ui/ClientLogo';
 import { entityOf, relativeTime, SEVERITY, sortNotices, toneOf, type Notice, type NoticePage } from './notificationModel';
 import './Notifications.css';
+import { Button } from '@vitip/web-framework/ui';
 
 /**
  * A38: the notifications center — assignments, due and overdue work, contract renewals and payments, for every role.
@@ -144,14 +145,14 @@ export function NotificationPopover({ onClose }: { onClose: () => void }) {
       <div className="ntf-head">
         <h2>Notifications</h2>
         {n > 0 && <span className="ntf-count" aria-label={`${n} unread`}>{n > 99 ? '99+' : n}</span>}
-        <button type="button" className="linkbtn ntf-readall" onClick={readAll} disabled={!act.canMaintain || n === 0 || busy}>{busy ? 'Marking…' : 'Mark all as read'}</button>
+        <Button variant="link" size="sm" className="h-auto p-0 ntf-readall" type="button" onClick={readAll} disabled={!act.canMaintain || n === 0 || busy}>{busy ? 'Marking…' : 'Mark all as read'}</Button>
       </div>
       <div className="ntf-tabs" role="tablist" aria-label="Show" onKeyDown={tabKeys}>
         {tabs.map(t => <button key={t.key} type="button" role="tab" aria-selected={filter === t.key} tabIndex={filter === t.key ? 0 : -1} onClick={() => setFilter(t.key)}>{t.label}</button>)}
       </div>
       <div className="ntf-list" role="tabpanel" aria-label={tabs.find(t => t.key === filter)!.label} aria-busy={list.isFetching}>
         {list.isLoading && <div className="state-msg"><span className="spin" /> Loading…</div>}
-        {list.isError && <div className="state-msg ntf-error" role="alert">Notifications could not be loaded. <button type="button" className="linkbtn" onClick={() => list.refetch()}>Try again</button></div>}
+        {list.isError && <div className="state-msg ntf-error" role="alert">Notifications could not be loaded. <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => list.refetch()}>Try again</Button></div>}
         {d && d.items.length === 0 && <div className="state-msg ntf-empty">{EMPTY[filter]}</div>}
         {d && <NoticeList items={d.items} onOpen={openNotice} />}
         {d && d.totalCount > d.items.length && <p className="hint ntf-more">{d.totalCount - d.items.length} more in the Notification Center.</p>}
@@ -242,13 +243,13 @@ export function NotificationsPage() {
   const d = q.data;
   const filtered = !!(f.q || f.severity || f.status);
   const tools = (x: Notice) => <span className="ntf-row-actions">
-    {act.canMaintain && x.link && !x.readAt && !x.resolvedAt && <button type="button" className="linkbtn" onClick={() => act.read(x)} aria-label={`Mark as read: ${x.title}`}>Mark as read</button>}
-    <button disabled={!act.canDelete} type="button" className="linkbtn danger-link" onClick={() => act.remove(x)} aria-label={`Delete notification ${x.title}`}>Delete</button>
+    {act.canMaintain && x.link && !x.readAt && !x.resolvedAt && <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => act.read(x)} aria-label={`Mark as read: ${x.title}`}>Mark as read</Button>}
+    <Button variant="link" size="sm" className="h-auto p-0 text-destructive" disabled={!act.canDelete} type="button" onClick={() => act.remove(x)} aria-label={`Delete notification ${x.title}`}>Delete</Button>
   </span>;
   return (
     <>
       <PageHead title="Notifications" sub="Work assigned to you, due and overdue tickets, commitments and escalations, contracts that need a renewal decision and contract payments coming due. Alerts are resolved automatically when their cause is cleared; read and resolved notices are cleared after 90 days."
-        actions={act.canMaintain && d && d.unreadCount > 0 && <button className="btn" onClick={act.readAll}>Mark all as read ({d.unreadCount})</button>} />
+        actions={act.canMaintain && d && d.unreadCount > 0 && <Button variant="secondary" onClick={act.readAll}>Mark all as read ({d.unreadCount})</Button>} />
       <Tabs value={f.show} onChange={v => set({ show: v, page: '1' })} tabs={[{ key: 'all', label: 'All' }, { key: 'unread', label: `Unread${d ? ` (${d.unreadCount})` : ''}` },
         { key: 'critical', label: `Critical${d?.criticalCount !== undefined ? ` (${d.criticalCount})` : ''}` },
         { key: 'payments', label: `Payments${d?.unreadPayments ? ` (${d.unreadPayments} unread)` : ''}` }]} />
@@ -268,7 +269,7 @@ export function NotificationsPage() {
       </div>
       <div className="panel notice-page ntf-page">
         {q.isLoading && <StateMessage kind="loading" />}
-        {q.isError && <StateMessage kind="error">Notifications could not be loaded. <button className="linkbtn" onClick={() => q.refetch()}>Try again</button></StateMessage>}
+        {q.isError && <StateMessage kind="error">Notifications could not be loaded. <Button variant="link" size="sm" className="h-auto p-0" onClick={() => q.refetch()}>Try again</Button></StateMessage>}
         {d && d.items.length === 0 && <StateMessage kind={filtered ? 'nomatch' : 'none'}>{filtered ? 'No notifications match these filters.' : f.show === 'unread' ? "You're all caught up. No unread notifications." : f.show === 'critical' ? 'Nothing critical or overdue right now.' : payments ? 'No payment reminders yet.' : 'No notifications yet.'}</StateMessage>}
         {d && <NoticeList items={d.items} onOpen={openNotice} extra={tools} />}
       </div>

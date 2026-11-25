@@ -33,6 +33,14 @@ function startFrameworkAppEffects(store: VtStore) {
   window.addEventListener('resize', domChange);
 }
 
+let current: VtStore | undefined;
+
+/** The started store (VITIP.ONE migration: pages inside the framework shell re-provide it, see vt/LegacyScope.tsx). */
+export function vtStore(): VtStore {
+  if (!current) throw new Error('The VtWebGuiFramework store has not started.');
+  return current;
+}
+
 export function createVtStore(timeoutMs = 30_000): Promise<VtStore> {
   const xml = new DOMParser().parseFromString(CONFIG, 'application/xml').querySelector('Configuration');
   if (!xml) throw new Error('VtWebGuiFramework configuration could not be parsed.');
@@ -45,6 +53,7 @@ export function createVtStore(timeoutMs = 30_000): Promise<VtStore> {
       clearTimeout(timer);
       unsubscribe();
       startFrameworkAppEffects(store);
+      current = store;
       resolve(store);
     });
     store.dispatch({ type: 'VIWGF/INIT', payload: { timestamp: Date.now() } });

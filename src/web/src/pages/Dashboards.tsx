@@ -11,6 +11,7 @@ import { Icon } from '../ui/Icon';
 import { ActionDialog } from '../ui/pickers';
 import { Badge, ConditionBadge, DataTable, PageHead, SelectInput, StateMessage, TextInput, type ConditionT } from '../ui/kit';
 import { useClientOptions, useProductOptions, useTeamOptions } from './common';
+import { Button } from '@vitip/web-framework/ui';
 
 // A108 (owner request, 10 Nov 2026): four dashboards, one per audience and question, beside the Operations Command Center.
 
@@ -170,9 +171,9 @@ export function OperationalDashboard() {
       <PageHead title="Operational dashboard"
         sub={<>What needs action today. {d && <span className="cc-fresh">As of {fmtDateTime(d.evaluatedAt)} ({me.timeZone}) · refreshes every minute · only records you are authorized to see.</span>}</>}
         actions={<>
-          <button className="btn" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</button>
-          <Link className="btn" to="/actions">Action list</Link>
-          <Link className="btn btn-primary" to="/cases/new">+ New Ticket</Link>
+          <Button variant="secondary" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</Button>
+          <Button asChild variant="secondary"><Link to="/actions">Action list</Link></Button>
+          <Button asChild><Link to="/cases/new">+ New Ticket</Link></Button>
         </>} />
       <div className="toolbar ad-filters">
         <div className="field cc-view ad-view">
@@ -214,7 +215,7 @@ export function OperationalDashboard() {
         <div className="ad-grid ad-2-1">
           <Card title="Work queue — what runs out first" id="queue"
             sub={<>Tickets with an SLA clock at risk, breached or ending within 24 hours, and tickets and commitments due within 24 hours or overdue. The clock is the share of the contractual target already used, counted in the contract's support hours.</>}
-            actions={<Link className="linkbtn" to="/actions">Full action list</Link>}>
+            actions={<Button asChild variant="link" size="sm" className="h-auto p-0"><Link to="/actions">Full action list</Link></Button>}>
             <DataTable<QueueRow> rowKey={r => `${r.type}:${r.id}`} rows={d.queue.items} tools={false} empty="none" caption="Work queue" pageSize={10} columns={[
               { key: 'ref', header: 'Ref', className: 'nowrap', render: r => <Link to={r.link}>{r.ref}</Link> },
               { key: 't', header: 'Title', render: r => <>{r.title}{r.type === 'Commitment' && <> <Badge tone="info">Commitment</Badge></>}{r.waiting && <span className="hint">Waiting on {r.waiting.toLowerCase()}</span>}</> },
@@ -228,7 +229,7 @@ export function OperationalDashboard() {
           </Card>
           <Card title="Production environment condition"
             sub="Last manually reported condition — not live monitoring. Old evidence shows “needs verification”."
-            actions={healthy > 0 && <button className="linkbtn" aria-pressed={allEnvs} onClick={() => setAllEnvs(v => !v)}>{allEnvs ? 'Only those needing attention' : `Show all ${d.environments.length}`}</button>}>
+            actions={healthy > 0 && <Button variant="link" size="sm" className="h-auto p-0" aria-pressed={allEnvs} onClick={() => setAllEnvs(v => !v)}>{allEnvs ? 'Only those needing attention' : `Show all ${d.environments.length}`}</Button>}>
             {d.environments.length === 0 ? <div className="viz-empty">No production environment recorded.</div> : (
               <div className="ad-envs">
                 {shownEnvs.map(e => (
@@ -410,9 +411,9 @@ export function SlaContractsDashboard() {
       <PageHead title="SLA & Contracts dashboard"
         sub={<>Contractual obligations, measured compliance and contract lifecycle. {d && <span className="cc-fresh">As of {fmtDateTime(d.evaluatedAt)} ({me.timeZone}) · period {fmtDate(d.period.from)} – {fmtDate(d.period.to)}.</span>}</>}
         actions={<>
-          <button className="btn" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</button>
-          <Link className="btn" to="/contracts">Contract register</Link>
-          {canExport(me) && <Link className="btn btn-primary" to="/reporting-center">Reporting Center</Link>}
+          <Button variant="secondary" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</Button>
+          <Button asChild variant="secondary"><Link to="/contracts">Contract register</Link></Button>
+          {canExport(me) && <Button asChild><Link to="/reporting-center">Reporting Center</Link></Button>}
         </>} />
       <div className="toolbar ad-filters">
         <SelectInput label="Reporting period" value={f.period} onChange={v => set({ period: v })} empty={null} options={SLA_PERIODS} />
@@ -425,7 +426,7 @@ export function SlaContractsDashboard() {
         <SelectInput label="Contract type" value={f.contractType} onChange={v => set({ contractType: v })} options={typeOptions} empty="All types" />
         <SelectInput label="Priority" value={f.priority} onChange={v => set({ priority: v })} options={['Critical', 'High', 'Normal', 'Low'].map(p => ({ value: p, label: p }))} empty="All priorities" />
         {active > 0 && <div className="cc-active"><span className="chip">{active} filter(s) active</span>
-          <button className="btn" onClick={() => set({ period: '90d', from: '', to: '', clientId: '', contractId: '', contractType: '', priority: '', country: '' })}>Reset filters</button></div>}
+          <Button variant="secondary" onClick={() => set({ period: '90d', from: '', to: '', clientId: '', contractId: '', contractType: '', priority: '', country: '' })}>Reset filters</Button></div>}
       </div>
       <p className="hint cc-scope">Compliance = met ÷ (met + breached), by the time the ticket was opened. Pending and not measurable obligations are excluded and shown separately; the priority filter applies to tickets, not to the contract list.</p>
       {q.isLoading && <StateMessage kind="loading" />}
@@ -470,7 +471,7 @@ export function SlaContractsDashboard() {
         </div>
 
         <Card title="Compliance by contract" sub="Active contracts in view, the lowest resolution compliance first. Support calendar and targets are the terms recorded on the contract."
-          actions={<Link className="linkbtn" to="/contracts">Contract register</Link>}>
+          actions={<Button asChild variant="link" size="sm" className="h-auto p-0"><Link to="/contracts">Contract register</Link></Button>}>
           <DataTable<ContractRow> rowKey={r => r.id} rows={d.contracts.rows} tools={false} empty="none" caption="Compliance by contract" pageSize={10} columns={[
             { key: 'ref', header: 'Contract', className: 'nowrap', render: r => <Link to={`/contracts/${r.id}`}>{r.ref}</Link> },
             { key: 'cl', header: 'Client · project', render: r => <><Link to={`/dashboards/client?clientId=${r.clientId}`}>{r.client}</Link> · <Link to={`/projects/${r.projectId}`}>{r.project}</Link><div className="hint">{r.title}</div></> },
@@ -597,15 +598,15 @@ export function ManagementDashboard() {
       <PageHead title="Management dashboard"
         sub={<>Trends and portfolio status. {d && <span className="cc-fresh">As of {fmtDateTime(d.evaluatedAt)} ({me.timeZone}) · {fmtDate(d.period.from)} to date, compared with {fmtDate(d.period.previousFrom)} – {fmtDate(d.period.previousTo)}.</span>}</>}
         actions={<>
-          <button className="btn" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</button>
-          <Link className="btn" to="/">Command Center</Link>
-          {canExport(me) && <Link className="btn btn-primary" to="/reporting-center">Reporting Center</Link>}
+          <Button variant="secondary" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</Button>
+          <Button asChild variant="secondary"><Link to="/">Command Center</Link></Button>
+          {canExport(me) && <Button asChild><Link to="/reporting-center">Reporting Center</Link></Button>}
         </>} />
       <div className="toolbar ad-filters">
         <SelectInput label="Period" value={f.period} onChange={v => set({ period: v })} empty={null} options={MGMT_PERIODS} />
         <SelectInput label="Team" value={f.teamId} onChange={v => set({ teamId: v })} options={teams} empty="All teams" />
         <SelectInput label="Product" value={f.productId} onChange={v => set({ productId: v })} options={products} empty="All products" />
-        {(f.teamId || f.productId || f.country || f.period !== 'quarter') && <div className="cc-active"><button className="btn" onClick={() => set({ period: 'quarter', country: '', teamId: '', productId: '' })}>Reset filters</button></div>}
+        {(f.teamId || f.productId || f.country || f.period !== 'quarter') && <div className="cc-active"><Button variant="secondary" onClick={() => set({ period: 'quarter', country: '', teamId: '', productId: '' })}>Reset filters</Button></div>}
       </div>
       <p className="hint cc-scope">Changes compare the period to date with the same number of days of the previous period. Escalations, payments and contract decisions belong to no team and are hidden under a team filter.</p>
       {q.isLoading && <StateMessage kind="loading" />}
@@ -771,9 +772,9 @@ function YearPicker({ period, value, onChange }: { period: Cli['period']; value:
       {open && (
         <div className="c360-years-pop" role="group" aria-label="Choose years">
           <div className="c360-years-presets">
-            <button type="button" className="linkbtn" onClick={() => set([period.current])}>This year</button>
-            <button type="button" className="linkbtn" onClick={() => set([period.current - 1, period.current])}>Last 2 years</button>
-            <button type="button" className="linkbtn" onClick={() => onChange('all')}>All years</button>
+            <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => set([period.current])}>This year</Button>
+            <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => set([period.current - 1, period.current])}>Last 2 years</Button>
+            <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => onChange('all')}>All years</Button>
           </div>
           <p className="hint">{all ? 'All years are included. Click a year to choose years instead.' : 'Tick one or more years.'}</p>
           <div className="c360-years-list">
@@ -892,9 +893,9 @@ export function ClientDashboard() {
     <div className="dash c360">
       <PageHead title="Client 360" crumbs={[{ to: '/dashboards', label: 'Dashboard' }, { label: 'Client 360' }]}
         actions={<>
-          <button className="btn" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</button>
-          <Link className="btn" to={`/clients/${d.client.id}`}>Client record</Link>
-          {d.status.canRecord && <button className="btn btn-primary" onClick={() => setDialog(true)}>Update status</button>}
+          <Button variant="secondary" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</Button>
+          <Button asChild variant="secondary"><Link to={`/clients/${d.client.id}`}>Client record</Link></Button>
+          {d.status.canRecord && <Button onClick={() => setDialog(true)}>Update status</Button>}
         </>} />
 
       <section className="panel c360-head" aria-label="Client and years">
@@ -908,8 +909,8 @@ export function ClientDashboard() {
             </span>
             <span className="hint">As of {fmtDateTime(d.evaluatedAt)} ({me.timeZone})</span>
             <span className="c360-status-links">
-              <button className="linkbtn" aria-expanded={showSignals} onClick={() => setShowSignals(v => !v)}>{showSignals ? 'Hide signals' : 'Signals behind the status'}</button>
-              {d.status.history.length > 0 && <button className="linkbtn" aria-expanded={showHistory} onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Hide history' : `Status history (${d.status.history.length})`}</button>}
+              <Button variant="link" size="sm" className="h-auto p-0" aria-expanded={showSignals} onClick={() => setShowSignals(v => !v)}>{showSignals ? 'Hide signals' : 'Signals behind the status'}</Button>
+              {d.status.history.length > 0 && <Button variant="link" size="sm" className="h-auto p-0" aria-expanded={showHistory} onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Hide history' : `Status history (${d.status.history.length})`}</Button>}
             </span>
           </div>
         </div>
@@ -919,7 +920,7 @@ export function ClientDashboard() {
         </p>
         <p className="c360-facts">
           {p.all ? 'All years' : `Calendar ${p.years.length === 1 ? 'year' : 'years'}: ${p.label}`} · 1 Jan – 31 Dec of each year ({p.timeZone}) · Statuses are as they are now ·{' '}
-          <button className="linkbtn" aria-expanded={showHow} onClick={() => setShowHow(v => !v)}>{showHow ? '▾' : '▸'} How years apply</button>
+          <Button variant="link" size="sm" className="h-auto p-0" aria-expanded={showHow} onClick={() => setShowHow(v => !v)}>{showHow ? '▾' : '▸'} How years apply</Button>
         </p>
         {showHow && (
           <ul className="c360-how">
@@ -975,10 +976,10 @@ export function ClientDashboard() {
               ))}
             </ul>
           )}
-          {d.projects.length > yearProjects.length && <button className="linkbtn" onClick={() => setAllProjects(v => !v)}>{allProjects ? 'Show the selected years only' : `Show all ${d.projects.length} projects`}</button>}
+          {d.projects.length > yearProjects.length && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setAllProjects(v => !v)}>{allProjects ? 'Show the selected years only' : `Show all ${d.projects.length} projects`}</Button>}
         </C360Section>
 
-        <C360Section id="c360-contracts" no="1.2" title="Contracts" hint="Terms · expiry · renewal" actions={<Link className="linkbtn" to={`/contracts?clientId=${d.client.id}`}>All contracts</Link>}>
+        <C360Section id="c360-contracts" no="1.2" title="Contracts" hint="Terms · expiry · renewal" actions={<Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={`/contracts?clientId=${d.client.id}`}>All contracts</Link></Button>}>
           <p className="c360-lead">{plural(yearContracts.length, 'contract')} · terms overlap {p.all ? 'any year' : p.label} · {plural(renewals, 'renewal')} due now</p>
           {yearContracts.length === 0 ? <p className="hint">No contract term overlaps the selected years.</p> : (
             <ul className="c360-list">
@@ -1006,7 +1007,7 @@ export function ClientDashboard() {
           {d.paymentsOverdueOtherYears > 0 && <p className="t-bad"><b>▲ {plural(d.paymentsOverdueOtherYears, 'more payment')} overdue from other years.</b></p>}
           <div className="c360-pay-head">
             <span className="hint">{allPayments ? `All payment terms of the client · ${d.payments.length}` : `Payment terms ${inText(p)} · showing ${shownPayments.length} of ${yearPayments.length}`}</span>
-            {(d.payments.length > shownPayments.length || allPayments) && <button className="linkbtn" onClick={() => setAllPayments(v => !v)}>{allPayments ? 'Show the selected years only' : 'Show all payment terms'}</button>}
+            {(d.payments.length > shownPayments.length || allPayments) && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setAllPayments(v => !v)}>{allPayments ? 'Show the selected years only' : 'Show all payment terms'}</Button>}
           </div>
           {shownPayments.length === 0 ? <p className="hint">No payment term is dated in the selected years.</p> : (
             <div className="table-wrap"><table className="grid"><thead><tr><th>Milestone</th><th>Contract</th><th>State</th><th>Date</th><th className="num">Invoice amount</th><th>Invoice no.</th><th>Work status</th><th>Client approval</th><th className="num">Received</th><th className="num">Outstanding</th></tr></thead><tbody>
@@ -1029,7 +1030,7 @@ export function ClientDashboard() {
           <p className="hint">Selected years: {waived} waived{closed ? `, ${closed} on terminated contracts` : ''}. {undated} without a date, in no year. Recorded contract payment terms — not invoicing or accounting. Amounts stay in their own currency.</p>
         </C360Section>
 
-        <C360Section id="c360-sla" no="1.4" title="SLA" hint={`Tickets opened ${inText(p)}`} actions={<Link className="linkbtn" to={sla.link}>Tickets</Link>}>
+        <C360Section id="c360-sla" no="1.4" title="SLA" hint={`Tickets opened ${inText(p)}`} actions={<Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={sla.link}>Tickets</Link></Button>}>
           {sla.tickets === 0 ? <p className="hint">No ticket with a linked contract was opened in the selected years, so nothing is measured.</p> : <>
             {([['First response', sla.response], ['Resolution', sla.resolution]] as const).map(([name, x]) => (
               <div key={name} className="c360-rate">
@@ -1043,7 +1044,7 @@ export function ClientDashboard() {
           <p className="hint">Rates use met + breached obligations. Pending and not measurable are shown separately. Objective: {sla.target} % (setting).</p>
         </C360Section>
 
-        <C360Section id="c360-tickets" no="1.5" title="Tickets" hint={`Opened ${inText(p)} · current status`} actions={<Link className="linkbtn" to={t.link}>{t.linkExact ? 'Open the list' : 'All tickets of the client'}</Link>}>
+        <C360Section id="c360-tickets" no="1.5" title="Tickets" hint={`Opened ${inText(p)} · current status`} actions={<Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={t.link}>{t.linkExact ? 'Open the list' : 'All tickets of the client'}</Link></Button>}>
           <p className="c360-lead">{t.opened} opened · {t.open} currently open · <span className={t.overdue ? 't-bad' : undefined}>{t.overdue} overdue</span></p>
           <p className="c360-prio">{t.byPriority.slice().reverse().map(b => <span key={b.key}>{b.label}: <b>{b.value}</b></span>)}</p>
           {t.list.length === 0 ? <p className="hint">No open ticket opened in the selected years.</p> : (
@@ -1058,7 +1059,7 @@ export function ClientDashboard() {
           {t.openOtherYears > 0 && <p className="hint">{plural(t.openOtherYears, 'more open ticket')} opened in other years.</p>}
         </C360Section>
 
-        <C360Section id="c360-escalations" no="1.6" title="Escalations" hint="Owner · level · follow-up" actions={<Link className="linkbtn" to={esc.link}>All escalations</Link>}>
+        <C360Section id="c360-escalations" no="1.6" title="Escalations" hint="Owner · level · follow-up" actions={<Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={esc.link}>All escalations</Link></Button>}>
           <p className="c360-lead">{esc.raised} raised · {esc.active} currently active{esc.overdue ? <> · <span className="t-bad">{esc.overdue} past a target</span></> : ''} · {p.all ? 'any year' : `raised in ${p.label}`}</p>
           {esc.list.length === 0 ? <p className="hint">No escalation was raised in the selected years.</p> : (
             <ul className="c360-list">
@@ -1071,7 +1072,7 @@ export function ClientDashboard() {
           {esc.activeOtherYears > 0 && <p className="hint">{plural(esc.activeOtherYears, 'more active escalation')} raised in other years.</p>}
         </C360Section>
 
-        <C360Section id="c360-commitments" no="1.7" title="Commitments" hint="Owner · deadline" actions={<Link className="linkbtn" to={com.link}>All commitments</Link>}>
+        <C360Section id="c360-commitments" no="1.7" title="Commitments" hint="Owner · deadline" actions={<Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={com.link}>All commitments</Link></Button>}>
           <p className="c360-lead">{com.due} due · {com.open} currently open · <span className={com.overdue ? 't-bad' : undefined}>{com.overdue} overdue</span> · {com.completed} completed{com.completedLate ? ` (${com.completedLate} late)` : ''}</p>
           {com.list.length === 0 ? <p className="hint">No open commitment is due in the selected years.</p> : (
             <ul className="c360-list">
@@ -1170,8 +1171,8 @@ function CheckPicker({ id, label, noun, nouns, options, value, onChange, findabl
       {open && (
         <div className="c360-years-pop pay-pick-pop" role="group" aria-label={`Choose ${nouns}`}>
           <div className="c360-years-presets">
-            <button type="button" className="linkbtn" onClick={() => onChange('')}>All {nouns}</button>
-            {shown.length > 0 && needle && <button type="button" className="linkbtn" onClick={() => set([...chosen, ...shown.map(o => o.value)])}>Tick the {shown.length} shown</button>}
+            <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => onChange('')}>All {nouns}</Button>
+            {shown.length > 0 && needle && <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => set([...chosen, ...shown.map(o => o.value)])}>Tick the {shown.length} shown</Button>}
           </div>
           {findable && <input className="input pay-pick-find" type="search" aria-label={`Find a ${noun}`} placeholder={`Find a ${noun}`} value={find} onChange={e => setFind(e.target.value)} />}
           <p className="hint">{all ? `All ${nouns} are included. Tick some to choose them only.` : `${chosen.size} ticked. Untick all to include every ${noun}.`}</p>
@@ -1217,9 +1218,9 @@ export function PaymentsDashboard() {
       <PageHead title="Financial dashboard"
         sub={<>Contract payment terms that are paid, upcoming or overdue. {d && <span className="cc-fresh">As of {fmtDateTime(d.evaluatedAt)} ({me.timeZone}).</span>}</>}
         actions={<>
-          <button className="btn" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</button>
-          <Link className="btn" to="/contracts">Contract register</Link>
-          {mayExport && <a className="btn btn-primary" href={`/api/v1/dashboard/payments/export${qs(params)}`} download>Export to Excel</a>}
+          <Button variant="secondary" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</Button>
+          <Button asChild variant="secondary"><Link to="/contracts">Contract register</Link></Button>
+          {mayExport && <Button asChild><a href={`/api/v1/dashboard/payments/export${qs(params)}`} download>Export to Excel</a></Button>}
         </>} />
       <div className="toolbar ad-filters pay-filters">
         {p ? <YearPicker period={p} value={f.years} onChange={v => set({ years: v })} /> : <div className="field c360-years"><span className="label">Years</span><span className="c360-years-btn">This year</span></div>}
@@ -1232,11 +1233,11 @@ export function PaymentsDashboard() {
         <CheckPicker id="pay-currencies" label="Currencies" noun="currency" nouns="currencies" value={f.currencies} onChange={v => set({ currencies: v })}
           options={(o?.currencies ?? []).map(c => ({ value: c, label: c }))} />
         {active > 0 && <div className="cc-active"><span className="chip">{active} filter(s) active</span>
-          <button className="btn" onClick={() => set({ years: '', clientIds: '', ownerIds: '', productIds: '', currencies: '' })}>Reset filters</button></div>}
+          <Button variant="secondary" onClick={() => set({ years: '', clientIds: '', ownerIds: '', productIds: '', currencies: '' })}>Reset filters</Button></div>}
       </div>
       {p && <p className="hint cc-scope">
         {p.all ? 'All years' : `Calendar ${p.years.length === 1 ? 'year' : 'years'}: ${p.label}`} ({p.timeZone}) · {d!.clientIds.length ? plural(d!.clientIds.length, 'client') : 'all clients in view'}{f.ownerIds || f.productIds || f.currencies ? ' · narrowed by owner, product or currency' : ''} ·{' '}
-        <button className="linkbtn" aria-expanded={showHow} onClick={() => setShowHow(v => !v)}>{showHow ? '▾' : '▸'} How payments are counted</button>
+        <Button variant="link" size="sm" className="h-auto p-0" aria-expanded={showHow} onClick={() => setShowHow(v => !v)}>{showHow ? '▾' : '▸'} How payments are counted</Button>
       </p>}
       {showHow && d && (
         <ul className="hint pay-how">
@@ -1263,7 +1264,7 @@ export function PaymentsDashboard() {
           })}
         </div>
         {d.overdueOtherYears.count > 0 && <p className="t-bad"><b>▲ {plural(d.overdueOtherYears.count, 'more payment term')} overdue from other years ({partMoney(d.overdueOtherYears)}).</b>{' '}
-          <button className="linkbtn" onClick={() => set({ years: 'all' })}>Show all years</button></p>}
+          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => set({ years: 'all' })}>Show all years</Button></p>}
 
         <div className="ad-grid ad-2">
           <VizPanel title={d.timeline.unit === 'month' ? `By month — ${p.label}` : 'By year'}
@@ -1283,7 +1284,7 @@ export function PaymentsDashboard() {
             <div style={{ overflowX: 'auto' }}><table className="grid"><thead><tr><th>Client</th><th className="num">Paid</th><th className="num">Upcoming</th><th className="num">Overdue</th><th className="num">Terms</th></tr></thead><tbody>
               {d.byClient.map(c => (
                 <tr key={c.clientId}>
-                  <td><button className="linkbtn" onClick={() => set({ clientIds: String(c.clientId) })} title="Show only this client">{c.code}</button>
+                  <td><Button variant="link" size="sm" className="h-auto p-0" onClick={() => set({ clientIds: String(c.clientId) })} title="Show only this client">{c.code}</Button>
                     {c.name && <span className="muted"> · {c.name}</span>}
                     {client360 && <> · <Link to={`/dashboards/client?clientId=${c.clientId}`}>Client 360</Link></>}</td>
                   <td className="num nowrap">{c.paid.count ? <>{partMoney(c.paid)}<div className="hint">{c.paid.count}</div></> : <span className="muted">—</span>}</td>

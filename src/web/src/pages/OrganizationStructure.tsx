@@ -7,6 +7,7 @@ import { useDebounced, useForm, useLookup, useMe, useRefresh } from '../hooks';
 import { Checkbox, DataTable, Dialog, FormError, Panel, QueryState, SelectInput, TextInput, useToast } from '../ui/kit';
 import './OrganizationStructure.css';
 import { ClientLogo } from '../ui/ClientLogo';
+import { Button } from '@vitip/web-framework/ui';
 
 export type Organization = {
   id: number; name: string; code?: string; clientId?: number; description?: string; organizationType?: string;
@@ -55,10 +56,10 @@ function OrganizationPicker({ value, onChange, excludeId, error, parent = false 
     <SelectInput label={parent ? 'Parent organization' : 'Related organization'} value={value?.id ?? ''} required onChange={v => { const selected = options.find(o => String(o.id) === v); if (selected) onChange(selected); }}
       options={options.map(o => ({ value: String(o.id), label: display(o) }))} error={error} />
     {result.isLoading && <p className="hint" role="status">Searching organizations…</p>}
-    {result.isError && <p className="err" role="alert">Organizations could not be loaded. <button className="linkbtn" onClick={() => result.refetch()}>Retry</button></p>}
+    {result.isError && <p className="err" role="alert">Organizations could not be loaded. <Button variant="link" size="sm" className="h-auto p-0" onClick={() => result.refetch()}>Retry</Button></p>}
     {result.data && <div className="org-search-pages"><span className="hint">{result.data.totalCount} matching organization(s)</span>
-      <button className="btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous organizations</button>
-      <button className="btn" disabled={page * 30 >= result.data.totalCount} onClick={() => setPage(p => p + 1)}>More organizations</button></div>}
+      <Button variant="secondary" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous organizations</Button>
+      <Button variant="secondary" disabled={page * 30 >= result.data.totalCount} onClick={() => setPage(p => p + 1)}>More organizations</Button></div>}
   </div>;
 }
 
@@ -73,8 +74,8 @@ export function InitialOrganizationStructure({ drafts, onChange, error }: { draf
     <p className="hint">A client can stand alone. Add direct relationships now or build any number of levels after saving. This structure is separate from operational sub-clients.</p>
     {error && <p className="err" role="alert">{error}</p>}
     {drafts.length > 0 && <ul className="org-drafts">{drafts.map((d, i) => <li key={i}><span>{d.label}{d.relationshipType && <> · {roles.find(r => r.code === d.relationshipType)?.label ?? d.relationshipType}</>}{d.newOrganization && <span className="muted"> (new organization)</span>}</span>
-      <button className="linkbtn" onClick={() => onChange(drafts.filter((_, n) => n !== i))} aria-label={`Remove relationship to ${d.label}`}>Remove</button></li>)}</ul>}
-    {permissions.canCoordinate ? <button className="btn" onClick={() => setAdding(true)}>+ Add Organization Relationship</button> : <p className="hint">Adding relationships requires permission to coordinate client organizational structures.</p>}
+      <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onChange(drafts.filter((_, n) => n !== i))} aria-label={`Remove relationship to ${d.label}`}>Remove</Button></li>)}</ul>}
+    {permissions.canCoordinate ? <Button variant="secondary" onClick={() => setAdding(true)}>+ Add Organization Relationship</Button> : <p className="hint">Adding relationships requires permission to coordinate client organizational structures.</p>}
     {adding && <InitialRelationshipDialog canCreate={permissions.canCreate} onClose={() => setAdding(false)} onAdd={d => { onChange([...drafts, d]); setAdding(false); }} />}
   </details>;
 }
@@ -104,7 +105,7 @@ function InitialRelationshipDialog({ canCreate, onClose, onAdd }: { canCreate: b
       <TextInput label="Relationship description" value={description} onChange={setDescription} multiline wide maxLength={2000} />
     </div>
     <p className="hint">This relationship is saved together with the client. Cancel keeps the rest of your client form.</p>
-    <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={add}>Add relationship</button></div>
+    <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={add}>Add relationship</Button></div>
   </Dialog>;
 }
 
@@ -161,10 +162,10 @@ export function OrganizationStructure({ clientId, projects }: { clientId: number
   const changeContext = (v: string) => { setProjectId(v); setCollapsed(new Set()); setEditor(undefined); setUnlink(undefined); };
   const toggle = (id: number) => setCollapsed(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const editOrganization = (o: Organization) => o.clientId ? <Link to={`/clients/${o.clientId}/edit`}>Edit client details</Link>
-    : (o.canEdit ?? data?.canEdit) ? <button className="linkbtn" onClick={() => setEditingOrganization(o)}>Edit organization</button> : null;
+    : (o.canEdit ?? data?.canEdit) ? <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditingOrganization(o)}>Edit organization</Button> : null;
   return <Panel title="Organizational Structure" actions={data && <>
-    <button className="btn" onClick={() => setCatalog(true)}>Organization directory</button>
-    {data.canEdit && <button className="btn btn-primary" onClick={() => setEditor({ parentId: data.rootOrganizationId })}>+ Add Organization Relationship</button>}
+    <Button variant="secondary" onClick={() => setCatalog(true)}>Organization directory</Button>
+    {data.canEdit && <Button onClick={() => setEditor({ parentId: data.rootOrganizationId })}>+ Add Organization Relationship</Button>}
   </>}>
     <p className="hint">Organizations are independent records. Relationships and roles belong only to the selected context; unlinking preserves the organization. Operational sub-clients remain separate.</p>
     <div className="org-controls">
@@ -177,8 +178,8 @@ export function OrganizationStructure({ clientId, projects }: { clientId: number
       <p className="hint" role="status">{data.organizations.length} organization(s) · {data.relationships.length} relationship(s)</p>
       {data.relationships.length === 0 && <p className="notice">No organizational relationships. This client is valid on its own.</p>}
       {view === 'diagram' ? <>
-        <div className="org-diagram-controls"><button className="btn" onClick={() => setCollapsed(new Set())}>Expand all</button>
-          <button className="btn" onClick={() => setCollapsed(new Set(data.organizations.map(o => o.id)))}>Collapse all</button></div>
+        <div className="org-diagram-controls"><Button variant="secondary" onClick={() => setCollapsed(new Set())}>Expand all</Button>
+          <Button variant="secondary" onClick={() => setCollapsed(new Set(data.organizations.map(o => o.id)))}>Collapse all</Button></div>
         <div className="org-diagram" aria-label="Organization hierarchy diagram">
           <ol className="org-tree">{rows.map(row => {
             const o = organizations.get(row.id)!;
@@ -192,8 +193,8 @@ export function OrganizationStructure({ clientId, projects }: { clientId: number
                 {row.depth > 12 && <span className="hint">Level {row.depth + 1} · </span>}
                 {multipleParents && <span className="org-shared">Shared organization · {parents.get(o.id)!.length} parents</span>}
                 {row.shared && <span className="hint"> Children shown at its first occurrence. Same organization record.</span>}
-                {data.canEdit && <div className="org-node-actions"><button className="linkbtn" onClick={() => setEditor({ parentId: o.id })}>Add child</button>{editOrganization(o)}
-                  {row.incoming && <><button className="linkbtn" onClick={() => setEditor({ relationship: row.incoming })}>Edit relationship / move</button><button className="linkbtn" onClick={() => setUnlink(row.incoming)}>Unlink</button></>}</div>}
+                {data.canEdit && <div className="org-node-actions"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditor({ parentId: o.id })}>Add child</Button>{editOrganization(o)}
+                  {row.incoming && <><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditor({ relationship: row.incoming })}>Edit relationship / move</Button><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setUnlink(row.incoming)}>Unlink</Button></>}</div>}
               </div>
             </li>;
           })}</ol>
@@ -203,7 +204,7 @@ export function OrganizationStructure({ clientId, projects }: { clientId: number
           { key: 'name', header: 'Organization', render: o => <>{o.clientId ? <><ClientLogo clientId={o.clientId} code={o.code} name={o.name} size="xs" decorative /> <Link to={`/clients/${o.clientId}`}>{display(o)}</Link></> : display(o)}<div className="hint">{o.description}</div></> },
           { key: 'parents', header: 'Direct parents', render: o => (parents.get(o.id) ?? []).map(r => <div key={r.id}>{organizations.get(r.parentOrganizationId)?.name ?? `#${r.parentOrganizationId}`} · {role(r)}{!r.isActive && ' (inactive)'}</div>) },
           { key: 'children', header: 'Direct children', render: o => (children.get(o.id) ?? []).map(r => <div key={r.id}>{organizations.get(r.childOrganizationId)?.name ?? `#${r.childOrganizationId}`} · {role(r)}{!r.isActive && ' (inactive)'}</div>) },
-          { key: 'actions', header: 'Actions', render: o => data.canEdit && <div className="org-node-actions"><button className="linkbtn" onClick={() => setEditor({ parentId: o.id })}>Add child</button>{editOrganization(o)}</div> }
+          { key: 'actions', header: 'Actions', render: o => data.canEdit && <div className="org-node-actions"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditor({ parentId: o.id })}>Add child</Button>{editOrganization(o)}</div> }
         ]} />
         <DataTable caption="Organization relationships" rowKey={r => r.id} rows={data.relationships} columns={[
           { key: 'parent', header: 'Parent', render: r => organizations.get(r.parentOrganizationId)?.name ?? `#${r.parentOrganizationId}` },
@@ -211,7 +212,7 @@ export function OrganizationStructure({ clientId, projects }: { clientId: number
           { key: 'role', header: 'Relationship type', render: role }, { key: 'description', header: 'Description', render: r => r.description },
           { key: 'state', header: 'Active', render: r => r.isActive ? 'Yes' : 'No' },
           { key: 'dates', header: 'Dates', render: r => r.startDate || r.endDate ? `${r.startDate?.slice(0, 10) ?? 'Not set'} – ${r.endDate?.slice(0, 10) ?? 'Open'}` : 'Not set' },
-          { key: 'actions', header: 'Actions', render: r => data.canEdit && <div className="org-node-actions"><button className="linkbtn" onClick={() => setEditor({ relationship: r })}>Edit relationship / move</button><button className="linkbtn" onClick={() => setUnlink(r)}>Unlink</button></div> }
+          { key: 'actions', header: 'Actions', render: r => data.canEdit && <div className="org-node-actions"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditor({ relationship: r })}>Edit relationship / move</Button><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setUnlink(r)}>Unlink</Button></div> }
         ]} />
       </>}
       {editor && <RelationshipDialog clientId={clientId} projectId={projectId} organizations={data.organizations} parentId={editor.parentId} relationship={editor.relationship} canCreate={data.canCreateOrganization} onClose={() => setEditor(undefined)} />}
@@ -252,7 +253,7 @@ function RelationshipDialog({ clientId, projectId, organizations, parentId, rela
       <p className="hint wide">Changing the parent moves this relationship within the current context. Other parent relationships stay intact.</p>
       <OrganizationPicker parent value={selectedParent} onChange={o => { setSelectedParent(o); f.set('parentOrganizationId', String(o.id)); }} excludeId={selected?.id} error={f.fieldError('parentOrganizationId')} />
       <OrganizationPicker value={selected} onChange={o => { setSelected(o); f.set('childOrganizationId', o.id); }} excludeId={Number(f.values.parentOrganizationId)} error={f.fieldError('childOrganizationId')} />
-      {canCreate && <div className="wide"><button className="btn" onClick={() => setCreating(true)}>+ Create new organization</button><span className="hint"> Creates an independent organization to select here.</span></div>}
+      {canCreate && <div className="wide"><Button variant="secondary" onClick={() => setCreating(true)}>+ Create new organization</Button><span className="hint"> Creates an independent organization to select here.</span></div>}
       <RelationshipRole value={f.values.relationshipType} onChange={v => f.set('relationshipType', v)} error={f.fieldError('relationshipType')} />
       <TextInput label="Relationship description" value={f.values.description} onChange={v => f.set('description', v)} multiline wide maxLength={2000} error={f.fieldError('description')} />
       <TextInput label="Start date" type="date" value={f.values.startDate} onChange={v => f.set('startDate', v)} error={f.fieldError('startDate')} />
@@ -260,7 +261,7 @@ function RelationshipDialog({ clientId, projectId, organizations, parentId, rela
       <TextInput label="Sort order" type="number" value={f.values.sortOrder} onChange={v => f.set('sortOrder', v)} error={f.fieldError('sortOrder')} />
       <Checkbox label="Active relationship" checked={f.values.isActive} onChange={v => f.set('isActive', v)} />
     </div>
-    <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : relationship ? 'Save relationship' : 'Add relationship'}</button></div>
+    <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : relationship ? 'Save relationship' : 'Add relationship'}</Button></div>
   </Dialog>;
 }
 
@@ -277,7 +278,7 @@ function UnlinkDialog({ clientId, projectId, relationship, childName, onClose }:
     <p>Remove the selected relationship to <strong>{childName}</strong>? The organization, its other relationships, and its children are preserved.</p>
     <FormError error={f.error} />
     <Checkbox label="I confirm this action." checked={confirmed} onChange={setConfirmed} />
-    <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-danger" disabled={!confirmed || f.busy} onClick={save}>{f.busy ? 'Unlinking…' : 'Unlink organization'}</button></div>
+    <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="destructive" disabled={!confirmed || f.busy} onClick={save}>{f.busy ? 'Unlinking…' : 'Unlink organization'}</Button></div>
   </Dialog>;
 }
 
@@ -307,7 +308,7 @@ function OrganizationDialog({ organization, onClose, onCreated }: { organization
       <TextInput label="Organization address" multiline wide value={f.values.address} onChange={v => f.set('address', v)} error={f.fieldError('address')} maxLength={1000} />
       <TextInput label="Organization description" multiline wide value={f.values.description} onChange={v => f.set('description', v)} error={f.fieldError('description')} maxLength={2000} />
     </div>
-    <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : organization ? 'Save organization' : 'Create organization'}</button></div>
+    <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : organization ? 'Save organization' : 'Create organization'}</Button></div>
   </Dialog>;
 }
 
@@ -322,15 +323,15 @@ function OrganizationDirectory({ clientId, projectId, canCreate, canEdit, onClos
   if (browsing) return <OrganizationConnections clientId={clientId} projectId={projectId} organization={browsing} canEdit={canEdit} canCreate={canCreate} onClose={() => setBrowsing(undefined)} />;
   return <Dialog title="Organization directory" onClose={onClose} wide>
     <p className="hint">Search reusable organizations, including independent organizations with no hierarchy. Client organization details are edited from the existing client form.</p>
-    <div className="org-directory-toolbar"><TextInput label="Search directory" value={search} onChange={v => { setSearch(v); setPage(1); }} />{canCreate && <button className="btn btn-primary" onClick={() => setEditing('new')}>+ Create independent organization</button>}</div>
+    <div className="org-directory-toolbar"><TextInput label="Search directory" value={search} onChange={v => { setSearch(v); setPage(1); }} />{canCreate && <Button onClick={() => setEditing('new')}>+ Create independent organization</Button>}</div>
     <DataTable caption="Organization directory" rowKey={o => o.id} rows={result.data?.items} loading={result.isLoading} error={result.error} columns={[
       { key: 'name', header: 'Organization', render: o => o.clientId ? <><ClientLogo clientId={o.clientId} code={o.code} name={o.name} size="xs" decorative /> <Link to={`/clients/${o.clientId}`}>{display(o)}</Link></> : display(o) },
       { key: 'type', header: 'Type', render: o => o.organizationType }, { key: 'status', header: 'Status', render: o => o.status },
-      { key: 'edit', header: 'Actions', render: o => <div className="org-node-actions"><button className="linkbtn" onClick={() => setBrowsing(o)}>View parents / children</button>{o.clientId ? <Link to={`/clients/${o.clientId}`}>Client details</Link>
-        : (o.canEdit ?? canEdit) && <button className="linkbtn" onClick={() => setEditing(o)}>Edit organization</button>}</div> }
+      { key: 'edit', header: 'Actions', render: o => <div className="org-node-actions"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setBrowsing(o)}>View parents / children</Button>{o.clientId ? <Link to={`/clients/${o.clientId}`}>Client details</Link>
+        : (o.canEdit ?? canEdit) && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditing(o)}>Edit organization</Button>}</div> }
     ]} />
-    {result.data && <div className="org-search-pages"><span>{result.data.totalCount} organization(s)</span><button className="btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous</button><button className="btn" disabled={page * 30 >= result.data.totalCount} onClick={() => setPage(p => p + 1)}>Next</button></div>}
-    <div className="form-actions"><button className="btn" onClick={onClose}>Close directory</button></div>
+    {result.data && <div className="org-search-pages"><span>{result.data.totalCount} organization(s)</span><Button variant="secondary" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous</Button><Button variant="secondary" disabled={page * 30 >= result.data.totalCount} onClick={() => setPage(p => p + 1)}>Next</Button></div>}
+    <div className="form-actions"><Button variant="secondary" onClick={onClose}>Close directory</Button></div>
   </Dialog>;
 }
 
@@ -350,16 +351,16 @@ function OrganizationConnections({ clientId, projectId, organization, canEdit, c
   if (unlink) return <UnlinkDialog clientId={clientId} projectId={projectId} relationship={unlink.relationship} childName={unlink.child.name} onClose={() => setUnlink(undefined)} />;
   return <Dialog title="Organization connections" onClose={onClose} wide>
     <h3>{display(current)}</h3><p className="hint">Only relationships in the selected client / project context are shown.</p>
-    {canEdit && <button className="btn" onClick={() => setEditing({})}>+ Add child organization</button>}
+    {canEdit && <Button variant="secondary" onClick={() => setEditing({})}>+ Add child organization</Button>}
     <SelectInput label="Relationship direction" value={direction} onChange={v => { setDirection(v); setPage(1); }} empty={null} options={[{ value: 'children', label: 'Direct children' }, { value: 'parents', label: 'Direct parents' }]} />
     <DataTable caption="Direct organization connections" rowKey={r => r.relationship.id} rows={result.data?.items} loading={result.isLoading} error={result.error} columns={[
-      { key: 'parent', header: 'Parent', render: r => <button className="linkbtn" onClick={() => follow(r.parent)}>{display(r.parent)}</button> },
-      { key: 'child', header: 'Child', render: r => <button className="linkbtn" onClick={() => follow(r.child)}>{display(r.child)}</button> },
+      { key: 'parent', header: 'Parent', render: r => <Button variant="link" size="sm" className="h-auto p-0" onClick={() => follow(r.parent)}>{display(r.parent)}</Button> },
+      { key: 'child', header: 'Child', render: r => <Button variant="link" size="sm" className="h-auto p-0" onClick={() => follow(r.child)}>{display(r.child)}</Button> },
       { key: 'role', header: 'Relationship type', render: r => roles.find(t => t.code === r.relationship.relationshipType)?.label ?? r.relationship.relationshipType },
       { key: 'state', header: 'Active', render: r => r.relationship.isActive ? 'Yes' : 'No' },
-      { key: 'actions', header: 'Actions', render: r => canEdit && <div className="org-node-actions"><button className="linkbtn" onClick={() => setEditing({ relationship: r.relationship })}>Edit relationship / move</button><button className="linkbtn" onClick={() => setUnlink(r)}>Unlink</button></div> }
+      { key: 'actions', header: 'Actions', render: r => canEdit && <div className="org-node-actions"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditing({ relationship: r.relationship })}>Edit relationship / move</Button><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setUnlink(r)}>Unlink</Button></div> }
     ]} />
-    {result.data && <div className="org-search-pages"><span>{result.data.totalCount} relationship(s)</span><button className="btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous connections</button><button className="btn" disabled={page * 50 >= result.data.totalCount} onClick={() => setPage(p => p + 1)}>More connections</button></div>}
-    <div className="form-actions"><button className="btn" onClick={onClose}>Close connections</button></div>
+    {result.data && <div className="org-search-pages"><span>{result.data.totalCount} relationship(s)</span><Button variant="secondary" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous connections</Button><Button variant="secondary" disabled={page * 50 >= result.data.totalCount} onClick={() => setPage(p => p + 1)}>More connections</Button></div>}
+    <div className="form-actions"><Button variant="secondary" onClick={onClose}>Close connections</Button></div>
   </Dialog>;
 }

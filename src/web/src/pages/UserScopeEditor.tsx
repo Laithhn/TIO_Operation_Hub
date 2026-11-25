@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@vitip/web-framework/ui';
 
 export type UserScope = { kind: string; clientId?: number; projectId?: number; teamId?: number };
 
@@ -67,8 +68,8 @@ export function UserScopeEditor({ value, targets, onChange, disabled = false }: 
         </ul>}
         <div className="scope-tools">
           <label className="field scope-search"><span>Search scope targets</span><input className="input" type="search" placeholder="Code or name" value={search} onChange={e => setSearch(e.target.value)} /></label>
-          <button type="button" className="linkbtn" disabled={shown.length === 0} onClick={() => setShown(true)}>Select all shown</button>
-          <button type="button" className="linkbtn" disabled={!shown.some(row => chosenIds.has(row.id))} onClick={() => setShown(false)}>Clear shown</button>
+          <Button variant="link" size="sm" className="h-auto p-0" type="button" disabled={shown.length === 0} onClick={() => setShown(true)}>Select all shown</Button>
+          <Button variant="link" size="sm" className="h-auto p-0" type="button" disabled={!shown.some(row => chosenIds.has(row.id))} onClick={() => setShown(false)}>Clear shown</Button>
         </div>
         {shown.length === 0
           ? <p className="hint">No matching targets.</p>

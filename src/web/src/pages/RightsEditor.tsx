@@ -5,6 +5,7 @@ import { Badge, Dialog, FormError, Panel, StateMessage, useToast } from '../ui/k
 import { assignedCount, filterRights, moduleOf, PLATFORM_SECTION, PLATFORM_SECTION_HINT, gridRights, groupRights, isGranted, missingPrerequisites, newlyBlocked, prerequisiteWarnings, reviewGroups, rightChanges, sensitive, setRights, sortedRights, withPrerequisites,
   type RightDefinition, type RightFilters, type RoleDef } from './adminRightsModel';
 import './admin-rights.css';
+import { Button } from '@vitip/web-framework/ui';
 
 type RightsView = 'grid' | 'list';
 export type RightsPrefs = { filters: RightFilters; compareId: string; view: RightsView; open: string[] };
@@ -91,10 +92,10 @@ export function RoleRightsEditor({ role, roles, catalog, prefs, onPrefs, onRoleC
   const compareState = (row: RightDefinition) => !compare ? '' : !compare.isActive ? 'Role inactive' : isGranted(compare.rights, row) ? 'Assigned' : 'Not assigned';
   const differs = (row: RightDefinition) => !!compare && isGranted(compare.rights, row) !== isGranted(draft, row);
   const bulkButtons = (name: string, groupRows: RightDefinition[]) => <>
-    <button className="linkbtn" disabled={disabled || !groupRows.some(r => r.isActive && !isGranted(draft, r))}
-      aria-label={`Grant shown rights in ${name}`} onClick={() => setGroupChange({ label: name, rows: groupRows.filter(r => r.isActive), grant: true })}>Grant all shown</button>
-    <button className="linkbtn danger-link" disabled={disabled || !groupRows.some(r => isGranted(draft, r))}
-      aria-label={`Revoke shown rights in ${name}`} onClick={() => setGroupChange({ label: name, rows: groupRows, grant: false })}>Revoke all shown</button>
+    <Button variant="link" size="sm" className="h-auto p-0" disabled={disabled || !groupRows.some(r => r.isActive && !isGranted(draft, r))}
+      aria-label={`Grant shown rights in ${name}`} onClick={() => setGroupChange({ label: name, rows: groupRows.filter(r => r.isActive), grant: true })}>Grant all shown</Button>
+    <Button variant="link" size="sm" className="h-auto p-0 text-destructive" disabled={disabled || !groupRows.some(r => isGranted(draft, r))}
+      aria-label={`Revoke shown rights in ${name}`} onClick={() => setGroupChange({ label: name, rows: groupRows, grant: false })}>Revoke all shown</Button>
   </>;
   const gridCell = (row: RightDefinition) => {
     const changed = isGranted(base.rights, row) !== isGranted(draft, row);
@@ -124,7 +125,7 @@ export function RoleRightsEditor({ role, roles, catalog, prefs, onPrefs, onRoleC
         <div className="rights-leaf-detail">
           <p>{row.description}</p>
           {row.requires.length > 0 && <p className="rights-requires">Requires {row.requires.map(key => <span key={key} className={`rights-chip${held && missing.includes(key) ? ' missing' : ''}`}>{rightName(key)}</span>)}
-            {held && missing.length > 0 && !disabled && <button className="linkbtn" aria-label={`Add what ${row.featureLabel}: ${row.label} requires`} onClick={() => setDraft(setRights(draft, rows.filter(r => withPrerequisites([row.key], rows).includes(r.key)), true))}>Add {missing.length === 1 ? 'it' : 'them'}</button>}</p>}
+            {held && missing.length > 0 && !disabled && <Button variant="link" size="sm" className="h-auto p-0" aria-label={`Add what ${row.featureLabel}: ${row.label} requires`} onClick={() => setDraft(setRights(draft, rows.filter(r => withPrerequisites([row.key], rows).includes(r.key)), true))}>Add {missing.length === 1 ? 'it' : 'them'}</Button>}</p>}
         </div>
         {compare && <div className={`rights-decision${differs(row) ? ' differs' : ''}`}><small>{compare.name}</small><strong>{compareState(row)}</strong></div>}
       </div>
@@ -152,11 +153,11 @@ export function RoleRightsEditor({ role, roles, catalog, prefs, onPrefs, onRoleC
       {base.holdsAllRights && <div className="notice">This role always holds every right, including rights added in later releases. {base.isBuiltIn ? 'It is the built-in System Administrator role and cannot be changed; clone it to make an editable copy.' : 'To choose its rights, clear "Always holds every right" under Manage roles, or clone it.'}</div>}
     </Panel>
     <FormError error={f.error} fields={[]} />
-    {(stale || f.error?.isConflict) && <div className="notice warn" role="alert">This role has changed since editing started. Your draft is retained. <button className="linkbtn" onClick={reloadLatest}>Reload latest</button></div>}
+    {(stale || f.error?.isConflict) && <div className="notice warn" role="alert">This role has changed since editing started. Your draft is retained. <Button variant="link" size="sm" className="h-auto p-0" onClick={reloadLatest}>Reload latest</Button></div>}
     {warnings.length > 0 && <div className="notice warn rights-prerequisites">
       <div className="rights-toolbar"><strong>{warnings.length} assigned right{warnings.length === 1 ? ' has' : 's have'} a missing prerequisite</strong>
-        <div><button className="linkbtn" onClick={() => updateFilter('assignment', 'blocked')}>Show them</button>
-          {!disabled && <button className="btn" onClick={() => setDraft(withPrerequisites(draft, rows))}>Add the missing prerequisites</button>}</div></div>
+        <div><Button variant="link" size="sm" className="h-auto p-0" onClick={() => updateFilter('assignment', 'blocked')}>Show them</Button>
+          {!disabled && <Button variant="secondary" onClick={() => setDraft(withPrerequisites(draft, rows))}>Add the missing prerequisites</Button>}</div></div>
       <p>Assigning a right does not add its prerequisites. Without them it works only for people who get them from another role.</p>
     </div>}
     <div className="rights-filterbar">
@@ -171,11 +172,11 @@ export function RoleRightsEditor({ role, roles, catalog, prefs, onPrefs, onRoleC
       <div className="rights-toolbar">
         <span role="status">Showing {visible.length} of {rows.length} rights</span>
         <div>
-          <button className="btn" disabled={activeFilters === 0} onClick={() => update({ filters: emptyFilters })}>Clear filters</button>
-          {view === 'list' && <><button className="btn" onClick={() => update({ open: rows.map(r => r.feature) })}>Expand all</button><button className="btn" onClick={() => update({ open: [] })}>Collapse all</button></>}
+          <Button variant="secondary" disabled={activeFilters === 0} onClick={() => update({ filters: emptyFilters })}>Clear filters</Button>
+          {view === 'list' && <><Button variant="secondary" onClick={() => update({ open: rows.map(r => r.feature) })}>Expand all</Button><Button variant="secondary" onClick={() => update({ open: [] })}>Collapse all</Button></>}
           <div className="rights-view" role="group" aria-label="How to show the rights">
-            <button className={`btn${view === 'grid' ? ' active' : ''}`} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>Grid</button>
-            <button className={`btn${view === 'list' ? ' active' : ''}`} aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+            <Button variant={view === 'grid' ? 'primary' : 'secondary'} className="rounded-e-none" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>Grid</Button>
+            <Button variant={view === 'list' ? 'primary' : 'secondary'} className="-ms-px rounded-s-none" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</Button>
           </div>
         </div>
       </div>
@@ -203,8 +204,8 @@ export function RoleRightsEditor({ role, roles, catalog, prefs, onPrefs, onRoleC
           const expanded = activeFilters > 0 || open.includes(feature.key);
           return <section key={feature.key}>
             <div className="rights-resource-head">
-              <button type="button" className="linkbtn" aria-expanded={expanded} aria-label={`${expanded ? 'Collapse' : 'Expand'} ${feature.label}`}
-                onClick={() => update({ open: open.includes(feature.key) ? open.filter(k => k !== feature.key) : [...open, feature.key] })}>{expanded ? '▾' : '▸'} {feature.label}</button>
+              <Button variant="link" size="sm" className="h-auto p-0" type="button" aria-expanded={expanded} aria-label={`${expanded ? 'Collapse' : 'Expand'} ${feature.label}`}
+                onClick={() => update({ open: open.includes(feature.key) ? open.filter(k => k !== feature.key) : [...open, feature.key] })}>{expanded ? '▾' : '▸'} {feature.label}</Button>
               <div className="rights-group-actions"><Coverage held={assignedCount(feature.rows, draft)} total={activeTotal(feature.rows)} label={feature.label} />{expanded && bulkButtons(feature.label, feature.rows)}</div>
             </div>
             {expanded && <div className="rights-children">{feature.rows.map(listRow)}</div>}
@@ -212,18 +213,18 @@ export function RoleRightsEditor({ role, roles, catalog, prefs, onPrefs, onRoleC
         })}
       </section>)}</div>}
     {f.dirty && <div className="rights-savebar rights-toolbar"><p aria-live="polite"><strong>{changeCount} staged change{changeCount === 1 ? '' : 's'}</strong> for {base.name} · {changes.grants.length} grant{changes.grants.length === 1 ? '' : 's'}, {changes.revocations.length} revocation{changes.revocations.length === 1 ? '' : 's'}</p><div>
-      <button className="linkbtn" onClick={() => updateFilter('assignment', 'changed')}>Show staged</button>
-      <button className="btn" disabled={f.busy} onClick={() => { if (window.confirm('Discard the staged changes?')) reset(base); }}>Discard changes</button>
-      <button className="btn btn-primary" disabled={disabled || stale} onClick={() => setReview(true)}>Review and save</button>
+      <Button variant="link" size="sm" className="h-auto p-0" onClick={() => updateFilter('assignment', 'changed')}>Show staged</Button>
+      <Button variant="secondary" disabled={f.busy} onClick={() => { if (window.confirm('Discard the staged changes?')) reset(base); }}>Discard changes</Button>
+      <Button disabled={disabled || stale} onClick={() => setReview(true)}>Review and save</Button>
     </div></div>}
     {groupChange && <Dialog title={groupChange.grant ? 'Grant a group of rights' : 'Revoke a group of rights'} onClose={() => setGroupChange(null)}>
       <p>{groupChange.grant ? 'Stage grants' : 'Stage revocations'} for {groupChange.rows.length} shown rights in <strong>{groupChange.label}</strong>?</p>
       <p>Only the rights listed below are included. The changes take effect after Review and save.</p>
       {groupChange.grant && groupChange.rows.some(sensitive) && <div className="notice warn">This selection includes sensitive rights. Review each grant.</div>}
       <ul className="rights-preview rights-preview-scroll">{groupChange.rows.map(r => <li key={r.key}>{r.featureLabel}: {r.label} <code>{r.key}</code></li>)}</ul>
-      <div className="form-actions"><button className="btn" onClick={() => setGroupChange(null)}>Cancel</button><button className="btn btn-primary" onClick={() => {
+      <div className="form-actions"><Button variant="secondary" onClick={() => setGroupChange(null)}>Cancel</Button><Button onClick={() => {
         setDraft(setRights(draft, groupChange.rows, groupChange.grant)); setGroupChange(null);
-      }}>Stage group change</button></div>
+      }}>Stage group change</Button></div>
     </Dialog>}
     {review && <Dialog wide title="Review rights changes" onClose={() => { if (!f.busy) setReview(false); }}>
       <p>Save {changes.grants.length} grant{changes.grants.length === 1 ? '' : 's'} and {changes.revocations.length} revocation{changes.revocations.length === 1 ? '' : 's'} for <strong>{base.name}</strong>?</p>
@@ -237,7 +238,7 @@ export function RoleRightsEditor({ role, roles, catalog, prefs, onPrefs, onRoleC
         </section>)}
       </div>
       <p className="hint">The server checks your own authority and saves these changes together. They apply to signed-in people on their next request.</p>
-      <div className="form-actions"><button className="btn" disabled={f.busy} onClick={() => setReview(false)}>Back to editor</button><button className="btn btn-primary" disabled={f.busy || stale} onClick={save}>{f.busy ? 'Saving…' : 'Save rights'}</button></div>
+      <div className="form-actions"><Button variant="secondary" disabled={f.busy} onClick={() => setReview(false)}>Back to editor</Button><Button disabled={f.busy || stale} onClick={save}>{f.busy ? 'Saving…' : 'Save rights'}</Button></div>
     </Dialog>}
   </div>;
 }

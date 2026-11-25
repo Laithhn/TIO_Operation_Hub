@@ -9,6 +9,7 @@ import { CAT, Donut, Kpi, SERIES, STATUS, VizPanel } from '../../ui/charts';
 import { Icon } from '../../ui/Icon';
 import { Badge, DataTable, StateMessage, useToast } from '../../ui/kit';
 import { apiError, download, scheduleWhen, STATUS_TONE, type ExportJob, type Schedule } from './shared';
+import { Button } from '@vitip/web-framework/ui';
 
 /* A70: the Reporting Center overview — the caller's own report usage (exports and schedules). It is never presented as operational or SLA
  * performance: case figures live in the Cases Report Builder and on the dashboard. */
@@ -97,7 +98,7 @@ export function ReportingOverview() {
 
       <div className="rc-ov-grid rc-ov-grid-2">
         <section className="panel">
-          <div className="panel-head"><h2>Recent exports</h2><div className="actions"><Link className="linkbtn" to="/reporting-center/history">View all</Link></div></div>
+          <div className="panel-head"><h2>Recent exports</h2><div className="actions"><Button asChild variant="link" size="sm" className="h-auto p-0"><Link to="/reporting-center/history">View all</Link></Button></div></div>
           <div className="panel-body">
             <DataTable<ExportJob> caption="Recent exports" rows={o?.recent} loading={!o} rowKey={r => r.id} tools={false} empty="none"
               columns={[
@@ -106,12 +107,12 @@ export function ReportingOverview() {
                 { key: 'at', header: 'Requested', render: r => fmtDateTime(r.requestedAt) },
                 { key: 'status', header: 'Status', render: r => <Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>{r.status}</Badge> },
                 { key: 'rows', header: 'Rows', className: 'num', render: r => r.rowCount?.toLocaleString() ?? '—' },
-                { key: 'dl', header: '', render: r => r.canDownload && canExportReport(me, r.report) ? <button className="linkbtn" onClick={() => download(r, toast)}>Download</button> : null }
+                { key: 'dl', header: '', render: r => r.canDownload && canExportReport(me, r.report) ? <Button variant="link" size="sm" className="h-auto p-0" onClick={() => download(r, toast)}>Download</Button> : null }
               ]} />
           </div>
         </section>
         <section className="panel">
-          <div className="panel-head"><h2>Scheduled reports</h2><div className="actions"><Link className="linkbtn" to="/reporting-center/schedules">View all</Link></div></div>
+          <div className="panel-head"><h2>Scheduled reports</h2><div className="actions"><Button asChild variant="link" size="sm" className="h-auto p-0"><Link to="/reporting-center/schedules">View all</Link></Button></div></div>
           <div className="panel-body">
             <DataTable<Schedule> caption="Upcoming scheduled reports" rows={o?.upcoming} loading={!o} rowKey={r => r.id} tools={false} empty="none"
               columns={[

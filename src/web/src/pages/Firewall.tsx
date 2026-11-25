@@ -7,6 +7,7 @@ import { useRight, useForm, useMe, useRefresh, useUrlState } from '../hooks';
 import { Badge, DataTable, DeleteAction, Dialog, FormError, PageHead, Pager, Restricted, SelectInput, TextInput, useToast, type Column } from '../ui/kit';
 import { ClientDisplay } from '../ui/ClientLogo';
 import { toNum, useClientOptions } from './common';
+import { Button } from '@vitip/web-framework/ui';
 
 /** A35: firewall rules replace network endpoints and dependencies — the allowed communication between two servers. */
 export type RuleRow = {
@@ -39,7 +40,7 @@ function ruleColumns(onEdit: ((r: RuleRow) => void) | null, showClient: boolean)
     { key: 'ports', header: 'Ports', sort: 'ports', render: r => r.ports ? <span className="mono">{r.ports}</span> : <span className="muted">All</span> },
     { key: 'protocol', header: 'Protocol', sort: 'protocol', render: r => <Badge>{protoLabel(r.protocol)}</Badge> },
     { key: 'purpose', header: 'Purpose', sort: 'purpose', render: r => <>{r.purpose}{r.notes && <div className="hint">{r.notes}</div>}</> },
-    { key: 'act', header: '', className: 'row-actions nowrap', render: r => <>{onEdit && <button className="linkbtn" onClick={() => onEdit(r)}>Edit</button>} <DeleteAction path={`/firewall-rules/${r.id}`} what={`rule ${r.source.name} ${arrow(r.direction)} ${r.destination.name}`} /></> }
+    { key: 'act', header: '', className: 'row-actions nowrap', render: r => <>{onEdit && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onEdit(r)}>Edit</Button>} <DeleteAction path={`/firewall-rules/${r.id}`} what={`rule ${r.source.name} ${arrow(r.direction)} ${r.destination.name}`} /></> }
   ];
 }
 
@@ -56,7 +57,7 @@ export function FirewallRuleList() {
     <>
       <PageHead title="Firewall rules" crumbs={[{ to: '/clients', label: 'Clients' }, { to: '/environments', label: 'Environments' }, { label: 'Firewall rules' }]}
         sub="The allowed communication between servers: source, destination, ports, protocol, direction and purpose. Recorded configuration, not a live firewall export."
-        actions={canCreate && seesTechnical(me) && <button className="btn btn-primary" onClick={() => setEdit('new')}>+ New rule</button>} />
+        actions={canCreate && seesTechnical(me) && <Button onClick={() => setEdit('new')}>+ New rule</Button>} />
       <TechGate>
         <div className="toolbar">
           <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v, page: '1' })} options={clients} empty="All authorized clients" />
@@ -82,7 +83,7 @@ export function FirewallRulesPanel({ environmentId, assetId, clientId }: { envir
   if (!seesTechnical(me)) return <Restricted need="Firewall rules need the Technical detail right.">{TECH_WHERE}</Restricted>;
   return (
     <>
-      {canCreate && <div className="toolbar"><button className="btn btn-primary" onClick={() => setEdit('new')}>+ New firewall rule</button></div>}
+      {canCreate && <div className="toolbar"><Button onClick={() => setEdit('new')}>+ New firewall rule</Button></div>}
       <DataTable<RuleRow> caption="Firewall rules" rowKey={r => r.id} rows={q.data?.items} loading={q.isLoading} error={q.error} columns={ruleColumns(canEng ? r => setEdit(r) : null, false)} />
       {edit && <RuleDialog rule={edit === 'new' ? null : edit} clientId={clientId} sourceAssetId={assetId} onClose={() => setEdit(null)} />}
     </>
@@ -129,7 +130,7 @@ function RuleDialog({ rule, clientId, sourceAssetId, onClose }: { rule: RuleRow 
         <TextInput label="Purpose" required value={f.values.purpose} onChange={v => f.set('purpose', v)} error={f.fieldError('purpose')} maxLength={500} placeholder="e.g. Web tier calls the application API" wide />
         <TextInput label="Notes" value={f.values.notes} onChange={v => f.set('notes', v)} error={f.fieldError('notes')} multiline wide />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save rule</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save rule</Button></div>
     </Dialog>
   );
 }

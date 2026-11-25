@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, get, put } from '../api';
 import { ErrorBox, StateMessage } from '../ui/kit';
 import { hasDuplicateExceptions, exceptionChanges, scopeDescription, scopeId, scopeKind, toRequest, withScope, type RightException, type ScopeKind, type ScopeTargets } from './exceptionScope';
+import { Button } from '@vitip/web-framework/ui';
 
 type ExceptionSet = { version: string; exceptions: RightException[]; scopableRights?: string[] };
 type CatalogRight = { key: string; label: string; module: string; isActive: boolean };
@@ -55,7 +56,7 @@ function ExceptionDraft({ userId, saved, catalog, onDirty, reload, message, setM
     {scopable.size > 0 && <p className="hint">Only some rights can be limited to one client, project or team; the “Applies to” field appears for those. A limited allow applies only when the whole record lies in that scope and never adds data access. A limited deny applies when any part of the record touches it.</p>}
     {targets.error != null && <ErrorBox error={targets.error} />}
     {message && <p role="status">{message}</p>}
-    {error != null && <><ErrorBox error={error} />{error instanceof ApiError && error.isConflict && <button type="button" className="btn" onClick={reloadLatest}>Reload latest</button>}</>}
+    {error != null && <><ErrorBox error={error} />{error instanceof ApiError && error.isConflict && <Button variant="secondary" type="button" onClick={reloadLatest}>Reload latest</Button>}</>}
     {draft.length === 0 && <p className="hint">No direct exceptions. Roles alone decide this person's rights.</p>}
     {draft.map((row, index) => <div className="override-row" key={index}>
       <label>Right<select value={row.key} onChange={e => { const key = e.target.value; setPendingKind(({ [index]: _, ...rest }) => rest); change(draft.map((r, i) => i !== index ? r : scopable.has(key.toLowerCase()) ? { ...r, key } : { ...withScope(r, 'global', null), key })); }} disabled={saving}>
@@ -74,18 +75,18 @@ function ExceptionDraft({ userId, saved, catalog, onDirty, reload, message, setM
         </select></label>}
       </div>}
       <label>Expires at (optional)<input type="datetime-local" step="1" value={localTime(row.expiresAt)} onChange={e => { const value = e.target.value; const date = new Date(value); update(index, { expiresAt: !value ? null : Number.isNaN(date.getTime()) ? value : date.toISOString() }); }} disabled={saving} /></label>
-      <button type="button" className="btn" onClick={() => { setPendingKind({}); change(draft.filter((_, i) => i !== index)); }} disabled={saving} aria-label={`Remove exception ${row.key || index + 1}`}>Remove</button>
+      <Button variant="secondary" type="button" onClick={() => { setPendingKind({}); change(draft.filter((_, i) => i !== index)); }} disabled={saving} aria-label={`Remove exception ${row.key || index + 1}`}>Remove</Button>
     </div>)}
-    <div className="override-actions"><button type="button" className="btn" onClick={() => change([...draft, { key: '', effect: 'Allow', expiresAt: null }])} disabled={saving}>Add exception</button>
-      {draft.length > 0 && <button type="button" className="btn" onClick={() => change([])} disabled={saving}>Restore role defaults</button>}
-      <button type="button" className="btn btn-primary" disabled={!dirty || invalid || saving} onClick={() => setReview(true)}>Review changes</button></div>
+    <div className="override-actions"><Button variant="secondary" type="button" onClick={() => change([...draft, { key: '', effect: 'Allow', expiresAt: null }])} disabled={saving}>Add exception</Button>
+      {draft.length > 0 && <Button variant="secondary" type="button" onClick={() => change([])} disabled={saving}>Restore role defaults</Button>}
+      <Button type="button" disabled={!dirty || invalid || saving} onClick={() => setReview(true)}>Review changes</Button></div>
     {invalid && <p role="alert">Choose each right once per scope, select the client, project or team where one is required, and provide valid expiry times.</p>}
     {review && <div className="override-review" role="region" aria-label="Review exceptions"><h4>Review exception changes</h4><p>Saving replaces this user’s complete direct exception list. Role assignments are unchanged. Removing a deny can restore access through a role; server policies and scope still apply.</p>
       <ul className="override-changes">{changes.map(({ id, key, before, after }) => <li key={id}>
         <strong>{before ? after ? 'Change' : 'Remove' : 'Add'}: {catalog.find(p => p.key.toLowerCase() === key.toLowerCase())?.label ?? key}</strong> <code>{key}</code>
         <div><span>Current: {exceptionDescription(before, targets.data)}</span><span>After saving: {exceptionDescription(after, targets.data)}</span></div>
       </li>)}</ul>
-      <div className="override-actions"><button type="button" className="btn" onClick={() => setReview(false)} disabled={saving}>Back to editing</button><button type="button" className="btn btn-primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Confirm and save'}</button></div>
+      <div className="override-actions"><Button variant="secondary" type="button" onClick={() => setReview(false)} disabled={saving}>Back to editing</Button><Button type="button" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Confirm and save'}</Button></div>
     </div>}
   </div>;
 }

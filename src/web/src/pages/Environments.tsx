@@ -17,6 +17,7 @@ import { FirewallRulesPanel } from './Firewall';
 import { HistoryPanel, toNum, useClientOptions } from './common';
 import { AttachmentsWorkspace } from './attachments/AttachmentsWorkspace';
 import { AssetDialog, CloneDialog, InstallationDialog } from './Inventory';
+import { Button } from '@vitip/web-framework/ui';
 
 const HOSTING_LABEL: Record<string, string> = { OnPrem: 'On-prem', Cloud: 'Cloud', Unknown: 'Unknown' };
 
@@ -38,7 +39,7 @@ export function EnvironmentList() {
   return (
     <>
       <PageHead title="Environments" crumbs={[{ to: '/clients', label: 'Clients' }, { label: 'Environments' }]} sub="Production in two regions are two distinct environments. Direct-client environments have no region by design."
-        actions={<>{canExportReport(me, 'environments') && <button className="btn" onClick={() => exportCsv('environments', exportFilters)}>Export CSV</button>}{canLead && <Link className="btn btn-primary" to="/environments/new">+ New Environment</Link>}</>} />
+        actions={<>{canExportReport(me, 'environments') && <Button variant="secondary" onClick={() => exportCsv('environments', exportFilters)}>Export CSV</Button>}{canLead && <Button asChild><Link to="/environments/new">+ New Environment</Link></Button>}</>} />
       <div className="toolbar">
         <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v, regionId: '' })} options={clients} empty="All authorized clients" />
         {f.clientId && (regions.data?.length ?? 0) > 0 && <SelectInput label="Region (optional)" value={f.regionId} onChange={v => set({ regionId: v })} options={(regions.data ?? []).map(r => ({ value: String(r.id), label: `${r.code} · ${r.name}` }))} empty="All" />}
@@ -117,7 +118,7 @@ export function EnvironmentForm() {
       <PageHead title={isNew ? 'New environment' : `Edit ${existing.data?.name}`} crumbs={[{ to: '/clients', label: 'Clients' }, { to: '/environments', label: 'Environments' }]} />
       <Panel>
         <FormError error={f.error} />
-        {f.error?.isConflict && <button className="btn" style={{ marginBottom: 10 }} onClick={async () => { const r = await existing.refetch(); setVersion(r.data?.version); f.setError(null); }}>Reload latest</button>}
+        {f.error?.isConflict && <Button variant="secondary" style={{ marginBottom: 10 }} onClick={async () => { const r = await existing.refetch(); setVersion(r.data?.version); f.setError(null); }}>Reload latest</Button>}
         <div className="form-grid">
           <SelectInput label="Client" required value={f.values.clientId} onChange={v => { f.set('clientId', v); f.set('regionId', ''); f.set('projectId', ''); }} options={clients} error={f.fieldError('clientId')} disabled={!isNew} />
           <SelectInput label="Region" required={hasRegions} value={f.values.regionId} onChange={v => f.set('regionId', v)} options={(regions.data ?? []).map(r => ({ value: String(r.id), label: `${r.code} · ${r.name}` }))}
@@ -140,7 +141,7 @@ export function EnvironmentForm() {
           <TextInput label="Description" wide multiline value={f.values.description} onChange={v => f.set('description', v)} error={f.fieldError('description')} />
         </div>
         <p className="hint" style={{ marginTop: 10 }}>Access, readiness and change windows arrive in the Next release; they are not needed to create a valid environment.</p>
-        <div className="form-actions"><button className="btn" onClick={() => nav(-1)}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save environment'}</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={() => nav(-1)}>Cancel</Button><Button disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save environment'}</Button></div>
       </Panel>
     </>
   );
@@ -176,8 +177,8 @@ export function EnvironmentDetail() {
       <PageHead title={e.name} crumbs={[{ to: '/clients', label: 'Clients' }, { to: `/clients/${e.client.id}`, label: e.client.code }, ...(e.region ? [{ to: `/regions/${e.region.id}`, label: e.region.code }] : []), { label: e.name }]}
         sub={<>{T.name('EnvironmentType', e.type)}{e.typeDescription && ` (${e.typeDescription})`} · {e.region ? `Region ${e.region.code}` : 'Direct under client'} · <StatusBadge value={e.criticality} /></>}
         actions={<>
-          {e.canEdit && <Link className="btn" to={`/environments/${id}/edit`}>Edit</Link>}
-          {e.canEdit && hasRight(me, 'tab.Environments.conditions', 'Create') && <button className="btn" onClick={() => setDialog('condition')}>Report condition</button>}
+          {e.canEdit && <Button asChild variant="secondary"><Link to={`/environments/${id}/edit`}>Edit</Link></Button>}
+          {e.canEdit && hasRight(me, 'tab.Environments.conditions', 'Create') && <Button variant="secondary" onClick={() => setDialog('condition')}>Report condition</Button>}
           {(canCreateServer || canCreateInstallation) && <Menu label="+ Add" primary items={[
             { label: 'Server', onClick: () => setDialog('asset'), hidden: !canCreateServer },
             { label: 'Installation (product)', onClick: () => setDialog('install'), hidden: !canCreateInstallation }
@@ -285,7 +286,7 @@ function ConditionDialog({ envId, onClose }: { envId: number; onClose: () => voi
         <TextInput label="Reason" required={f.values.condition !== 'Unknown'} wide value={f.values.reason} onChange={v => f.set('reason', v)} error={f.fieldError('reason')} />
         <TextInput label="Comments (optional)" wide multiline value={f.values.evidence} onChange={v => f.set('evidence', v)} error={f.fieldError('evidence')} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Record report</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Record report</Button></div>
     </Dialog>
   );
 }

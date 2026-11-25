@@ -7,6 +7,7 @@ import { fmtDateTime, label } from '../../format';
 import { Badge, StatusBadge } from '../../ui/kit';
 import { FactList, SideSection } from '../../ui/recordView';
 import { minutes, type CaseDto, type SlaObligation } from './model';
+import { Button } from '@vitip/web-framework/ui';
 
 type Penalty = { id: number; name: string; trigger: string; month: string; amount: number; currency: string; reviewState: string };
 
@@ -23,8 +24,8 @@ export function SlaSections({ c, canEdit, canChangeContract, onRespond, onContra
   return (
     <>
       <SideSection id="ticket-sla" title="Contractual SLA" note={c.contract ? c.contract.ref : 'Not measured'} actions={<>
-        {canRespond && <button className="btn" onClick={onRespond}>Record first response</button>}
-        {canChangeContract && <button className="btn" onClick={onContract}>{c.contract ? 'Change contract' : 'Link contract'}</button>}</>}>
+        {canRespond && <Button variant="secondary" onClick={onRespond}>Record first response</Button>}
+        {canChangeContract && <Button variant="secondary" onClick={onContract}>{c.contract ? 'Change contract' : 'Link contract'}</Button>}</>}>
         <FactList items={[
           ['Contract', c.contract ? <><Link to={`/contracts/${c.contract.id}`}>{c.contract.ref}</Link> · {c.contract.title} {c.contract.status !== 'Active' && <Badge tone="warn">{label(c.contract.status)}</Badge>}</> : <span className="muted">{c.contractFromJiraSpace ? 'No contract covers the creation date — not measurable' : 'No contract linked — not measured'}</span>],
           a && ['Applied target', <>{a.priority} priority · {a.basis === 'CalendarHours' ? 'calendar hours' : a.basis === 'SupportHours' ? (a.support24x7 ? 'support hours (24×7)' : `support hours ${a.supportDays.replace(/, /g, ' ')} ${a.supportFrom ?? ''}–${a.supportTo ?? ''} ${a.timeZone ?? ''}`) : 'basis not set'}

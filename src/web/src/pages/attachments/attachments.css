@@ -1,3 +1,5 @@
+/* VITIP.ONE migration: in the `legacy` cascade layer (styles/layers.css), below the framework's components and utilities. */
+@layer legacy {
 /* A74 attachments on every record page (29 Oct 2026 redesign): summary cards, toolbar, file list, upload dialog and the preview beside the list.
    Values come from the framework-derived custom properties in styles/tokens.scss. */
 .att-ws { display: block; }
@@ -23,7 +25,7 @@
 .att-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .att-toolbar select.input { width: auto; min-width: 150px; }
 .att-search { position: relative; flex: 1 1 240px; min-width: 200px; max-width: 380px; }
-.att-search .ic { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.att-search .ic { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--hub-muted); pointer-events: none; }
 .att-search .input { width: 100%; padding-left: 30px; }
 .att-sort { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs); }
 .att-count { margin-left: auto; font-size: var(--fs-xs); }
@@ -55,7 +57,7 @@
 .att-ficon.big { width: 64px; height: 64px; background: var(--surface-2); }
 .att-ficon.cat-pdf { color: var(--bad); }
 .att-ficon.cat-document, .att-ficon.cat-diagram { color: var(--link); }
-.att-ficon.cat-spreadsheet { color: #1d7a46; }
+.att-ficon.cat-spreadsheet { color: var(--success); }
 .att-ficon.cat-presentation { color: var(--warn); }
 .att-ficon.cat-image { color: #6b3fa0; }
 .att-ficon.cat-email { color: var(--navy); }
@@ -136,4 +138,5 @@
   .att-summary-value { font-size: var(--fs-md); }
   .att-table .att-col-date { display: none; }
   .att-name-cell { min-width: 0; max-width: calc(100vw - 200px); } /* room for the check box, size and ⋮ columns */
+}
 }

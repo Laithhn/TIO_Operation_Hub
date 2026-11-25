@@ -7,6 +7,7 @@ import { useRight, useForm, useLeaveGuard, useLookup, useRefresh, useUrlState } 
 import { Badge, Checkbox, ConfirmDelete, DataTable, Dialog, DL, ExpandableText, Field, FormError, Menu, PageHead, Panel, QueryState, RowMenu, SectionNav, SelectInput, StateMessage, TextInput, Unknown, useToast, DeleteAction } from '../ui/kit';
 import { ClientDisplay } from '../ui/ClientLogo';
 import { AttachmentsWorkspace } from './attachments/AttachmentsWorkspace';
+import { Button } from '@vitip/web-framework/ui';
 
 // Products — the business also calls them applications: the software TIO delivers and supports.
 // Every user reads the catalogue; Operation Engineers and the TIO Manager maintain it. Retiring keeps history.
@@ -38,7 +39,7 @@ export function ProductList() {
   return (
     <>
       <PageHead title="Products" sub="The software products (applications) TIO delivers and supports: what each one is, its modules and features, its versions and where it is installed."
-        actions={canEdit && <Link className="btn btn-primary" to="/products/new">+ New product</Link>} />
+        actions={canEdit && <Button asChild><Link to="/products/new">+ New product</Link></Button>} />
       <DataTable<Row> rowKey={p => p.id} rows={q.data} loading={q.isLoading} error={q.error} empty={f.q ? 'nomatch' : 'none'} caption="Products"
         columns={[
           { key: 'code', header: 'Product', priority: 'primary', render: p => <><Link to={`/products/${p.id}`}><b>{p.code}</b> · {p.name}</Link>{p.aliases && <div className="hint">Also known as: {p.aliases}</div>}</>,
@@ -74,7 +75,7 @@ export function ProductDetail() {
         <PageHead title={`${p.code} · ${p.name}`} crumbs={[{ to: '/products', label: 'Products' }, { label: p.code }]}
           sub={<>{p.isActive ? <Badge tone="good">Active</Badge> : <Badge>Retired</Badge>} {p.category && <span className="muted">· {p.category}</span>}</>}
           actions={<>
-            {can && <Link className="btn btn-primary" to={`/products/${p.id}/edit`}>Edit</Link>}
+            {can && <Button asChild><Link to={`/products/${p.id}/edit`}>Edit</Link></Button>}
             {/* A105: Delete sits under More, as on the other record pages; its confirmation is unchanged. */}
             <Menu label="More" items={[{ label: 'Delete product…', ariaLabel: 'Delete product', danger: true, hidden: !p.permissions.canDelete, onClick: () => setDeleting(true) }]} />
           </>} />
@@ -115,20 +116,20 @@ export function ProductDetail() {
             ]} />
           </details>
         </Panel>
-        <Panel id="product-versions" title={`Versions (${p.versions.length})`} pad={false} actions={can && <button className="btn" onClick={() => setDialog({ kind: 'version' })}>+ Version</button>}>
+        <Panel id="product-versions" title={`Versions (${p.versions.length})`} pad={false} actions={can && <Button variant="secondary" onClick={() => setDialog({ kind: 'version' })}>+ Version</Button>}>
           <DataTable rowKey={v => v.id} rows={p.versions} caption="Versions" columns={[
             { key: 'v', header: 'Version', render: v => <b>{v.version}</b> },
             { key: 'r', header: 'Released', render: v => v.releasedOn ? fmtDate(v.releasedOn) : <span className="muted">—</span> },
             { key: 'f', header: 'New features', render: v => v.features.length ? v.features.map(x => x.name).join(', ') : <span className="muted">—</span> },
             { key: 'n', header: 'Release notes', render: v => v.releaseNotes || v.features.length
-              ? <button className="linkbtn" onClick={() => setDialog({ kind: 'notes', item: v })} aria-label={`Release notes of ${v.version}`}>View</button> : <span className="muted">—</span> },
+              ? <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setDialog({ kind: 'notes', item: v })} aria-label={`Release notes of ${v.version}`}>View</Button> : <span className="muted">—</span> },
             { key: 'i', header: 'Installations', className: 'num', render: v => v.installations },
             { key: 's', header: 'Status', render: v => v.isActive ? <Badge tone="good">Active</Badge> : <Badge>Retired</Badge> },
             { key: 'e', header: '', className: 'nowrap', render: v => <RowActions name={`version ${v.version}`} onEdit={can ? () => setDialog({ kind: 'version', item: v }) : undefined}
               onDelete={canDelete ? () => setRemoving({ path: `/products/versions/${v.id}`, what: `Version ${v.version}` }) : undefined} /> }
           ]} />
         </Panel>
-        <Panel id="product-microservices" title={`Microservices (${p.microservices.length})`} pad={false} actions={can && <button className="btn" onClick={() => setDialog({ kind: 'microservice' })}>+ Microservice</button>}>
+        <Panel id="product-microservices" title={`Microservices (${p.microservices.length})`} pad={false} actions={can && <Button variant="secondary" onClick={() => setDialog({ kind: 'microservice' })}>+ Microservice</Button>}>
           <p className="hint" style={{ padding: '8px 12px 0', margin: 0 }}>The deployable services this product is built from. Each installation records which microservice runs on which server.</p>
           <DataTable<Microservice> rowKey={x => x.id} rows={p.microservices} caption="Microservices" columns={[
             { key: 'n', header: 'Microservice', render: x => <Link to={`/microservices/${x.id}`}><b className="mono">{x.name}</b></Link> },
@@ -153,7 +154,7 @@ export function ProductDetail() {
             ]} />
           )}
         </Panel>
-        <Panel id="product-modules" title={`Modules (${p.modules.length})`} pad={false} actions={can && <button className="btn" onClick={() => setDialog({ kind: 'module' })}>+ Module</button>}>
+        <Panel id="product-modules" title={`Modules (${p.modules.length})`} pad={false} actions={can && <Button variant="secondary" onClick={() => setDialog({ kind: 'module' })}>+ Module</Button>}>
           <DataTable<Module> rowKey={m => m.id} rows={p.modules} caption="Modules" columns={[
             { key: 'c', header: 'Module', render: m => <><b>{m.code}</b> · {m.name}</> },
             { key: 'd', header: 'Description', render: m => m.description ?? <span className="muted">—</span> },
@@ -164,7 +165,7 @@ export function ProductDetail() {
               onDelete={canDelete ? () => setRemoving({ path: `/products/modules/${m.id}`, what: `Module ${m.code}` }) : undefined} /> }
           ]} />
         </Panel>
-        <Panel id="product-features" title={`Features (${p.features.length})`} pad={false} actions={can && <button className="btn" onClick={() => setDialog({ kind: 'feature' })}>+ Feature</button>}>
+        <Panel id="product-features" title={`Features (${p.features.length})`} pad={false} actions={can && <Button variant="secondary" onClick={() => setDialog({ kind: 'feature' })}>+ Feature</Button>}>
           <DataTable<Feature> rowKey={x => x.id} rows={p.features} caption="Features" columns={[
             { key: 'n', header: 'Feature', render: x => <b>{x.name}</b> },
             { key: 'm', header: 'Module', render: x => x.module ?? <span className="muted">Whole product</span> },
@@ -214,7 +215,7 @@ function ModuleDialog({ productId, item, onClose }: { productId: number; item?: 
         <TextInput label="Description" wide multiline value={f.values.description} onChange={v => f.set('description', v)} error={f.fieldError('description')} />
         <Checkbox label="Active (untick to retire)" checked={f.values.isActive} onChange={v => f.set('isActive', v)} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save module</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save module</Button></div>
     </Dialog>
   );
 }
@@ -241,7 +242,7 @@ function FeatureDialog({ productId, modules, versions, item, onClose }: { produc
         <TextInput label="Description" wide multiline value={f.values.description} onChange={v => f.set('description', v)} error={f.fieldError('description')} hint="What the feature does and for whom." />
         <Checkbox label="Active (untick to retire)" checked={f.values.isActive} onChange={v => f.set('isActive', v)} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save feature</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save feature</Button></div>
     </Dialog>
   );
 }
@@ -267,7 +268,7 @@ function MicroserviceDialog({ productId, productCode, modules, item, onClose }: 
         <TextInput label="Description" wide multiline value={f.values.description} onChange={v => f.set('description', v)} error={f.fieldError('description')} />
         <Checkbox label="Active (untick to retire)" checked={f.values.isActive} onChange={v => f.set('isActive', v)} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save microservice</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save microservice</Button></div>
     </Dialog>
   );
 }
@@ -277,7 +278,7 @@ function RowActions({ name, onEdit, onDelete }: { name: string; onEdit?: () => v
   if (!onEdit && !onDelete) return null;
   return (
     <span className="row-actions">
-      {onEdit && <button className="linkbtn" onClick={onEdit} aria-label={`Edit ${name}`}>Edit</button>}
+      {onEdit && <Button variant="link" size="sm" className="h-auto p-0" onClick={onEdit} aria-label={`Edit ${name}`}>Edit</Button>}
       {onDelete && <RowMenu what={name} items={[{ label: 'Delete', danger: true, ariaLabel: `Delete ${name}`, onClick: onDelete }]} />}
     </span>
   );
@@ -330,13 +331,13 @@ function VersionDialog({ productId, features, item, onClose }: { productId: numb
             <div className="inline-add">
               <input className="input" aria-label="New feature name" placeholder="New feature name" value={draft} maxLength={150}
                 onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addNew(); } }} />
-              <button type="button" className="btn" onClick={addNew} disabled={!draft.trim()}>Add feature</button>
+              <Button variant="secondary" type="button" onClick={addNew} disabled={!draft.trim()}>Add feature</Button>
             </div>
           </>}
         </Field>
         {item && <Checkbox label="Active (untick to retire this version)" checked={f.values.isActive} onChange={v => f.set('isActive', v)} />}
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{item ? 'Save version' : 'Add version'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>{item ? 'Save version' : 'Add version'}</Button></div>
     </Dialog>
   );
 }
@@ -349,7 +350,7 @@ function ReleaseNotesDialog({ item, productCode, onClose }: { item: ProductVersi
       {item.features.length ? <ul className="plain">{item.features.map(x => <li key={x.id}>{x.name}</li>)}</ul> : <p className="muted">None recorded.</p>}
       <h3 className="sub-h">Release notes</h3>
       {item.releaseNotes ? <div className="release-notes">{item.releaseNotes}</div> : <p className="muted">No release notes.</p>}
-      <div className="form-actions"><button className="btn btn-primary" onClick={onClose}>Close</button></div>
+      <div className="form-actions"><Button onClick={onClose}>Close</Button></div>
     </Dialog>
   );
 }
@@ -400,14 +401,14 @@ export function ProductForm() {
                   <option value="Lead">Lead developer</option><option value="Developer">Developer</option>
                 </select>
                 <input className="input" type="email" aria-label={`Developer ${n + 1} e-mail`} placeholder="E-mail (optional)" value={d.email ?? ''} onChange={e => f.set('developers', f.values.developers.map((x, i) => i === n ? { ...x, email: e.target.value } : x))} />
-                <button type="button" className="linkbtn" onClick={() => f.set('developers', f.values.developers.filter((_, i) => i !== n))} aria-label={`Remove developer ${n + 1}`}>Remove</button>
+                <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => f.set('developers', f.values.developers.filter((_, i) => i !== n))} aria-label={`Remove developer ${n + 1}`}>Remove</Button>
               </div>
             ))}
             {Object.entries(f.error?.errors ?? {}).filter(([k]) => k.startsWith('developers')).map(([k, v]) => <div key={k} className="err">{v.join(' ')}</div>)}
-            <button type="button" className="btn" style={{ marginTop: 6 }} onClick={() => f.set('developers', [...f.values.developers, { name: '', role: f.values.developers.length ? 'Developer' : 'Lead', email: '' }])}>+ Developer</button>
+            <Button variant="secondary" type="button" style={{ marginTop: 6 }} onClick={() => f.set('developers', [...f.values.developers, { name: '', role: f.values.developers.length ? 'Developer' : 'Lead', email: '' }])}>+ Developer</Button>
           </fieldset>
         </div>
-        <div className="form-actions"><button className="btn" onClick={() => nav(-1)}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save product'}</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={() => nav(-1)}>Cancel</Button><Button disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save product'}</Button></div>
       </Panel>
     </>
   );
@@ -438,8 +439,8 @@ export function MicroserviceDetail() {
         <PageHead title={m.name} crumbs={[{ to: '/products', label: 'Products' }, { to: `/products/${m.product.id}`, label: m.product.code }, { label: 'Microservice' }]}
           sub={<>{m.isActive ? <Badge tone="good">Active</Badge> : <Badge>Retired</Badge>} <span className="muted">· microservice of {m.product.code} · {m.product.name}</span></>}
           actions={<>
-            {can && <button className="btn" onClick={() => setDialog({ kind: 'edit' })}>Edit</button>}
-            {can && <button className="btn btn-primary" onClick={() => setDialog({ kind: 'version' })}>+ Version</button>}
+            {can && <Button variant="secondary" onClick={() => setDialog({ kind: 'edit' })}>Edit</Button>}
+            {can && <Button onClick={() => setDialog({ kind: 'version' })}>+ Version</Button>}
             <Menu label="More" items={[{ label: 'Delete microservice…', ariaLabel: `Delete microservice ${m.name}`, danger: true, hidden: !canDelete,
               onClick: () => setRemoving({ path: `/products/microservices/${m.id}`, what: `Microservice ${m.name}`, after: `/products/${m.product.id}` }) }]} />
           </>} />
@@ -509,7 +510,7 @@ function MicroserviceVersionDialog({ microserviceId, item, onClose }: { microser
           hint="What changed: new features, fixes, known issues, upgrade steps. Plain text; one item per line works well." />
         {item && <Checkbox label="Active (untick to retire this version)" checked={f.values.isActive} onChange={v => f.set('isActive', v)} />}
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save version</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save version</Button></div>
     </Dialog>
   );
 }
@@ -534,7 +535,7 @@ function DeleteProductDialog({ id, code, version, onClose }: { id: number; code:
       <p>This permanently removes {code} with its modules, features, microservices and versions. The change history keeps a record of the deletion.</p>
       <p className="hint">A product installed anywhere or supported by a project cannot be deleted; retire it instead.</p>
       {error && <div className="notice bad" role="alert">{error}</div>}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-danger" disabled={busy} onClick={remove}>Delete product</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="destructive" disabled={busy} onClick={remove}>Delete product</Button></div>
     </Dialog>
   );
 }

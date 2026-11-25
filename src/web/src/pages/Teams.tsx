@@ -8,6 +8,7 @@ import { ActionDialog, UserPicker } from '../ui/pickers';
 import { Badge, Checkbox, ConfirmDelete, DataTable, Dialog, DL, Field, FormError, PageHead, Panel, Person, QueryState, SelectInput, StateMessage, StatusBadge, TextInput, useToast, When, DeleteAction } from '../ui/kit';
 import { AttachmentsWorkspace } from './attachments/AttachmentsWorkspace';
 import { RecordLink } from './common';
+import { Button } from '@vitip/web-framework/ui';
 
 type TeamRow = { id: number; code: string; name: string; description?: string; isActive: boolean; lead?: UserRef; manager?: UserRef; memberCount: number };
 
@@ -18,7 +19,7 @@ export function TeamList() {
   return (
     <>
       <PageHead title="Teams and coverage" sub="Assignments, waiting work, due dates and backup coverage. Capacity and absence planning arrive in the Next release."
-        actions={canManage && <button className="btn btn-primary" onClick={() => setOpen(true)}>+ New Team</button>} />
+        actions={canManage && <Button onClick={() => setOpen(true)}>+ New Team</Button>} />
       <DataTable<TeamRow> rowKey={t => t.id} rows={q.data} loading={q.isLoading} error={q.error} columns={[
         { key: 'c', header: 'Code', render: t => <Link to={`/teams/${t.id}`}>{t.code}</Link> }, { key: 'n', header: 'Team', render: t => <Link to={`/teams/${t.id}`}>{t.name}</Link> },
         { key: 'l', header: 'Lead', render: t => <Person u={t.lead} gap="No lead" /> }, { key: 'm', header: 'Manager', render: t => <Person u={t.manager} gap="—" /> },
@@ -44,7 +45,7 @@ function TeamDialog({ onClose }: { onClose: () => void }) {
         <UserPicker label="Manager" value={f.values.managerUserId} onChange={v => f.set('managerUserId', v)} empty="None" />
         <TextInput label="Description" wide value={f.values.description} onChange={v => f.set('description', v)} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Create team</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Create team</Button></div>
     </Dialog>
   );
 }
@@ -94,7 +95,7 @@ function MemberDialog({ teamId, member, onClose }: { teamId: string; member?: Me
         </Field>
         {member && <Checkbox label="Active membership" checked={f.values.isActive} onChange={v => f.set('isActive', v)} />}
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{member ? 'Save' : 'Add member'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>{member ? 'Save' : 'Add member'}</Button></div>
     </Dialog>
   );
 }
@@ -110,15 +111,15 @@ export function TeamDetail() {
   return (
     <QueryState q={t}>{t.data && (<>
       <PageHead title={t.data.name} crumbs={[{ to: '/teams', label: 'Teams' }, { label: t.data.code }]} sub={<>Lead <Person u={t.data.lead} gap="none" /> · Manager <Person u={t.data.manager} gap="none" /></>}
-        actions={<>{canManage && <button className="btn" onClick={() => setOpen(true)}>+ Member</button>}<DeleteAction button path={`/teams/${t.data.id}`} what={`team ${t.data.code}`} afterTo={'/teams'} /></>} />
+        actions={<>{canManage && <Button variant="secondary" onClick={() => setOpen(true)}>+ Member</Button>}<DeleteAction button path={`/teams/${t.data.id}`} what={`team ${t.data.code}`} afterTo={'/teams'} /></>} />
       <Panel title="Members (skills are not performance scores)" pad={false}>
         <DataTable rowKey={m => m.id} rows={t.data.members} columns={[
           { key: 'n', header: 'Person', render: m => <>{m.name}{!m.userActive && <> <Badge tone="bad">Deactivated</Badge></>}</> }, { key: 'r', header: 'Team role', render: m => m.teamRole },
           { key: 's', header: 'Skills', render: m => m.skills }, { key: 'p', header: 'Product familiarity', render: m => m.productFamiliarity }, { key: 'tz', header: 'Working time zone', render: m => m.timeZone },
           { key: 'a', header: 'Membership', render: m => m.isActive ? 'Active' : 'Inactive' },
           ...(canManage ? [{ key: 'x', header: '', className: 'nowrap', render: (m: Member) => <span className="row-actions">
-            <button className="linkbtn" onClick={() => setEditing(m)} aria-label={`Edit ${m.name}`}>Edit</button>
-            <button className="linkbtn danger-link" onClick={() => setRemoving(m)} aria-label={`Remove ${m.name}`}>Remove</button>
+            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditing(m)} aria-label={`Edit ${m.name}`}>Edit</Button>
+            <Button variant="link" size="sm" className="h-auto p-0 text-destructive" onClick={() => setRemoving(m)} aria-label={`Remove ${m.name}`}>Remove</Button>
           </span> }] : [])
         ]} />
       </Panel>
@@ -155,7 +156,7 @@ export function HandoverList() {
   return (
     <>
       <PageHead title="Handovers" sub="Ownership transfers need the receiving owner's acknowledgment, or a TIO Manager exception with reason, follow-up owner and date. Prior ownership is kept."
-        actions={canLead && <button className="btn btn-primary" onClick={() => setOpen(true)}>+ New Handover</button>} />
+        actions={canLead && <Button onClick={() => setOpen(true)}>+ New Handover</Button>} />
       <div className="toolbar"><SelectInput label="Status" value={status} onChange={setStatus} options={[{ value: 'pending', label: 'Awaiting acknowledgment' }]} empty="All" /></div>
       <DataTable<HandoverRow> rowKey={h => h.id} rows={q.data} loading={q.isLoading} error={q.error} empty={status ? 'nomatch' : 'none'} columns={[
         { key: 'r', header: 'Ref', render: h => <Link to={`/handovers/${h.id}`}>{h.ref}</Link> }, { key: 's', header: 'Status', render: h => <StatusBadge value={h.status} /> },
@@ -196,7 +197,7 @@ function HandoverDialog({ onClose }: { onClose: () => void }) {
           {Object.entries(f.error?.errors ?? {}).filter(([k]) => k.startsWith('items[')).map(([k, m]) => <div key={k} className="err">{m[0]}</div>)}
         </fieldset>
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Create handover</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Create handover</Button></div>
     </Dialog>
   );
 }
@@ -217,9 +218,9 @@ export function HandoverDetail() {
     <QueryState q={q}>{h && (<>
       <PageHead title={`${h.ref} · Handover`} crumbs={[{ to: '/handovers', label: 'Handovers' }, { label: h.ref }]} sub={<StatusBadge value={h.status} />}
         actions={<>
-          {h.permissions.canAcknowledge && <button className="btn btn-primary" onClick={() => setDialog('ack')}>Acknowledge</button>}
-          {h.permissions.canAuthorizeException && <button className="btn" onClick={() => setDialog('exception')}>Manager exception</button>}
-          {h.permissions.canCancel && <button className="btn btn-danger" onClick={() => setDialog('cancel')}>Cancel</button>}
+          {h.permissions.canAcknowledge && <Button onClick={() => setDialog('ack')}>Acknowledge</Button>}
+          {h.permissions.canAuthorizeException && <Button variant="secondary" onClick={() => setDialog('exception')}>Manager exception</Button>}
+          {h.permissions.canCancel && <Button variant="destructive" onClick={() => setDialog('cancel')}>Cancel</Button>}
         </>} />
       <div className="cols">
         <Panel title="Transfer"><DL items={[['From', <Person u={h.outgoing} />], ['To', <Person u={h.receiving} />], ['Effective', <When v={h.effectiveAt} />], ['Summary', h.summary], ['Outstanding actions', h.outstandingActions], ['Documentation / cover', h.documentationNotes]]} /></Panel>
@@ -248,7 +249,7 @@ export function ReassignmentQueue() {
   const q = useQuery({ queryKey: ['queue'], queryFn: () => get<QueueItem[]>('/reassignment-queue') });
   return (
     <>
-      <PageHead title="Reassignment queue" sub="Active records whose owner is deactivated. Nothing is reassigned automatically; use a handover or reassign each record." actions={<Link className="btn" to="/handovers">Handovers</Link>} />
+      <PageHead title="Reassignment queue" sub="Active records whose owner is deactivated. Nothing is reassigned automatically; use a handover or reassign each record." actions={<Button asChild variant="secondary"><Link to="/handovers">Handovers</Link></Button>} />
       <DataTable<QueueItem> rowKey={r => `${r.recordType}-${r.id}-${r.reason}`} rows={q.data} loading={q.isLoading} error={q.error} columns={[
         { key: 't', header: 'Type', render: r => label(r.recordType) }, { key: 'l', header: 'Record', render: r => <RecordLink type={r.recordType} id={r.id}>{r.label}</RecordLink> },
         { key: 'o', header: 'Deactivated owner', render: r => r.ownerName }, { key: 'r', header: 'Reason', render: r => r.reason }

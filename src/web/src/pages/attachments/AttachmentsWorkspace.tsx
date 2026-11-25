@@ -11,6 +11,7 @@ import { AttachmentPreview, downloadUrl } from './AttachmentPreview';
 import { AttachmentUpload } from './AttachmentUpload';
 import './attachments.css';
 import { applyView, canRemove, categoryOf, DEFAULT_VIEW, facets, fmtSize, SORTS, summarize, typeOf, type Attachment, type Limits, type SortKey, type View } from './model';
+import { Button } from '@vitip/web-framework/ui';
 
 const PAGE_SIZES = [8, 15, 25, 50];
 
@@ -94,9 +95,9 @@ function RowActions({ name, actions }: { name: string; actions: Action[] }) {
   if (shown.length === 0) return null;
   return (
     <>
-      <button ref={btn} type="button" className="btn btn-ghost att-icon-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Actions for ${name}`} onClick={() => setOpen(o => !o)}>
+      <Button variant="ghost" size="icon" className="size-8 att-icon-btn" ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={`Actions for ${name}`} onClick={() => setOpen(o => !o)}>
         <Icon name="MOREV" size={18} />
-      </button>
+      </Button>
       {open && pos && createPortal(
         <div ref={list} className="menu-list att-menu" role="menu" aria-label={`Actions for ${name}`} onKeyDown={keys}
           style={{ position: 'fixed', top: pos.top, left: pos.left, transform: pos.up ? 'translateY(-100%)' : undefined }}>
@@ -137,8 +138,8 @@ function ConfirmRemove({ files, onClose, onDone }: { files: Attachment[]; onClos
       {!one && <ul className="att-confirm-list">{files.map(a => <li key={a.id} className="att-wrap">{a.fileName}</li>)}</ul>}
       {error.length > 0 && <ul className="notice bad att-upload-err" role="alert">{error.map((x, i) => <li key={i}>{x}</li>)}</ul>}
       <div className="form-actions">
-        <button className="btn" onClick={onClose}>{error.length ? 'Close' : 'Cancel'}</button>
-        {!error.length && <button className="btn btn-danger" disabled={busy} onClick={go}>{busy ? 'Deleting…' : one ? 'Delete' : `Delete ${files.length} files`}</button>}
+        <Button variant="secondary" onClick={onClose}>{error.length ? 'Close' : 'Cancel'}</Button>
+        {!error.length && <Button variant="destructive" disabled={busy} onClick={go}>{busy ? 'Deleting…' : one ? 'Delete' : `Delete ${files.length} files`}</Button>}
       </div>
     </Dialog>
   );
@@ -254,7 +255,7 @@ function AuthorizedAttachmentsWorkspace({ recordType, recordId, scopeAllowed = t
         <div className="panel-head att-head">
           <h2 id={titleId} tabIndex={-1}>{title}{q.data ? ` (${rows.length})` : ''}</h2>
           {/* A105: with no files the one Upload action is in the empty state below. */}
-          {canEdit && rows.length > 0 && <div className="actions"><button type="button" className="btn btn-primary" onClick={() => setUploading(true)}><Icon name="IMPORT" size={16} /> Upload files</button></div>}
+          {canEdit && rows.length > 0 && <div className="actions"><Button type="button" onClick={() => setUploading(true)}><Icon name="IMPORT" size={16} /> Upload files</Button></div>}
         </div>
         {q.data && !canEdit && !rows.some(removable) && <p className="hint panel-body">Read only: your current permissions allow viewing and downloading these files.</p>}
         {q.isLoading ? <StateMessage kind="loading" /> : q.error ? <div className="panel-body"><ErrorBox error={q.error} /></div> : (
@@ -264,7 +265,7 @@ function AuthorizedAttachmentsWorkspace({ recordType, recordId, scopeAllowed = t
               <div className="att-empty att-empty-compact">
                 <Icon name="attachment" size={20} />
                 <p><b>No files attached to this {what} yet.</b>{' '}<span className="muted">{canEdit ? 'Upload contracts, reports, diagrams, e-mails and other documents to keep them with the record.' : 'Files appear here once someone with the Upload attachments permission uploads them.'}</span></p>
-                {canEdit && <button type="button" className="btn btn-primary" onClick={() => setUploading(true)}><Icon name="IMPORT" size={16} /> Upload files</button>}
+                {canEdit && <Button type="button" onClick={() => setUploading(true)}><Icon name="IMPORT" size={16} /> Upload files</Button>}
               </div>
             ) : (
               <>
@@ -282,21 +283,21 @@ function AuthorizedAttachmentsWorkspace({ recordType, recordId, scopeAllowed = t
                   <label className="att-sort"><span className="muted">Sort</span>
                     <select className="input" value={view.sort} onChange={e => patch({ sort: e.target.value as SortKey })}>{SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
                   </label>
-                  <button type="button" className="btn" onClick={() => { setView(DEFAULT_VIEW); setPage(1); }} disabled={!filtered && view.sort === DEFAULT_VIEW.sort}><Icon name="RESET" size={16} /> Reset</button>
+                  <Button variant="secondary" type="button" onClick={() => { setView(DEFAULT_VIEW); setPage(1); }} disabled={!filtered && view.sort === DEFAULT_VIEW.sort}><Icon name="RESET" size={16} /> Reset</Button>
                   <span className="muted att-count" aria-live="polite">{filtered ? `${shown.length} of ${rows.length} files` : ''}</span>
                 </div>
                 {selected.size > 0 && (
                   <div className="att-selbar" role="status">
                     <b>{selected.size} selected</b>
-                    {selectedRemovable.length > 0 && <button type="button" className="btn btn-danger-outline" onClick={() => setRemoving(selectedRemovable)}>
-                      <Icon name="delete" size={16} /> Delete{selectedRemovable.length < selected.size ? ` ${selectedRemovable.length} you may delete` : ' selected'}</button>}
-                    <button type="button" className="linkbtn" onClick={() => setSelected(new Set())}>Clear selection</button>
+                    {selectedRemovable.length > 0 && <Button variant="outline" className="border-destructive text-destructive" type="button" onClick={() => setRemoving(selectedRemovable)}>
+                      <Icon name="delete" size={16} /> Delete{selectedRemovable.length < selected.size ? ` ${selectedRemovable.length} you may delete` : ' selected'}</Button>}
+                    <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => setSelected(new Set())}>Clear selection</Button>
                   </div>
                 )}
                 {shown.length === 0 ? (
                   <div className="att-empty small">
                     <p><b>No files match the search or filters.</b></p>
-                    <button type="button" className="btn" onClick={() => { setView(v => ({ ...DEFAULT_VIEW, sort: v.sort })); setPage(1); }}>Clear search and filters</button>
+                    <Button variant="secondary" type="button" onClick={() => { setView(v => ({ ...DEFAULT_VIEW, sort: v.sort })); setPage(1); }}>Clear search and filters</Button>
                   </div>
                 ) : (
                   <div className="att-table-wrap">
@@ -323,7 +324,7 @@ function AuthorizedAttachmentsWorkspace({ recordType, recordId, scopeAllowed = t
                               <td className="att-col-name"><div className="att-name-cell">
                                 <span className={`att-ficon cat-${cat.key}`} aria-hidden="true"><Icon name={cat.icon} size={18} /></span>
                                 <span className="att-name-wrap">
-                                  <button type="button" className="linkbtn att-name" data-att-open={a.id} title={a.fileName} aria-label={`Preview ${a.fileName}`} onClick={() => setOpenId(a.id)}>{a.fileName}</button>
+                                  <Button variant="link" size="sm" className="h-auto p-0 att-name block max-w-full truncate text-left" type="button" data-att-open={a.id} title={a.fileName} aria-label={`Preview ${a.fileName}`} onClick={() => setOpenId(a.id)}>{a.fileName}</Button>
                                   {a.description && <span className="hint att-desc-line" title={a.description}>{a.description}</span>}
                                 </span>
                               </div></td>

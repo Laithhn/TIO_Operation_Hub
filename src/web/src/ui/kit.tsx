@@ -1,14 +1,25 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { cloneElement, createContext, Fragment, isValidElement, lazy, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, createContext, Fragment, isValidElement, lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type InputHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, type UserRef } from '../api';
 import { useMe, useReference } from '../hooks';
 import { fmtDateTime, label, splitTitle } from '../format';
-import { Icon } from './Icon';
 import { canDeletePath, canExport } from '../rights';
 import { createPortal } from 'react-dom';
-import { Button, Card, Icon as VtIcon, Spinner, TabBar, TabBarTitleItem, Toolbar, ToolbarContrItem } from '../vt';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Columns3, Download, ListFilter, ListFilterPlus } from 'lucide-react';
+import { Button } from '@vitip/web-framework/ui';
 import { activeCriteriaCount, DEFAULT_OPERATOR, isCriterionIncomplete, rowMatches, TEXT_FILTER_OPERATORS, type TextFilterOperator } from './tableFilter';
+// VITIP.ONE migration M3: the kit's primitives are drawn with framework components (src/shared/ui); their APIs are unchanged.
+import { ToneBadge } from '../shared/ui/badge';
+import { ModalDialog } from '../shared/ui/dialog';
+import { CheckField, FormRow, SelectField, TextField } from '../shared/ui/fields';
+import { PageControls } from '../shared/ui/pager';
+import { StateBox, type EmptyKind } from '../shared/ui/stateMessage';
+import { TabRow } from '../shared/ui/tabs';
+import { notify } from '../shared/ui/toast';
+import { ActionMenu, RowActionMenu } from '../shared/ui/menus';
+import { ToolbarPopover } from '../shared/ui/toolbarPopover';
+import { controlClass } from '../shared/ui/fields';
 
 // ---------- page structure ----------
 
@@ -64,7 +75,7 @@ export function ExpandableText({ text, lines = 3 }: { text: string; lines?: 2 | 
   return (
     <div className="expandable-text">
       <p className={!open && long ? `clamp-${lines}` : undefined} style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{text}</p>
-      {long && <button type="button" className="linkbtn" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Show less' : 'Show more'}</button>}
+      {long && <Button variant="link" size="sm" className="h-auto p-0" type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Show less' : 'Show more'}</Button>}
     </div>
   );
 }
@@ -104,18 +115,10 @@ export function TitledText({ text, to }: { text: string; to?: string }) {
 
 // ---------- states (UX-02: Unknown, No records entered, No matching records, Access restricted are distinct) ----------
 
-export type EmptyKind = 'none' | 'nomatch' | 'restricted' | 'unknown';
-const EMPTY_TEXT: Record<EmptyKind, string> = {
-  none: 'No records entered.',
-  nomatch: 'No matching records. Change or clear the filters.',
-  restricted: 'Access restricted. You do not have permission to see these details.',
-  unknown: 'Unknown — not yet recorded.'
-};
+export type { EmptyKind };
 
 export function StateMessage({ kind, children }: { kind: EmptyKind | 'error' | 'loading'; children?: ReactNode }) {
-  if (kind === 'loading') return <div className="state-msg" role="status"><span className="vt-spinner" aria-hidden="true"><Spinner dim={20} /></span> Loading…</div>;
-  const cls = kind === 'restricted' ? 'state-msg restricted' : kind === 'error' ? 'state-msg error' : 'state-msg';
-  return <div className={cls} role={kind === 'error' ? 'alert' : undefined}>{children ?? (kind === 'error' ? 'Something went wrong.' : EMPTY_TEXT[kind])}</div>;
+  return <StateBox kind={kind}>{children}</StateBox>;
 }
 
 export function Unknown({ children }: { children?: ReactNode }) {
@@ -149,7 +152,7 @@ function RetryButton() {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const retry = async () => { setBusy(true); try { await qc.refetchQueries({ type: 'active', predicate: q => q.state.status === 'error' }); } finally { setBusy(false); } };
-  return <button type="button" className="linkbtn" onClick={retry} disabled={busy}>{busy ? 'Trying again…' : 'Try again'}</button>;
+  return <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={retry} disabled={busy}>{busy ? 'Trying again…' : 'Try again'}</Button>;
 }
 
 export function ErrorBox({ error }: { error: unknown }) {
@@ -179,17 +182,9 @@ export function FormError({ error, fields }: { error: ApiError | null; fields?: 
 
 // ---------- badges ----------
 
-// VtWebGuiFramework 4 has no StatusMarker (not ported from v3); the status glyph is the framework Icon in the signal colour.
-const MARKER_STATE = { good: ['OK', 'signalOk'], warn: ['WARNING', 'signalWarning'], bad: ['ERROR', 'signalError'] } as const;
-/** Status text with a framework signal icon (OK / warning / error); informational and neutral states keep a plain dot. */
+/** Status text on the VITIP.ONE Badge, coloured by tone (M3). */
 export function Badge({ tone = 'neutral', children }: { tone?: 'good' | 'warn' | 'bad' | 'info' | 'neutral'; children: ReactNode }) {
-  const state = tone in MARKER_STATE ? MARKER_STATE[tone as keyof typeof MARKER_STATE] : null;
-  return (
-    <span className={`badge ${tone}${state ? ' marked' : ''}`}>
-      {state && <span className="badge-marker" aria-hidden="true"><VtIcon icon={state[0]} color={state[1]} size={16} /></span>}
-      {children}
-    </span>
-  );
+  return <ToneBadge tone={tone}>{children}</ToneBadge>;
 }
 
 const STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'info' | 'neutral'> = {
@@ -235,40 +230,9 @@ export function Person({ u, gap = 'Unassigned' }: { u?: UserRef | null; gap?: st
 
 export type MenuItem = { label: ReactNode; to?: string; onClick?: () => void; danger?: boolean; hidden?: boolean; ariaLabel?: string };
 
-/** A button that opens a short list of actions. Keyboard: Enter/Space opens, arrows move, Escape closes. */
-export function Menu({ label: text, items, primary, align = 'right', title }: { label: ReactNode; items: MenuItem[]; primary?: boolean; align?: 'left' | 'right'; title?: string }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const nav = useNavigate();
-  const shown = items.filter(i => !i.hidden);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener('mousedown', away);
-    root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    return () => document.removeEventListener('mousedown', away);
-  }, [open]);
-  if (shown.length === 0) return null;
-  const keys = (e: React.KeyboardEvent) => {
-    const list = Array.from(root.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
-    const at = list.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'Escape') { setOpen(false); root.current?.querySelector<HTMLElement>('.menu-btn-toggle')?.focus(); }
-    if (e.key === 'ArrowDown') { e.preventDefault(); list[(at + 1) % list.length]?.focus(); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); list[(at - 1 + list.length) % list.length]?.focus(); }
-  };
-  const pick = (i: MenuItem) => { setOpen(false); if (i.to) nav(i.to); else i.onClick?.(); };
-  return (
-    <div className="menu" ref={root} onKeyDown={keys}>
-      <button className={`btn menu-btn-toggle${primary ? ' btn-primary' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)} title={title}>
-        {text} <span aria-hidden="true" className="caret">▾</span>
-      </button>
-      {open && (
-        <div className={`menu-list ${align}`} role="menu">
-          {shown.map((i, n) => <button key={n} role="menuitem" aria-label={i.ariaLabel} className={i.danger ? 'danger' : undefined} onClick={() => pick(i)}>{i.label}</button>)}
-        </div>
-      )}
-    </div>
-  );
+/** A button that opens a short list of actions, on the VITIP.ONE DropdownMenu (M3). Keyboard: Enter/Space opens, arrows move, Escape closes. */
+export function Menu(props: { label: ReactNode; items: MenuItem[]; primary?: boolean; align?: 'left' | 'right'; title?: string }) {
+  return <ActionMenu {...props} />;
 }
 
 /** Groups related form fields under a small heading. */
@@ -351,57 +315,6 @@ function primaryKeys<T>(columns: Column<T>[]): Set<string> {
   if (columns.some(c => c.priority)) return new Set(columns.filter(c => c.priority === 'primary' || (!c.priority && !headerText(c))).map(c => c.key));
   const named = columns.filter(c => headerText(c));
   return new Set([...named.slice(0, 2), ...named.filter(c => /^status$/i.test(headerText(c))), ...columns.filter(c => !headerText(c))].map(c => c.key));
-}
-
-// Room the card's own padding and the gap above its action row take, beside the measured body and actions.
-const CARD_CHROME = 2 * 12 + 12 + 2;
-type CardAnchor = { focus?: () => void; getBoundingClientRect: () => DOMRect | undefined } | null;
-
-/**
- * A framework Card hung from a toolbar button (GUI-04). It keeps clear of the header and the status footer and stays inside the viewport
- * (framework minimum distances and soft anchor), opens above the button when there is more room there (framework placement), scrolls its
- * body and keeps its action row in view. Focus moves into the card on opening and back to the button on Escape or a close action.
- */
-function ToolbarCard({ anchor, label: name, width, onClose, actions, children }: {
-  anchor: React.RefObject<CardAnchor>; label: string; width: number; onClose: () => void; actions: (close: (refocus: boolean) => void) => ReactNode; children: ReactNode;
-}) {
-  const root = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLDivElement>(null);
-  const foot = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number>();
-  const [edges] = useState(() => {
-    const hdr = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
-    const ftr = document.querySelector('footer')?.getBoundingClientRect().top;
-    return { top: Math.round(hdr) + 4, bottom: ftr === undefined ? 8 : Math.round(window.innerHeight - ftr) + 4, width: Math.min(width, window.innerWidth - 16) };
-  });
-  useLayoutEffect(() => {
-    // The content's own height: the body element itself stretches with the card.
-    const measure = () => {
-      const content = body.current?.firstElementChild as HTMLElement | null;
-      if (content && foot.current) setHeight(Math.ceil(content.offsetHeight + foot.current.offsetHeight + CARD_CHROME));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (body.current?.firstElementChild) ro.observe(body.current.firstElementChild);
-    return () => ro.disconnect();
-  }, []);
-  useEffect(() => {
-    const first = () => root.current?.querySelector<HTMLElement>('input,select,button,[role="button"]')?.focus();
-    first();
-    // The framework card may still be hidden while it measures itself: try again once it has painted.
-    const f = requestAnimationFrame(() => { if (!root.current?.contains(document.activeElement)) first(); });
-    return () => cancelAnimationFrame(f);
-  }, []);
-  const close = (refocus: boolean) => { onClose(); if (refocus) anchor.current?.focus?.(); };
-  return (
-    <Card width={edges.width} left={-8} right={-8} top={-edges.top} bottom={-edges.bottom} height={height} softAnchor anchorElemRef={anchor as never} padding="small"
-      onClickBeside={() => close(false)} onPressEscape={() => close(true)} onMoveAnchorElem={() => close(false)}>
-      <div ref={root} className="vt-card-panel" role="group" aria-label={name}>
-        <div ref={body} className="vt-card-body"><div>{children}</div></div>
-        <div ref={foot} className="grid-filter-actions">{actions(close)}</div>
-      </div>
-    </Card>
-  );
 }
 
 /** Phones (up to 600 px, as the table styles): only there are the secondary columns folded into row details. */
@@ -498,8 +411,6 @@ export function DataTable<T>({ columns, rows, rowKey, loading, error, empty = 'n
     const b = document.querySelector<HTMLElement>(`#${tableId} [data-sort-key="${want.key}"]`);
     if (b) { b.focus(); refocusSort.current = null; }
   });
-  const filterButton = useRef<CardAnchor>(null);
-  const columnsButton = useRef<CardAnchor>(null);
   const [scroller, overflowing] = useOverflow<HTMLDivElement>();
   const [csort, setCsort] = useState<{ key: string; desc: boolean } | null>(null);
   const [page, setPage] = useState(1);
@@ -591,81 +502,77 @@ export function DataTable<T>({ columns, rows, rowKey, loading, error, empty = 'n
     <div className={`panel vt-table${tableWrapClassName ? ` ${tableWrapClassName}` : ''}${tableClassName ? ` ${tableClassName}` : ''}`}
       role="region" aria-label={caption ?? 'Table'} data-vt-table={tableId}>
       {showTools && (
-        <div className="vt-table-toolbar">
-          <Toolbar alignItems="center" paddingTop="xs" paddingBottom="xs" paddingLeft="normal" paddingRight="normal">
-            <ToolbarContrItem columnGap="small" alignItems="center">
-              {search ? <input className="input table-search table-search-all" type="search" value={search.value} onChange={e => search.onChange(e.target.value)} placeholder={search.placeholder ?? search.label} aria-label={search.label} />
-                : <><input className="input table-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={server ? 'Filter this page…' : 'Filter rows…'}
-                  aria-label={server ? 'Filter rows on this page only' : 'Filter rows'} aria-describedby={server ? `${tableId}-scope` : undefined} />
-                  {server && <span id={`${tableId}-scope`} className="sr-only">Only the rows loaded on this page are filtered; other pages are not searched.</span>}</>}
-              <span className="muted table-count" aria-live="polite">{loading ? 'Loading…' : search && totalCount !== undefined && !activeFilters ? <>{totalCount} {search.value.trim() ? (totalCount === 1 ? 'match' : 'matches') : (totalCount === 1 ? 'row' : 'rows')}</> : <>{needle || activeFilters ? `${sorted.length} of ${total}` : `${total}`} row{total === 1 ? '' : 's'}{server && (needle || activeFilters) ? ' on this page' : ''}</>}</span>
-            </ToolbarContrItem>
-            <ToolbarContrItem justifySelf="end" columnGap="small" alignItems="center">
-              {offerColumnFilters && <Button ref={filterButton as never} type="bare" icon={activeFilters ? 'FILTERACTIVE' : 'FILTER'} text={activeFilters ? `Filter (${activeFilters})` : 'Filter'}
-                onClick={() => { setShowColumns(false); setShowFilters(v => !v); }} />}
-              <Button ref={columnsButton as never} type="bare" icon="COLUMNSELECT" text="Columns" onClick={() => { setShowFilters(false); setColumnSearch(''); setShowColumns(v => !v); }} />
-              {canExport(me) && <Button type="bare" icon="EXPORT" text="Export CSV" onClick={() => exportRows()} />}
-            </ToolbarContrItem>
-          </Toolbar>
+        <div className="vt-table-toolbar flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            {search ? <input className={`${controlClass()} table-search table-search-all h-8 w-56 max-w-full`} type="search" value={search.value} onChange={e => search.onChange(e.target.value)} placeholder={search.placeholder ?? search.label} aria-label={search.label} />
+              : <><input className={`${controlClass()} table-search h-8 w-56 max-w-full`} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={server ? 'Filter this page…' : 'Filter rows…'}
+                aria-label={server ? 'Filter rows on this page only' : 'Filter rows'} aria-describedby={server ? `${tableId}-scope` : undefined} />
+                {server && <span id={`${tableId}-scope`} className="sr-only">Only the rows loaded on this page are filtered; other pages are not searched.</span>}</>}
+            <span className="muted table-count" aria-live="polite">{loading ? 'Loading…' : search && totalCount !== undefined && !activeFilters ? <>{totalCount} {search.value.trim() ? (totalCount === 1 ? 'match' : 'matches') : (totalCount === 1 ? 'row' : 'rows')}</> : <>{needle || activeFilters ? `${sorted.length} of ${total}` : `${total}`} row{total === 1 ? '' : 's'}{server && (needle || activeFilters) ? ' on this page' : ''}</>}</span>
+          </div>
+          {/* M3: VITIP.ONE buttons and popovers in place of the VtWebGuiFramework toolbar and cards; the panels' content is unchanged. */}
+          <div className="flex flex-wrap items-center gap-1">
+            {offerColumnFilters && (
+              <ToolbarPopover open={showFilters} onOpenChange={o => { setShowFilters(o); if (o) setShowColumns(false); }} width={500} label={`${caption ?? 'Table'} filters`}
+                trigger={<Button variant="ghost" size="sm">{activeFilters ? <ListFilterPlus /> : <ListFilter />}{activeFilters ? `Filter (${activeFilters})` : 'Filter'}</Button>}
+                actions={close => <><Button variant="secondary" size="sm" onClick={clearFilters}>Clear</Button><Button size="sm" onClick={close}>Close</Button></>}>
+              <div className="vt-filter-card">
+                {server && <p className="hint">Text conditions filter the rows on this page only. A list or search of its own, such as Status or a search field, covers the whole list.</p>}
+                {columns.filter(c => !!c.filter || headerText(c).length > 0).map(c => {
+                  const headerName = headerText(c) || 'column';
+                  const suggestionId = `${tableId}-filter-${c.key}`;
+                  const columnSuggestions = suggestions[columns.indexOf(c)] ?? [];
+                  const op = filterOperators[c.key] ?? DEFAULT_OPERATOR;
+                  const incomplete = !c.filter && isCriterionIncomplete(columnFilters[c.key], op);
+                  return (
+                    <div key={c.key} className="vt-filter-row">
+                      <span className="flabel" id={`${suggestionId}-label`}>{headerName}</span>
+                      {c.filter ? <div className="grid-custom-filter">{isValidElement(c.filter) && c.filter.type === 'input' ? <>
+                        {cloneElement(c.filter as ReactElement<InputHTMLAttributes<HTMLInputElement>>, { list: suggestionId })}
+                        <datalist id={suggestionId}>{columnSuggestions.map(value => <option key={value} value={value} />)}</datalist>
+                      </> : c.filter}</div> : <div className="vt-filter-pair">
+                        <select className="input grid-filter-operator" aria-label={`${headerName} filter operator`} value={op} onChange={e => setFilterOperators(f => ({ ...f, [c.key]: e.target.value as TextFilterOperator }))}>
+                          {TEXT_FILTER_OPERATORS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                        {op !== 'empty' && <input className="input grid-filter-value" aria-label={`Filter value for ${headerName}`} placeholder="Enter the value" list={suggestionId}
+                          value={columnFilters[c.key] ?? ''} onChange={e => setColumnFilters(f => ({ ...f, [c.key]: e.target.value }))}
+                          aria-describedby={incomplete ? `${suggestionId}-incomplete` : undefined} />}
+                        <datalist id={suggestionId}>{columnSuggestions.map(value => <option key={value} value={value} />)}</datalist>
+                        {incomplete && <span className="hint vt-filter-incomplete" id={`${suggestionId}-incomplete`}>Not applied until a value is entered.</span>}
+                      </div>}
+                    </div>
+                  );
+                })}
+              </div>
+              </ToolbarPopover>
+            )}
+            {/* GUI-08: the hub's own column chooser (search field with a name). */}
+            <ToolbarPopover open={showColumns} onOpenChange={o => { setShowColumns(o); if (o) { setShowFilters(false); setColumnSearch(''); } }} width={320} label={`${caption ?? 'Table'} columns`}
+              trigger={<Button variant="ghost" size="sm"><Columns3 />Columns</Button>}
+              actions={close => <><Button variant="secondary" size="sm" onClick={() => setHidden(Object.fromEntries(columns.map(c => [c.key, false])))}>Show all</Button>{columns.some(c => c.defaultHidden) && <Button variant="secondary" size="sm" onClick={() => setHidden(defaultColumns())}>Reset</Button>}<Button size="sm" onClick={close}>Close</Button></>}>
+            <div className="vt-columns-card">
+              <label className="field"><span className="flabel">Search columns</span>
+                <input className="input" type="search" value={columnSearch} onChange={e => setColumnSearch(e.target.value)} /></label>
+              <ul className="vt-columns-list" aria-label="Columns shown">
+                {columnMatches.map(c => {
+                  const on = !hidden[c.key];
+                  return <li key={c.key}><label className="check"><input type="checkbox" checked={on} disabled={on && lastVisible} onChange={e => setHidden(h => ({ ...h, [c.key]: !e.target.checked }))} /> {headerText(c)}</label></li>;
+                })}
+              </ul>
+              {columnMatches.length === 0 && <p className="hint">No column matches “{columnSearch.trim()}”.</p>}
+            </div>
+            </ToolbarPopover>
+            {canExport(me) && <Button variant="ghost" size="sm" onClick={() => exportRows()}><Download />Export CSV</Button>}
+          </div>
         </div>
       )}
       {selected.length > 0 && <div className="vt-bulk" role="group" aria-label={`Action on selected rows of ${caption ?? 'this table'}`}>
         <b>{selected.length} selected</b>
-        {canExport(me) && <button type="button" className="linkbtn" onClick={() => exportRows(selected)}>Export selected</button>}
-        {deletable.length > 0 && <button type="button" className="linkbtn danger-link" onClick={() => setBulkDelete(true)}>Delete selected{deletable.length < selected.length ? ` (${deletable.length})` : ''}</button>}
-        <button type="button" className="linkbtn" onClick={() => setTicked({})}>Clear selection</button>
+        {canExport(me) && <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => exportRows(selected)}>Export selected</Button>}
+        {deletable.length > 0 && <Button variant="link" size="sm" className="h-auto p-0 text-destructive" type="button" onClick={() => setBulkDelete(true)}>Delete selected{deletable.length < selected.length ? ` (${deletable.length})` : ''}</Button>}
+        <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => setTicked({})}>Clear selection</Button>
       </div>}
       {bulkDelete && <Suspense fallback={null}><BulkDelete items={deletable} onClose={() => setBulkDelete(false)} onDone={() => setTicked({})} /></Suspense>}
-      {showFilters && (
-        <ToolbarCard anchor={filterButton} width={500} label={`${caption ?? 'Table'} filters`} onClose={() => setShowFilters(false)}
-          actions={close => <><Button type="tinted" text="Clear" onClick={clearFilters} /><Button type="filled" text="Close" onClick={() => close(true)} /></>}>
-          <div className="vt-filter-card">
-            {server && <p className="hint">Text conditions filter the rows on this page only. A list or search of its own, such as Status or a search field, covers the whole list.</p>}
-            {columns.filter(c => !!c.filter || headerText(c).length > 0).map(c => {
-              const headerName = headerText(c) || 'column';
-              const suggestionId = `${tableId}-filter-${c.key}`;
-              const columnSuggestions = suggestions[columns.indexOf(c)] ?? [];
-              const op = filterOperators[c.key] ?? DEFAULT_OPERATOR;
-              const incomplete = !c.filter && isCriterionIncomplete(columnFilters[c.key], op);
-              return (
-                <div key={c.key} className="vt-filter-row">
-                  <span className="flabel" id={`${suggestionId}-label`}>{headerName}</span>
-                  {c.filter ? <div className="grid-custom-filter">{isValidElement(c.filter) && c.filter.type === 'input' ? <>
-                    {cloneElement(c.filter as ReactElement<InputHTMLAttributes<HTMLInputElement>>, { list: suggestionId })}
-                    <datalist id={suggestionId}>{columnSuggestions.map(value => <option key={value} value={value} />)}</datalist>
-                  </> : c.filter}</div> : <div className="vt-filter-pair">
-                    <select className="input grid-filter-operator" aria-label={`${headerName} filter operator`} value={op} onChange={e => setFilterOperators(f => ({ ...f, [c.key]: e.target.value as TextFilterOperator }))}>
-                      {TEXT_FILTER_OPERATORS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                    {op !== 'empty' && <input className="input grid-filter-value" aria-label={`Filter value for ${headerName}`} placeholder="Enter the value" list={suggestionId}
-                      value={columnFilters[c.key] ?? ''} onChange={e => setColumnFilters(f => ({ ...f, [c.key]: e.target.value }))}
-                      aria-describedby={incomplete ? `${suggestionId}-incomplete` : undefined} />}
-                    <datalist id={suggestionId}>{columnSuggestions.map(value => <option key={value} value={value} />)}</datalist>
-                    {incomplete && <span className="hint vt-filter-incomplete" id={`${suggestionId}-incomplete`}>Not applied until a value is entered.</span>}
-                  </div>}
-                </div>
-              );
-            })}
-          </div>
-        </ToolbarCard>
-      )}
-      {showColumns && (
-        // GUI-08: the hub's own column chooser on the framework Card; the framework ColumnsSelectionCard's search field cannot be named.
-        <ToolbarCard anchor={columnsButton} width={320} label={`${caption ?? 'Table'} columns`} onClose={() => setShowColumns(false)}
-          actions={close => <><Button type="tinted" text="Show all" onClick={() => setHidden(Object.fromEntries(columns.map(c => [c.key, false])))} />{columns.some(c => c.defaultHidden) && <Button type="tinted" text="Reset" onClick={() => setHidden(defaultColumns())} />}<Button type="filled" text="Close" onClick={() => close(true)} /></>}>
-          <div className="vt-columns-card">
-            <label className="field"><span className="flabel">Search columns</span>
-              <input className="input" type="search" value={columnSearch} onChange={e => setColumnSearch(e.target.value)} /></label>
-            <ul className="vt-columns-list" aria-label="Columns shown">
-              {columnMatches.map(c => {
-                const on = !hidden[c.key];
-                return <li key={c.key}><label className="check"><input type="checkbox" checked={on} disabled={on && lastVisible} onChange={e => setHidden(h => ({ ...h, [c.key]: !e.target.checked }))} /> {headerText(c)}</label></li>;
-              })}
-            </ul>
-            {columnMatches.length === 0 && <p className="hint">No column matches “{columnSearch.trim()}”.</p>}
-          </div>
-        </ToolbarCard>
-      )}
       {loading && <div className="vt-table-state"><StateMessage kind="loading" /></div>}
       {!loading && !!error && <div className="vt-table-state"><ErrorBox error={error} /></div>}
       {/* The header row stays visible above an empty table, as before; the empty-state text follows it. */}
@@ -689,7 +596,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, error, empty = 'n
                       {s.sortable
                         ? <button type="button" className="grid-sort" data-sort-key={c.key} onClick={() => toggleSort(c)}>
                           <span className="grid-heading-label">{name}</span>
-                          <span className={`grid-sort-indicator${s.active ? '' : ' grid-sort-muted'}`} aria-hidden="true"><VtIcon icon={s.active && s.desc ? 'ARROWDOWN' : 'ARROWUP'} size={16} /></span>
+                          <span className={`grid-sort-indicator${s.active ? '' : ' grid-sort-muted'}`} aria-hidden="true">{s.active && s.desc ? <ArrowDown className="size-4" /> : <ArrowUp className="size-4" />}</span>
                         </button>
                         : name ? <span className="grid-heading-label">{name}</span> : <span className="sr">Actions</span>}
                     </th>
@@ -709,7 +616,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, error, empty = 'n
                       {canSelect && <td className="col-select"><input type="checkbox" aria-label={`Select ${identity}`} checked={!!ticked[key]} onChange={e => setTicked(t => { const next = { ...t }; if (e.target.checked) next[key] = true; else delete next[key]; return next; })} /></td>}
                       {hasDetails && <td className="col-disclose">
                         <button type="button" className="row-disclose" aria-expanded={open} aria-controls={open ? detailsId : undefined} aria-label={`Details for ${identity}`}
-                          onClick={() => setExpanded(e => ({ ...e, [key]: !open }))}><VtIcon icon={open ? 'ARROWUP' : 'ARROWDOWN'} size={16} /></button>
+                          onClick={() => setExpanded(e => ({ ...e, [key]: !open }))}>{open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}</button>
                       </td>}
                       {/* The hidden space keeps cell texts apart in the row's text (row search, copy and paste). */}
                       {visibleCols.map(c => <td key={c.key} className={cellClass(c)}><span className="vt-cell" data-col={c.key} style={cellStyle(c)}>{c.render(x.r)}</span><span className="sr"> </span></td>)}
@@ -763,55 +670,9 @@ function findDeleteAction(node: ReactNode): DeleteTarget | null {
   return findDeleteAction(props.children);
 }
 
-/** A102: a row's actions behind one small button. The list is fixed to the window, so a scrolling table cannot cut it off. */
-/** The small ⋯ menu of a table row. Hidden items are left out; with none left it shows nothing. */
-export function RowMenu({ what, items: given }: { what: string; items: MenuItem[] }) {
-  const items = given.filter(i => !i.hidden);
-  const [at, setAt] = useState<CSSProperties | null>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const open = !!at;
-  // The list sits next to its button. A105: when the page scrolls or re-renders under it, the list follows the button and closes only
-  // when the button leaves the screen (it used to close on any scroll, so a list refreshing after a delete shut the menu at once).
-  const place = (r: DOMRect): CSSProperties => {
-    const up = r.bottom + 90 > window.innerHeight;
-    return { position: 'fixed', right: window.innerWidth - r.right, left: 'auto', ...(up ? { top: 'auto', bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) };
-  };
-  useEffect(() => {
-    if (!open) return;
-    list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
-    const away = (e: Event) => { if (!list.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) setAt(null); };
-    const moved = () => {
-      const b = button.current;
-      const r = b?.isConnected ? b.getBoundingClientRect() : null;
-      setAt(!r || r.bottom < 0 || r.top > window.innerHeight ? null : place(r));
-    };
-    document.addEventListener('mousedown', away);
-    window.addEventListener('scroll', moved, true);
-    window.addEventListener('resize', moved);
-    return () => { document.removeEventListener('mousedown', away); window.removeEventListener('scroll', moved, true); window.removeEventListener('resize', moved); };
-  }, [open]);
-  const toggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (at) { setAt(null); return; }
-    setAt(place(button.current!.getBoundingClientRect()));
-  };
-  const keys = (e: React.KeyboardEvent) => {
-    const all = Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
-    const n = all.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'Escape') { setAt(null); button.current?.focus(); }
-    if (e.key === 'ArrowDown') { e.preventDefault(); all[(n + 1) % all.length]?.focus(); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); all[(n - 1 + all.length) % all.length]?.focus(); }
-  };
-  if (items.length === 0) return null;
-  return (
-    <>
-      <button ref={button} type="button" className="row-menu-btn" aria-haspopup="menu" aria-expanded={!!at} aria-label={`Actions for ${what}`} onClick={toggle}><span aria-hidden="true">⋯</span></button>
-      {at && createPortal(<div ref={list} className="menu-list" role="menu" aria-label={`Actions for ${what}`} style={at} onKeyDown={keys} onClick={e => e.stopPropagation()}>
-        {items.map((i, n) => <button key={n} type="button" role="menuitem" aria-label={i.ariaLabel} className={i.danger ? 'danger' : undefined} onClick={() => { setAt(null); i.onClick?.(); }}>{i.label}</button>)}
-      </div>, document.body)}
-    </>
-  );
+/** A102: a row's actions behind one small button, on the VITIP.ONE DropdownMenu (M3). Hidden items are left out; with none left it shows nothing. Opening it never opens the row. */
+export function RowMenu({ what, items }: { what: string; items: MenuItem[] }) {
+  return <RowActionMenu what={what} items={items} />;
 }
 
 /** A37, A102: Delete sits in a small actions menu, with its confirmation; shown only with the Delete records right. On a page (`button`) it is in the More menu, with any `more` actions. */
@@ -844,153 +705,59 @@ export function ConfirmDelete(props: { path: string; what: string; onClose: () =
 }
 
 
-export function Pager({ page, pageSize, total, onPage, onSize }: { page: number; pageSize: number; total: number; onPage: (p: number) => void; onSize: (s: number) => void }) {
-  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const to = Math.min(total, page * pageSize);
-  const last = Math.max(1, Math.ceil(total / pageSize));
-  // A105: an empty list says so, without page controls that have nothing to page through ("Records :- 1 OF 0" before).
-  if (total === 0) return <nav className="pager pager-empty" aria-label="Pagination"><span>0 records</span></nav>;
-  return (
-    <nav className="pager" aria-label="Pagination">
-      <span>Records :- {to - from + 1} OF {total}</span>
-      <span className="right">
-        <label>Items per page: <select value={pageSize} onChange={e => onSize(Number(e.target.value))}>{[15, 25, 50, 100].map(n => <option key={n}>{n}</option>)}</select></label>
-        <button onClick={() => onPage(page - 1)} disabled={page <= 1}>Prev</button>
-        <span>{from} - {to} OF {total}</span>
-        <button onClick={() => onPage(page + 1)} disabled={page >= last}>Next</button>
-      </span>
-    </nav>
-  );
+export function Pager(props: { page: number; pageSize: number; total: number; onPage: (p: number) => void; onSize: (s: number) => void }) {
+  return <PageControls {...props} />;
 }
 
 // ---------- form fields ----------
 
 type FieldProps = { label: ReactNode; required?: boolean; error?: string; hint?: ReactNode; wide?: boolean; children: (id: string, describedBy?: string) => ReactNode };
-export function Field({ label: text, required, error, hint, wide, children }: FieldProps) {
-  const id = useId();
-  const desc = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
-  return (
-    <div className={`field${error ? ' invalid' : ''}${wide ? ' wide' : ''}`}>
-      <label htmlFor={id} className={required ? 'req' : undefined}>{text}</label>
-      {children(id, desc)}
-      {error ? <div className="err" id={`${id}-err`}>{error}</div> : hint ? <div className="hint" id={`${id}-hint`}>{hint}</div> : null}
-    </div>
-  );
+export function Field({ label: text, ...rest }: FieldProps) {
+  return <FormRow label={text} {...rest} />;
 }
 
-export function TextInput({ label: l, value, onChange, required, error, hint, wide, multiline, type = 'text', placeholder, maxLength, disabled, list }: {
+export function TextInput({ label: l, ...rest }: {
   label: ReactNode; value: string | null | undefined; onChange: (v: string) => void; required?: boolean; error?: string; hint?: ReactNode; wide?: boolean;
   multiline?: boolean; type?: string; placeholder?: string; maxLength?: number; disabled?: boolean; list?: string;
 }) {
-  return (
-    <Field label={l} required={required} error={error} hint={hint} wide={wide}>
-      {(id, d) => multiline
-        ? <textarea id={id} className="input" value={value ?? ''} onChange={e => onChange(e.target.value)} aria-describedby={d} aria-invalid={!!error} required={required} maxLength={maxLength} placeholder={placeholder} disabled={disabled} />
-        : <input id={id} className="input" type={type} value={value ?? ''} onChange={e => onChange(e.target.value)} aria-describedby={d} aria-invalid={!!error} required={required} maxLength={maxLength} placeholder={placeholder} disabled={disabled} list={list} />}
-    </Field>
-  );
+  return <TextField label={l} {...rest} />;
 }
 
 export type Option = { value: string; label: string };
-export function SelectInput({ label: l, value, onChange, options, required, error, hint, wide, empty = '— Select —', disabled }: {
+export function SelectInput({ label: l, ...rest }: {
   label: ReactNode; value: string | number | null | undefined; onChange: (v: string) => void; options: Option[]; required?: boolean; error?: string; hint?: ReactNode;
   wide?: boolean; empty?: string | null; disabled?: boolean;
 }) {
-  return (
-    <Field label={l} required={required} error={error} hint={hint} wide={wide}>
-      {(id, d) => (
-        <select id={id} className="input" value={value ?? ''} onChange={e => onChange(e.target.value)} aria-describedby={d} aria-invalid={!!error} required={required} disabled={disabled}>
-          {empty !== null && <option value="">{empty}</option>}
-          {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      )}
-    </Field>
-  );
+  return <SelectField label={l} {...rest} />;
 }
 
-export function Checkbox({ label: l, checked, onChange, hint, disabled }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; hint?: string; disabled?: boolean }) {
-  return (
-    <div className="field">
-      <label className="check"><input type="checkbox" disabled={disabled} checked={checked} onChange={e => onChange(e.target.checked)} /> {l}</label>
-      {hint && <div className="hint">{hint}</div>}
-    </div>
-  );
+export function Checkbox({ label: l, ...rest }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; hint?: string; disabled?: boolean }) {
+  return <CheckField label={l} {...rest} />;
 }
 
 export const enumOptions = (values: string[]): Option[] => values.map(v => ({ value: v, label: label(v) }));
 
 // ---------- dialogs ----------
 
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input,select,textarea,button:not(.close)')?.focus();
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', h);
-    return () => { document.removeEventListener('keydown', h); prev?.focus(); };
-  }, [onClose]);
-  return (
-    <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`dialog${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
-        <header><h2>{title}</h2><button className="btn btn-ghost close" onClick={onClose} aria-label="Close"><Icon name="close" /></button></header>
-        <div className="body">{children}</div>
-      </div>
-    </div>
-  );
+export function Dialog(props: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  return <ModalDialog {...props} />;
 }
 
 // ---------- toasts ----------
 
-type Toast = { id: number; text: string; bad?: boolean };
-const ToastCtx = createContext<(text: string, bad?: boolean) => void>(() => {});
+// M3: VITIP.ONE toasts (sonner). The framework's AppProviders mounts the toaster inside the shell; the sign-in screens mount
+// their own (main.tsx). The provider stays so every page and test keeps its wiring.
+const ToastCtx = createContext<(text: string, bad?: boolean) => void>(notify);
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const push = useCallback((text: string, bad?: boolean) => {
-    const id = Date.now() + Math.random();
-    setToasts(t => [...t, { id, text, bad }]);
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4500);
-  }, []);
-  return (
-    <ToastCtx.Provider value={push}>
-      {children}
-      <div className="toasts" role="status" aria-live="polite">{toasts.map(t => <div key={t.id} className={`toast${t.bad ? ' bad' : ''}`}>{t.text}</div>)}</div>
-    </ToastCtx.Provider>
-  );
+  return <ToastCtx.Provider value={notify}>{children}</ToastCtx.Provider>;
 }
 export const useToast = () => useContext(ToastCtx);
 
 // ---------- misc ----------
 
-/** VtWebGuiFramework TabBar: tab list semantics, aria-selected and arrow-key navigation come with the framework (v4). */
-export function Tabs({ tabs, value, onChange }: { tabs: { key: string; label: ReactNode }[]; value: string; onChange: (k: string) => void }) {
-  // UX-004: the framework TabBar's scroll arrows (helpers/scrollButton) are icon-only role="button" elements without a name, and the
-  // vendored source stays unmodified. They are named here by their side of the tab row; they appear only while the tabs overflow.
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    // TabBar renders each arrow only while it can scroll that way (either may be alone): the side comes from its position.
-    const name = () => {
-      const box = el.getBoundingClientRect();
-      el.querySelectorAll<HTMLElement>('[role="button"]').forEach(b => {
-        if (b.closest('[role="tab"]')) return;
-        const r = b.getBoundingClientRect();
-        b.setAttribute('aria-label', r.left + r.width / 2 < box.left + box.width / 2 ? 'Scroll tabs left' : 'Scroll tabs right');
-      });
-    };
-    name();
-    const mo = new MutationObserver(name);
-    mo.observe(el, { childList: true, subtree: true });
-    return () => mo.disconnect();
-  }, []);
-  return (
-    <div className="vt-tabs" ref={root}>
-      <TabBar selectedId={value}>
-        {tabs.map(t => <TabBarTitleItem key={t.key} id={t.key} title={nodeText(t.label)} selected={t.key === value} onClick={() => onChange(t.key)} />)}
-      </TabBar>
-    </div>
-  );
+/** VITIP.ONE Tabs (M3): tab list semantics, aria-selected and arrow-key navigation come with the framework. */
+export function Tabs(props: { tabs: { key: string; label: ReactNode }[]; value: string; onChange: (k: string) => void }) {
+  return <TabRow {...props} />;
 }
 
 export function DL({ items }: { items: [ReactNode, ReactNode][] }) {

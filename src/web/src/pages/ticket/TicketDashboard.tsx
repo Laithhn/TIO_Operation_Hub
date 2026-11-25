@@ -9,6 +9,7 @@ import { Icon } from '../../ui/Icon';
 import { Badge, PageHead, SelectInput, StateMessage } from '../../ui/kit';
 import { Avatar, ChangePair } from '../../ui/recordView';
 import { useClientOptions, useProductOptions, useTeamOptions } from '../common';
+import { Button } from '@vitip/web-framework/ui';
 
 // A123 (owner request, 19 Nov 2026): a Tickets dashboard in the Tickets menu, modelled on a Jira board: tickets by status with the share done,
 // the unresolved tickets per responsible party, statistics per owner, priority, type and client, and a stream of recent activity.
@@ -66,7 +67,7 @@ function dayOf(iso: string) {
 function UnresolvedPanel({ party, total, items, listLink }: { party: string; total: number; items: OpenRow[]; listLink: string }) {
   return (
     <section className="panel viz-panel td-list" aria-label={`Unresolved tickets: ${label(party)}`}>
-      <div className="panel-head"><h2>Unresolved tickets · {label(party)}</h2><div className="actions"><Link className="linkbtn" to={listLink}>Open list</Link></div></div>
+      <div className="panel-head"><h2>Unresolved tickets · {label(party)}</h2><div className="actions"><Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={listLink}>Open list</Link></Button></div></div>
       <div className="panel-body">
         <table className="td-table">
           <thead><tr><th scope="col">Key</th><th scope="col">Summary</th><th scope="col">Status</th><th scope="col" className="td-p">P</th></tr></thead>
@@ -142,9 +143,9 @@ export function TicketDashboard() {
       <PageHead title="Tickets dashboard"
         sub={<>Tickets by status, what is unresolved, who holds it and what changed. {d && <span className="cc-fresh">As of {fmtDateTime(d.evaluatedAt)} ({me.timeZone}) · refreshes every minute · only tickets you are authorized to see.</span>}</>}
         actions={<>
-          <button className="btn" onClick={() => qc.invalidateQueries({ queryKey: ['dash-tickets'] })} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</button>
-          <Link className="btn" to="/cases">All tickets</Link>
-          {hasRight(me, 'Cases', 'Create') && <Link className="btn btn-primary" to="/cases/new">+ New Ticket</Link>}
+          <Button variant="secondary" onClick={() => qc.invalidateQueries({ queryKey: ['dash-tickets'] })} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</Button>
+          <Button asChild variant="secondary"><Link to="/cases">All tickets</Link></Button>
+          {hasRight(me, 'Cases', 'Create') && <Button asChild><Link to="/cases/new">+ New Ticket</Link></Button>}
         </>} />
       <div className="toolbar ad-filters">
         <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v })} options={clients} empty="All authorized clients" />

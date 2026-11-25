@@ -1,10 +1,12 @@
+/* VITIP.ONE migration: in the `legacy` cascade layer (styles/layers.css), below the framework's components and utilities. */
+@layer legacy {
 /* A76: Jira integration screens. Built from the hub's tokens; the approved mockups set layout and hierarchy, the framework sets geometry (square corners). */
 .jira-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
 .jira-card{background:var(--surface);border:1px solid var(--line);padding:10px 14px;display:flex;gap:12px;align-items:flex-start;min-width:0}
 .jira-card-icon{color:var(--link);flex:none;margin-top:2px}
-.jira-card-label{font-size:var(--fs-xs);color:var(--muted)}
+.jira-card-label{font-size:var(--fs-xs);color:var(--hub-muted)}
 .jira-card-value{font-size:var(--fs-headline);font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.jira-card-hint{font-size:var(--fs-xs);color:var(--muted)}
+.jira-card-hint{font-size:var(--fs-xs);color:var(--hub-muted)}
 
 .jira-admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);align-items:start;margin-bottom:var(--gap)}
 .jira-client-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--gap);align-items:start;margin-bottom:var(--gap)}
@@ -14,12 +16,12 @@
 @media (max-width:900px){.jira-admin-grid,.jira-client-grid{grid-template-columns:minmax(0,1fr)}}
 
 .jira-kv{display:grid;grid-template-columns:minmax(120px,auto) minmax(0,1fr);gap:4px 14px;margin:0}
-.jira-kv dt{color:var(--muted);font-weight:400}
+.jira-kv dt{color:var(--hub-muted);font-weight:400}
 .jira-kv dd{margin:0;overflow-wrap:anywhere}
 .jira-row-selected{font-weight:600}
 .jira-steps{list-style:none;margin:8px 0 0;padding:0}
 .jira-steps li{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:3px 0}
-.jira-steps .detail{grid-column:2;color:var(--muted);font-size:var(--fs-xs)}
+.jira-steps .detail{grid-column:2;color:var(--hub-muted);font-size:var(--fs-xs)}
 .jira-check-row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--line)}
 .jira-check-row:last-child{border-bottom:0}
 .jira-issue-line{padding:6px 10px;margin-bottom:4px;border-left:4px solid var(--line-strong);background:var(--surface-2)}
@@ -44,7 +46,7 @@
 .activity-composer textarea{width:100%;min-height:56px;resize:vertical}
 .activity-composer-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .act-feed{display:flex;flex-direction:column;gap:10px}
-.act-day-head{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);text-transform:none}
+.act-day-head{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:var(--fs-xs);font-weight:600;color:var(--hub-muted);text-transform:none}
 .act-day-head::after{content:"";flex:1;height:1px;background:var(--line)}
 .act-card{margin-top:4px;border:1px solid var(--line);border-left:3px solid var(--line-strong);background:var(--surface);padding:8px 12px}
 .act-comment.source-jira .act-card{border-left-color:var(--link)}
@@ -58,10 +60,11 @@
 .jira-flow li.ok{border-top-color:var(--good)}
 .jira-flow li.todo{border-top-color:var(--warn)}
 .jira-flow li.bad{border-top-color:var(--bad)}
-.jira-flow-step{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.jira-flow-step{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.03em;color:var(--hub-muted)}
 .jira-flow-links{font-size:var(--fs-xs);margin-top:auto;padding-top:4px}
 /* A105: monitoring leads with what needs attention. */
 .jira-attention{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:10px 14px;margin-bottom:var(--gap);background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--good)}
 .jira-attention.bad{border-left-color:var(--bad)}
 .jira-attention .next{flex-basis:100%;font-weight:600}
 .jira-attention .ok-line{color:var(--fg-2);font-size:var(--fs-xs)}
+}

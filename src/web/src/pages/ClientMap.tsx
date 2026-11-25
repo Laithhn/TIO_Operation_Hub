@@ -3,6 +3,9 @@ import { SectionLabel } from '../ui/kit';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { ChevronDown, ChevronUp, RotateCcw, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
+import { Button, IconButton } from '@vitip/web-framework/ui';
+import { WithFrameworkStore } from '../app/frameworkStore';
 import { get, qs, type Paged } from '../api';
 import { fmtDate, fmtDateTime } from '../format';
 import { useMe, useUrlState } from '../hooks';
@@ -16,7 +19,8 @@ import {
 } from './clientMapModel';
 import './ClientMap.css';
 
-const LeafletMap = lazy(() => import('../ui/LeafletMap'));
+// VITIP.ONE: the framework BaseMap (its own chunk with the map engine), drawn full-bleed under floating panels.
+const ClientWorldMap = lazy(() => import('../ui/ClientWorldMap'));
 
 function useMedia(query: string) {
   const [on, setOn] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
@@ -265,73 +269,84 @@ export function ClientMap() {
   const firstCompact = useRef(true);
   useEffect(() => { if (compact && firstCompact.current) { setLeftOpen(false); firstCompact.current = false; } }, [compact]);
   const select = (c: string) => { set({ country: c }); if (c) { setRightOpen(true); if (compact) setLeftOpen(false); } };
-  const metric = useMemo(() => ({ key: layer.key, label: layer.label === 'Overdue' ? 'Overdue items' : layer.label === 'Contracts' ? 'Active contracts' : layer.label,
-    value: layer.value as never, alert: layer.alert as never, alertLabel: layer.alertLabel }), [layer]);
   const totals = (l: Layer) => rows.reduce((s, r) => s + l.value(r), 0);
   const unknown = unknownCountry(clients).length;
   const filtered = !!(f.clientId || f.teamId || f.productId || f.region);
   const refreshing = insights.isFetching;
   const showRight = rightOpen && (!compact || !!selected);
   const regionCounts = useMemo(() => new Map(WORLD_REGIONS.map(r => [r.key, inRegion(all ?? [], r.key).length])), [all]);
+  const summary = insights.data
+    ? <>{clients.length} client{clients.length === 1 ? '' : 's'} in {rows.length} countr{rows.length === 1 ? 'y' : 'ies'} · as of <time dateTime={insights.data.evaluatedAt}>{fmtDateTime(insights.data.evaluatedAt)}</time> ({me.timeZone})</>
+    : 'Loading…';
   return (
-    <div className={`cmap${leftOpen ? ' left-open' : ' left-closed'}${showRight ? ' right-open' : ' right-closed'}`}>
-      <div className="cmap-bar" role="region" aria-label="Client Map toolbar">
-        <div className="cmap-title">
-          <SectionLabel />
-          <h1>Client Map</h1>
-          <p>{insights.data ? <>{clients.length} client{clients.length === 1 ? '' : 's'} in {rows.length} countr{rows.length === 1 ? 'y' : 'ies'} · as of <time dateTime={insights.data.evaluatedAt}>{fmtDateTime(insights.data.evaluatedAt)}</time> ({me.timeZone})</> : 'Loading…'}</p>
-        </div>
-        <div className="cmap-layers" role="radiogroup" aria-label="Map layer">
-          {LAYERS.map(l => (
-            <button key={l.key} type="button" role="radio" aria-checked={l.key === layer.key} className={l.key === layer.key ? 'on' : undefined} onClick={() => set({ layer: l.key })}>
-              <Icon name={l.icon} size={16} /><span>{l.label}</span>{insights.data && <b>{totals(l)}</b>}
-            </button>
-          ))}
-        </div>
-        {compact && <button type="button" className="cmap-btn" aria-expanded={filtersOpen} aria-controls="cmap-filters" onClick={() => setFiltersOpen(o => !o)}>
-          <Icon name="filter" size={16} /> Filters{filtered ? ' (on)' : ''}</button>}
-        <div id="cmap-filters" className={`cmap-filters${compact && !filtersOpen ? ' hidden' : ''}`}>
-          <Select label="Client" value={f.clientId} onChange={v => set({ clientId: v })} options={clientOptions} empty="All authorized clients" />
-          <Select label="Region" value={f.region} onChange={v => set({ region: v })} empty="All regions"
-            options={WORLD_REGIONS.filter(r => (regionCounts.get(r.key) ?? 0) > 0 || r.key === f.region).map(r => ({ value: r.key, label: `${r.label} (${regionCounts.get(r.key) ?? 0})` }))} />
-          <Select label="Team" value={f.teamId} onChange={v => set({ teamId: v })} options={teams} empty="All teams" />
-          <Select label="Product" value={f.productId} onChange={v => set({ productId: v })} options={products} empty="All products" />
-          <button type="button" className="cmap-icon-btn" onClick={() => set({ clientId: '', teamId: '', productId: '', region: '' })} disabled={!filtered} aria-label="Reset filters" title="Reset filters"><Icon name="close" size={16} /></button>
-          <button type="button" className="cmap-icon-btn" onClick={() => qc.invalidateQueries({ predicate: q => ['insights', 'cmap', 'client-logos'].includes(String(q.queryKey[0])) })} disabled={refreshing}
-            aria-label="Refresh" title="Refresh">{refreshing ? <span className="spin" /> : <Icon name="history" size={16} />}</button>
-        </div>
-        <Link className="cmap-btn cmap-exec" to={`/${qs(params)}`}>Operations Command Center</Link>
-      </div>
-      {f.teamId && <p className="cmap-scope">The team filter narrows the open and overdue ticket counts; clients, servers and contracts are not assigned to teams.</p>}
-      <div className="cmap-body">
-        <aside className="cmap-left" aria-label="Country explorer" id="cmap-left" hidden={!leftOpen}>
-          {all && <Explorer rows={rows} clients={clients} layer={layer} selected={f.country} onSelect={select} unknown={unknown} />}
-        </aside>
-        <section className="cmap-center" aria-label="Map">
-          <div className="cmap-center-tools">
-            <button type="button" className="cmap-btn" aria-expanded={leftOpen} aria-controls="cmap-left" onClick={() => setLeftOpen(o => !o)}>
-              <Icon name="list" size={16} /> {leftOpen ? 'Hide countries' : 'Countries'}</button>
-            {selected && !showRight && <button type="button" className="cmap-btn" onClick={() => setRightOpen(true)}><Icon name="info" size={16} /> {selected.country} details</button>}
+    <div className="cmap">
+      {/* The map fills the page under the shell; everything else floats over it, as on the other VITIP.ONE dashboards. */}
+      <section className="cmap-map" aria-label="Map">
+        {insights.isLoading && <div className="cmap-overlay" role="status"><span className="spin" /> Loading the map…</div>}
+        {insights.isError && <div className="cmap-overlay" role="alert">The client map could not be loaded. <button type="button" className="cmap-link" onClick={() => insights.refetch()}>Try again</button></div>}
+        {insights.data && rows.length === 0 && <div className="cmap-overlay" role="status">No authorized clients with a recorded country match the current filters.</div>}
+        {insights.data && <Suspense fallback={<div className="cmap-overlay" role="status"><span className="spin" /> Loading the map…</div>}>
+          <WithFrameworkStore><ClientWorldMap rows={rows} clients={clients} layer={layer} selected={f.country || undefined} onSelect={c => select(c ?? '')} onOpenClient={id => nav(`/clients/${id}`)} /></WithFrameworkStore>
+        </Suspense>}
+      </section>
+
+      <section className={`cmap-panel cmap-left${leftOpen ? '' : ' collapsed'}`} aria-label="Client Map">
+        <header className="cmap-panel-head">
+          <div className="cmap-title">
+            <SectionLabel />
+            <h1>Client Map</h1>
+            <p>{summary}</p>
           </div>
-          {insights.isLoading && <div className="cmap-empty cmap-loading" role="status"><span className="spin" /> Loading the map…</div>}
-          {insights.isError && <div className="cmap-empty cmap-loading" role="alert">The client map could not be loaded. <button type="button" className="cmap-link" onClick={() => insights.refetch()}>Try again</button></div>}
-          {insights.data && rows.length === 0 && <div className="cmap-overlay" role="status">No authorized clients with a recorded country match the current filters.</div>}
-          {insights.data && <Suspense fallback={<div className="cmap-empty cmap-loading"><span className="spin" /> Loading the map…</div>}>
-            <LeafletMap variant="dark" data={rows} clients={clients} metric={metric} selected={f.country || undefined} onSelect={c => select(c ?? '')}
-              onOpenClient={id => nav(`/clients/${id}`)} tileUrl={me.app.map?.tileUrl} attribution={me.app.map?.attribution} />
-          </Suspense>}
-        </section>
-        {showRight && (
-          <aside className="cmap-right" aria-label="Country details">
-            {selected ? <Details d={selected} clients={clientsIn(clients, selected.country)} f={f} onClose={() => { set({ country: '' }); setRightOpen(false); }} />
-              : <div className="cmap-pick">
-                  <Icon name="map" size={28} />
-                  <h2>Select a country</h2>
-                  <p>Choose a country on the map or in the list to see its clients, servers, open tickets and active contracts.</p>
-                  <button type="button" className="cmap-btn" onClick={() => setRightOpen(false)}>Hide this panel</button>
-                </div>}
-          </aside>
-        )}
+          <IconButton size="sm" variant="ghost" aria-expanded={leftOpen} aria-controls="cmap-left-body" aria-label={leftOpen ? 'Collapse the panel' : 'Expand the panel'} onClick={() => setLeftOpen(o => !o)}>
+            {leftOpen ? <ChevronUp /> : <ChevronDown />}
+          </IconButton>
+        </header>
+        <div id="cmap-left-body" className="cmap-panel-body" hidden={!leftOpen}>
+          <div className="cmap-layers" role="radiogroup" aria-label="Map layer">
+            {LAYERS.map(l => (
+              <button key={l.key} type="button" role="radio" aria-checked={l.key === layer.key} className={l.key === layer.key ? 'on' : undefined} onClick={() => set({ layer: l.key })}>
+                <Icon name={l.icon} size={14} /><span>{l.label}</span>{insights.data && <b>{totals(l)}</b>}
+              </button>
+            ))}
+          </div>
+          <div className="cmap-filter-bar">
+            <Button variant="secondary" size="sm" aria-expanded={filtersOpen} aria-controls="cmap-filters" onClick={() => setFiltersOpen(o => !o)}>
+              <SlidersHorizontal /> Filters{filtered ? ' (on)' : ''}</Button>
+            <IconButton size="sm" variant="ghost" onClick={() => set({ clientId: '', teamId: '', productId: '', region: '' })} disabled={!filtered} aria-label="Reset filters" title="Reset filters"><RotateCcw /></IconButton>
+            <IconButton size="sm" variant="ghost" onClick={() => qc.invalidateQueries({ predicate: q => ['insights', 'cmap', 'client-logos'].includes(String(q.queryKey[0])) })} disabled={refreshing}
+              aria-label="Refresh" title="Refresh"><RefreshCw className={refreshing ? 'animate-spin' : undefined} /></IconButton>
+            <Button asChild variant="link" size="sm" className="ms-auto h-auto p-0"><Link to={`/${qs(params)}`}>Command Center</Link></Button>
+          </div>
+          <div id="cmap-filters" className="cmap-filters" hidden={!filtersOpen}>
+            <Select label="Client" value={f.clientId} onChange={v => set({ clientId: v })} options={clientOptions} empty="All authorized clients" />
+            <Select label="Region" value={f.region} onChange={v => set({ region: v })} empty="All regions"
+              options={WORLD_REGIONS.filter(r => (regionCounts.get(r.key) ?? 0) > 0 || r.key === f.region).map(r => ({ value: r.key, label: `${r.label} (${regionCounts.get(r.key) ?? 0})` }))} />
+            <Select label="Team" value={f.teamId} onChange={v => set({ teamId: v })} options={teams} empty="All teams" />
+            <Select label="Product" value={f.productId} onChange={v => set({ productId: v })} options={products} empty="All products" />
+          </div>
+          {f.teamId && <p className="cmap-scope">The team filter narrows the open and overdue ticket counts; clients, servers and contracts are not assigned to teams.</p>}
+          {all && <Explorer rows={rows} clients={clients} layer={layer} selected={f.country} onSelect={select} unknown={unknown} />}
+        </div>
+      </section>
+
+      {showRight && (
+        <aside className="cmap-panel cmap-right" aria-label="Country details">
+          {selected ? <Details d={selected} clients={clientsIn(clients, selected.country)} f={f} onClose={() => { set({ country: '' }); setRightOpen(false); }} />
+            : <div className="cmap-pick">
+                <Icon name="map" size={28} />
+                <h2>Select a country</h2>
+                <p>Choose a client on the map or a country in the list to see its clients, servers, open tickets and active contracts.</p>
+                <Button variant="secondary" size="sm" onClick={() => setRightOpen(false)}><X /> Hide this panel</Button>
+              </div>}
+        </aside>
+      )}
+      {selected && !showRight && <Button variant="secondary" size="sm" className="cmap-show-details" onClick={() => setRightOpen(true)}>{selected.country} details</Button>}
+
+      <div className="cmap-legend" aria-label="Map legend">
+        <span><i style={{ background: 'var(--success)' }} />Nothing overdue</span>
+        <span><i style={{ background: 'var(--warning)' }} />Open work or renewal due</span>
+        <span><i style={{ background: 'var(--destructive)' }} />Overdue</span>
+        <span className="cmap-legend-area"><i />Shading = {layer.label.toLowerCase()} per country</span>
       </div>
     </div>
   );

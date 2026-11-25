@@ -1,6 +1,6 @@
 # VITIP.ONE migration plan
 
-Status: **draft, waiting for owner decisions D-M1 to D-M5** (section 3). Nothing is implemented in the application yet.
+Status: **decisions taken 24 Nov 2026** (section 3, all as recommended). M1 and M2 implemented; M3-M8 open (see MIGRATION_PROGRESS.md).
 Inputs: [ARCHITECTURE_ANALYSIS.md](ARCHITECTURE_ANALYSIS.md), [COMPONENT_MAPPING.md](COMPONENT_MAPPING.md).
 
 ## 1. Current vs target
@@ -24,15 +24,15 @@ Inputs: [ARCHITECTURE_ANALYSIS.md](ARCHITECTURE_ANALYSIS.md), [COMPONENT_MAPPING
 3. **Keep the hub's API layer, React Query and every rights check.** Pages keep calling the same endpoints with the same payloads.
 4. **No framework edits.** Gaps (cookie session, hub sign-in page, logout) are closed through the framework's public seams (`staticSession`, `authenticatedRoutes`, `footerStatus`, `sidePanel`, slots) and documented as deviations.
 
-## 3. Decisions needed from the owner
+## 3. Owner decisions (24 Nov 2026: all recommendations accepted)
 
-| # | Decision | Options | Recommendation |
+| # | Decision | Options | Outcome |
 |---|---|---|---|
-| **D-M1** | Authentication | (a) **Keep hub cookie auth** (Forms/Windows/Dev, TioAdmin): the SPA reads `/api/me`, builds the framework session from it and mounts the framework with `staticSession`; the hub's own sign-in page stays outside the framework shell. No backend auth change. Deviation: the framework says an application never sets `staticSession`. (b) **Adopt Keycloak** as the framework intends: needs a Keycloak realm/client on the hub's network, JWT bearer auth in the API, a decision on Windows sign-in (AD federation) and on TioAdmin, and new e2e fixtures. | **(a)** now; (b) as a separate, later programme if Keycloak is mandated. |
-| **D-M2** | Menu source | (a) Build `MenuNode[]` in the SPA from the existing rights-filtered navigation model. (b) Add an additive `menu` (and `rights` as strings) to `GET /api/me` so the server decides, as the framework intends. | **(b)**, additive only, existing fields untouched. (a) is the fallback if no backend change is wanted. |
-| **D-M3** | Toolchain | Move the SPA to pnpm 11 + Node 24 + TS 6 + Vite 8 + Tailwind v4 (required by the framework) and update the release scripts accordingly. | Yes; no alternative consumes the framework from source. |
-| **D-M4** | Language | The framework enforces `t('key', 'Default')` with en/ar parity. (a) English text as both defaults and the `ar` placeholder, flagged for translation later. (b) Real Arabic copy now. (c) English only, with the parity gate switched off for the app namespace. | **(a)**: keeps the gate on with no translation work now. |
-| **D-M5** | Branch | The request asks for `feature/vitip-one-framework-migration`; AGENTS.md says develop on `main`. | Branch (done), merge to `main` only with owner approval per milestone. |
+| **D-M1** | Authentication | (a) **Keep hub cookie auth** (Forms/Windows/Dev, TioAdmin): the SPA reads `/api/me`, builds the framework session from it and mounts the framework with `staticSession`; the hub's own sign-in page stays outside the framework shell. No backend auth change. Deviation: the framework says an application never sets `staticSession`. (b) **Adopt Keycloak** as the framework intends: needs a Keycloak realm/client on the hub's network, JWT bearer auth in the API, a decision on Windows sign-in (AD federation) and on TioAdmin, and new e2e fixtures. | **(a) accepted.** |
+| **D-M2** | Menu source | (a) Build `MenuNode[]` in the SPA from the existing rights-filtered navigation model. (b) Add an additive `menu` (and `rights` as strings) to `GET /api/me` so the server decides, as the framework intends. | **(b) accepted** (`MenuCatalog.cs`). |
+| **D-M3** | Toolchain | Move the SPA to pnpm 11 + Node 24 + TS 6 + Vite 8 + Tailwind v4 (required by the framework) and update the release scripts accordingly. | **Accepted.** Deviation: npm workspaces instead of pnpm on this network (KNOWN_ISSUES.md #2). |
+| **D-M4** | Language | The framework enforces `t('key', 'Default')` with en/ar parity. (a) English text as both defaults and the `ar` placeholder, flagged for translation later. (b) Real Arabic copy now. (c) English only, with the parity gate switched off for the app namespace. | **(a) accepted.** |
+| **D-M5** | Branch | The request asks for `feature/vitip-one-framework-migration`; AGENTS.md says develop on `main`. | Branch; merge to `main` only with owner approval. |
 
 ## 4. Page mapping
 
@@ -54,7 +54,7 @@ All routes keep their paths, so bookmarks, notification links and e2e selectors 
 
 | M | Content | Exit check |
 |---|---|---|
-| M1 | Vendor framework; pnpm workspace; TS 6/Vite 8/Tailwind; framework ESLint/tsconfig; build into `wwwroot` unchanged | Old UI still builds and passes all 296 unit tests on the new toolchain |
+| M1 | Vendor framework; workspace (npm, see KNOWN_ISSUES); TS 6/Vite 8/Tailwind; framework ESLint/tsconfig; build into `wwwroot` unchanged | Old UI still builds and passes all 296 unit tests on the new toolchain |
 | M2 | Framework providers, store, router, i18n; session bootstrap (D-M1); menu (D-M2); shell slots; sign-in; legacy compatibility wrapper so every page renders inside the new shell | All routes reachable; rights hide/show as before; Playwright smoke green |
 | M3 | Shared app widgets on framework parts: data table with the hub's filter/export contract (A111), record layout, dialogs, toasts, empty/error/loading states, status badges | Component tests |
 | M4–M7 | Module migrations (section 4), one commit per module | Page test per page, Playwright for the module, screenshots light/dark |

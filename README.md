@@ -6,7 +6,7 @@ One dependable operational view of TIO's clients (with or without regions), thei
 |---|---|
 | Back end | C# / ASP.NET Core 10 minimal APIs, modular monolith (`src/TioHub.Api/Modules/*`), versioned REST `/api/v1`, OpenAPI at `/openapi/v1.json` |
 | Database | SQL Server via EF Core 10 (migrations `InitialMvp`, `Contracts`; idempotent script `database/01-schema.sql`) |
-| Front end | React 18 + TypeScript + Vite + TanStack Query (`src/web`), built into the API's `wwwroot` |
+| Front end | React 19 + TypeScript 6 + Vite 8 + TanStack Query on the **VITIP.ONE** framework (`@vitip/web-framework` 2.8.0, vendored in `src/web/framework`, Tailwind v4; A128), built into the API's `wwwroot`. Migration status: `docs/framework-migration/` |
 | Tests | xUnit unit + SQL Server acceptance tests (`tests/TioHub.Tests`), Playwright browser journeys in Microsoft Edge (`tests/e2e`) |
 
 The hub never calls vaults, client systems or messaging. It reads from Jira Cloud and never writes to it (A76, off by default); other Jira tickets are stored as manual references. SLA targets are recorded from contracts, and client cases linked to a contract are measured against them (response and resolution, A61). Four audience dashboards (A108) sit beside the Executive overview: Operational (what to act on today), SLA & Contracts (measured compliance and contract lifecycle), Management (trends and the project portfolio) and Project (the recorded project status with rule-based signals). The Reporting Center (A62) previews and exports reports as CSV or Excel, keeps an export history and runs scheduled reports inside the hub.
@@ -40,10 +40,10 @@ The hub never calls vaults, client systems or messaging. It reads from Jira Clou
 
 ## Run locally
 
-Requirements: Windows, .NET SDK 10.0.4xx, SQL Server LocalDB, Node.js 22 (or the copy in `.tools/node`, which is git-ignored).
+Requirements: Windows, .NET SDK 10.0.4xx, SQL Server LocalDB, Node.js 24.15 or later (or the copy in `.tools/node`, which is git-ignored).
 
 ```bash
-cd src/web && npm ci && npm run build
+cd src/web && HUSKY=0 npm ci && npm run build   # HUSKY=0: see docs/framework-migration/KNOWN_ISSUES.md #3
 ```
 
 ```bash
@@ -125,7 +125,7 @@ Then re-add the `SET QUOTED_IDENTIFIER ON …` header at the top of the script (
 
 ```
 src/TioHub.Api        API: Common (errors, guards, CSV, paging), Data (DbContext, migrations, seeds), Security, Modules/*
-src/web               React UI: styles (tokens, components), ui (shell, kit, pickers), pages per module
+src/web               React UI: framework/ (VITIP.ONE, vendored, never edited), src/app (framework composition: session, menu, footer), pages per module, ui + vt (legacy kit, removed at migration M8)
 tests/TioHub.Tests    unit, acceptance (AC-01..AC-15), restore drill, performance smoke
 tests/e2e             Playwright journeys in Microsoft Edge
 database              01-schema.sql (idempotent), 02-app-login.sql (least privilege, append-only audit)

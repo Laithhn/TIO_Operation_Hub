@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Badge } from '../ui/kit';
 import { groupRights, moduleOf, isGranted, missingPrerequisites, sortedRights, type RightDefinition } from './adminRightsModel';
 import './role-access-matrix.css';
+import { Button } from '@vitip/web-framework/ui';
 
 type MatrixRole = { id: number; name: string; description?: string; isActive: boolean; holdsAllRights: boolean; userCount: number; rights: string[] };
 
@@ -36,8 +37,8 @@ export function RoleAccessMatrix({ roles, catalog, editable }: { roles: MatrixRo
       <label className="role-matrix-check"><input type="checkbox" checked={onlyDifferent} onChange={e => setOnlyDifferent(e.target.checked)} />Only where roles differ</label>
       <span role="status">{filtered.length} of {rows.length} rights</span>
       <span className="role-matrix-actions">
-        <button type="button" className="btn" onClick={() => setOpen(groups.flatMap(g => g.features.map(f => `${g.key}/${f.key}`)))}>Expand all</button>
-        <button type="button" className="btn" onClick={() => setOpen([])}>Collapse all</button>
+        <Button variant="secondary" type="button" onClick={() => setOpen(groups.flatMap(g => g.features.map(f => `${g.key}/${f.key}`)))}>Expand all</Button>
+        <Button variant="secondary" type="button" onClick={() => setOpen([])}>Collapse all</Button>
       </span>
     </div>
     <div className="role-matrix-scroll" role="region" aria-label="Role and right comparison" tabIndex={0}>
@@ -51,8 +52,8 @@ export function RoleAccessMatrix({ roles, catalog, editable }: { roles: MatrixRo
           const expanded = needle.length > 0 || open.includes(key);
           return <tbody key={key}>
             <tr className="role-matrix-branch"><th scope="rowgroup">
-              <button type="button" className="linkbtn" aria-expanded={expanded} aria-label={`${expanded ? 'Collapse' : 'Expand'} ${group.label}: ${feature.label}`} onClick={() => toggle(key)}>
-                {expanded ? '▾' : '▸'} {group.label}: {feature.label}</button>
+              <Button variant="link" size="sm" className="h-auto p-0" type="button" aria-expanded={expanded} aria-label={`${expanded ? 'Collapse' : 'Expand'} ${group.label}: ${feature.label}`} onClick={() => toggle(key)}>
+                {expanded ? '▾' : '▸'} {group.label}: {feature.label}</Button>
             </th>
               {roles.map(role => { const held = feature.rows.filter(r => isGranted(role.rights, r)).length;
                 return <td key={role.id} className={held === 0 ? 'role-matrix-none' : ''}><span aria-label={`${role.name}: ${held} of ${feature.rows.length} assigned`}>{held} / {feature.rows.length}</span></td>; })}

@@ -5,6 +5,7 @@ import { get, qs } from '../api';
 import { ClientDisplay } from '../ui/ClientLogo';
 import { Icon } from '../ui/Icon';
 import { Badge, DataTable } from '../ui/kit';
+import { Button } from '@vitip/web-framework/ui';
 
 export type ActionRow = {
   category: string; recordType: string; recordId: number; reference: string; title: string; clientId?: number | null; clientCode?: string | null; owner: string; reason: string;
@@ -82,7 +83,7 @@ export function ActionQueue({ params, title = 'Needs immediate attention', clear
             { key: 'n', header: 'Next action', maxWidth: '24rem', render: r => <>{r.nextAction?.trim() || <span className="muted">None recorded</span>}<span className="hint pay-sub">{r.reason}{r.also.length > 0 && ` · also: ${r.also.join(', ')}`}</span></> }
           ]} />
         <div className="cc-queue-foot">
-          {shown.length > limit && <button className="linkbtn" onClick={() => setAll(v => !v)}>{all ? `Show the top ${limit}` : `Show all ${shown.length}`}</button>}
+          {shown.length > limit && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setAll(v => !v)}>{all ? `Show the top ${limit}` : `Show all ${shown.length}`}</Button>}
           <Link to={`/actions${qs(params)}`}>Open the full action list</Link>
           <span className="hint">Severity: overdue critical/high work, escalations past a target and unavailable environments are Critical. One row per record.</span>
         </div>

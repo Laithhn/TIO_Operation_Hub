@@ -16,6 +16,7 @@ import { MyReports, Templates } from './reporting/MyReports';
 import { ReportingOverview } from './reporting/Overview';
 import { exportAvailability } from './reporting/exportAvailability';
 import { apiError, download, scheduleWhen, size, STATUS_TONE, useAssignable, useReportZone, WEEKDAYS, type ExportJob, type Schedule } from './reporting/shared';
+import { Button } from '@vitip/web-framework/ui';
 
 /* ---------------------------------------------------------------------------------------------------------------------------
  * A62 (owner request, 22 Oct 2026): the Reporting Center. Everything the page shows comes from the server's report registry
@@ -187,8 +188,8 @@ function Catalog({ reports, onOpen, search, setSearch, category, setCategory, se
                 <div className="rc-card-foot">
                   <span className="rc-formats">{r.formats.filter(f => f.available).map(f => <span key={f.key} className="chip">{f.label}</span>)}{r.builder && <span className="chip">PDF (builder)</span>}</span>
                   <span className="rc-card-actions">
-                    <button className={r.builder ? 'btn' : 'btn btn-primary'} onClick={() => onOpen(r.key)} aria-label={`Configure ${r.name}`}>Configure</button>
-                    {r.builder && <Link className="btn btn-primary" to="/reporting-center/builder/cases" aria-label={`Build report: ${r.name}`}>Build report</Link>}
+                    <Button variant={r.builder ? 'secondary' : 'primary'} onClick={() => onOpen(r.key)} aria-label={`Configure ${r.name}`}>Configure</Button>
+                    {r.builder && <Button asChild><Link to="/reporting-center/builder/cases" aria-label={`Build report: ${r.name}`}>Build report</Link></Button>}
                   </span>
                 </div>
               </article>
@@ -290,7 +291,7 @@ function ReportWorkspace({ def, onBack, onHistory, initial }: { def: ReportDef; 
   return (
     <>
       <div className="rc-ws-head">
-        <button className="linkbtn" onClick={onBack}>← All reports</button>
+        <Button variant="link" size="sm" className="h-auto p-0" onClick={onBack}>← All reports</Button>
         <div className="rc-ws-title"><span className="rc-ic" aria-hidden="true"><Icon name={def.icon} size={20} /></span>
           <div><h2>{def.name}</h2><p className="hint">{def.category} · {def.description}</p></div></div>
         <ol className="rc-steps" aria-label="Export steps">
@@ -307,17 +308,17 @@ function ReportWorkspace({ def, onBack, onHistory, initial }: { def: ReportDef; 
         <div className="rc-apply">
           <FilterChips def={def} values={clean(draft)} onRemove={k => setDraft(d => ({ ...d, [k]: '' }))} />
           <div className="rc-apply-actions">
-            <button className="btn" onClick={reset} disabled={activeCount === 0 && applied === null}>Reset filters</button>
-            <button className="btn btn-primary" onClick={apply} disabled={invalidRange}>{applied === null ? 'Apply filters and preview' : dirty ? 'Apply changes' : 'Refresh preview'}</button>
+            <Button variant="secondary" onClick={reset} disabled={activeCount === 0 && applied === null}>Reset filters</Button>
+            <Button onClick={apply} disabled={invalidRange}>{applied === null ? 'Apply filters and preview' : dirty ? 'Apply changes' : 'Refresh preview'}</Button>
           </div>
         </div>
         <details className="rc-preset">
           <summary>Save these filters as a preset</summary>
           <div className="rc-preset-row">
             <TextInput label="Preset name" value={presetName} onChange={setPresetName} maxLength={80} />
-            <button className="btn" disabled={!presetName.trim() || !hasRight(me, 'ReportLibrary', 'Create')} onClick={savePreset}>Save preset</button>
-            {(presets.data?.length ?? 0) > 0 && <span className="hint">Your presets: {presets.data!.map(x => <span key={x.id} className="chip">{x.name} <button type="button" className="linkbtn" aria-label={`Delete preset ${x.name}`}
-              onClick={async () => { await del(`/reports/presets/${x.id}`); presets.refetch(); }}>×</button></span>)}</span>}
+            <Button variant="secondary" disabled={!presetName.trim() || !hasRight(me, 'ReportLibrary', 'Create')} onClick={savePreset}>Save preset</Button>
+            {(presets.data?.length ?? 0) > 0 && <span className="hint">Your presets: {presets.data!.map(x => <span key={x.id} className="chip">{x.name} <Button variant="link" size="sm" className="h-auto p-0" type="button" aria-label={`Delete preset ${x.name}`}
+              onClick={async () => { await del(`/reports/presets/${x.id}`); presets.refetch(); }}>×</Button></span>)}</span>}
           </div>
         </details>
       </Panel>
@@ -370,16 +371,16 @@ function ReportWorkspace({ def, onBack, onHistory, initial }: { def: ReportDef; 
           </fieldset>
           <details className="rc-columns">
             <summary>Columns: {cols.length} of {def.columns.length} in the export{cols.length !== def.columns.length && ' (changed)'}</summary>
-            <div className="rc-col-actions"><button className="linkbtn" onClick={() => setCols(def.columns.map(c => c.key))}>All, in the standard order</button></div>
+            <div className="rc-col-actions"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setCols(def.columns.map(c => c.key))}>All, in the standard order</Button></div>
             <ul className="rc-col-list">
               {cols.map((k, i) => { const c = def.columns.find(x => x.key === k)!; return (
                 <li key={k}><label className="check"><input type="checkbox" checked onChange={() => toggle(k, false)} disabled={cols.length === 1} /> {c.header}</label><span className="hint">{c.definition}</span>
-                  <span className="rc-move"><button className="linkbtn" aria-label={`Move ${c.header} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button><button className="linkbtn" aria-label={`Move ${c.header} down`} disabled={i === cols.length - 1} onClick={() => move(i, 1)}>↓</button></span></li>); })}
+                  <span className="rc-move"><Button variant="link" size="sm" className="h-auto p-0" aria-label={`Move ${c.header} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Button><Button variant="link" size="sm" className="h-auto p-0" aria-label={`Move ${c.header} down`} disabled={i === cols.length - 1} onClick={() => move(i, 1)}>↓</Button></span></li>); })}
               {def.columns.filter(c => !cols.includes(c.key)).map(c => <li key={c.key} className="off"><label className="check"><input type="checkbox" checked={false} onChange={() => toggle(c.key, true)} /> {c.header}</label><span className="hint">{c.definition}</span></li>)}
             </ul>
           </details>
           <div className="rc-generate">
-            <button className="btn btn-primary" onClick={generate} disabled={busy || dirty || p.total > p.limit || p.total === 0}>{busy ? <><span className="spin" /> Generating…</> : `Generate ${def.formats.find(f => f.key === format)?.label ?? ''}`}</button>
+            <Button onClick={generate} disabled={busy || dirty || p.total > p.limit || p.total === 0}>{busy ? <><span className="spin" /> Generating…</> : `Generate ${def.formats.find(f => f.key === format)?.label ?? ''}`}</Button>
             <span className="hint">{p.total === 0 ? 'Nothing to export with these filters.' : `${p.total.toLocaleString()} row(s) · the file is kept for download in the export history.`}</span>
           </div>
           {exportError && <div className="notice error" role="alert">{exportError}</div>}
@@ -392,12 +393,12 @@ function ReportWorkspace({ def, onBack, onHistory, initial }: { def: ReportDef; 
             <StatusBadge value={job.status} />
             {job.status === 'Completed' ? <>
               <div><b>{job.fileName}</b><div className="hint">{job.format.toUpperCase()} · {job.rowCount?.toLocaleString()} row(s) · {size(job.fileSize)} · generated {fmtDateTime(job.completedAt, zone)} · available until {fmtDateTime(job.expiresAt, zone)}</div></div>
-              {canDownloadReport(me, job.report) && <button className="btn btn-primary" onClick={() => download(job, toast)}><Icon name="download" size={14} /> Download</button>}
+              {canDownloadReport(me, job.report) && <Button onClick={() => download(job, toast)}><Icon name="download" size={14} /> Download</Button>}
             </> : <>
               <div><b>The export failed.</b><div className="hint">{job.error}</div></div>
-              {job.canRetry && exportAllowed && <button className="btn" onClick={retry} disabled={busy}>Retry</button>}
+              {job.canRetry && exportAllowed && <Button variant="secondary" onClick={retry} disabled={busy}>Retry</Button>}
             </>}
-            <button className="linkbtn" onClick={() => onHistory(job.id)}>View in export history</button>
+            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onHistory(job.id)}>View in export history</Button>
           </div>
           <p className="hint">Export reference {job.auditId} (kept in the audit trail).</p>
         </Panel>
@@ -430,7 +431,7 @@ function ExportDetails({ id, onClose }: { id: number; onClose: () => void }) {
             ['Columns', !columnsKnown ? 'Unavailable' : q.data?.columns?.length ? q.data.columns.join(', ') : 'All, standard order'], ['Audit reference', <code key="a">{j.auditId}</code>], ...(j.error ? [['Error', j.error] as [string, ReactNode]] : [])] as [string, ReactNode][])
             .map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
-        <div className="form-actions"><button className="btn" onClick={onClose}>Close</button>{j.canDownload && canDownloadReport(me, j.report) && <button className="btn btn-primary" onClick={() => download(j, toast)}>Download</button>}</div>
+        <div className="form-actions"><Button variant="secondary" onClick={onClose}>Close</Button>{j.canDownload && canDownloadReport(me, j.report) && <Button onClick={() => download(j, toast)}>Download</Button>}</div>
       </>}
     </Dialog>
   );
@@ -475,7 +476,7 @@ function History({ reports, focus }: { reports: ReportDef[]; focus?: number }) {
       <DataTable<ExportJob> rowKey={r => r.id} rows={q.data?.items} loading={q.isLoading} error={q.error} empty={filtered ? 'nomatch' : 'none'} caption="Export history" tools={false}
         sort={f.sort} onSort={s => set({ sort: s })} pageSize={100}
         columns={[
-          { key: 'report', header: 'Report', sort: 'report', render: r => <><button className="linkbtn" onClick={() => setDetails(r.id)}>{r.reportName}</button><div className="hint">{r.filterSummary || 'No filters'}</div></> },
+          { key: 'report', header: 'Report', sort: 'report', render: r => <><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setDetails(r.id)}>{r.reportName}</Button><div className="hint">{r.filterSummary || 'No filters'}</div></> },
           { key: 'user', header: 'Generated by', render: r => <>{r.user}<div className="hint">{r.source}</div></> },
           { key: 'at', header: 'Date & time', sort: 'requestedAt', render: r => fmtDateTime(r.requestedAt) },
           { key: 'format', header: 'Format', render: r => <span className="chip">{r.format.toUpperCase()}</span> },
@@ -486,13 +487,13 @@ function History({ reports, focus }: { reports: ReportDef[]; focus?: number }) {
           { key: 'expires', header: 'Expires', render: r => r.status === 'Completed' && r.expiresAt ? fmtDateTime(r.expiresAt) : <span className="muted">—</span> },
           { key: 'size', header: 'File size', className: 'num', render: r => size(r.fileSize) },
           { key: 'actions', header: 'Actions', className: 'row-actions', render: r => <span className="rc-row-actions">
-            {r.canDownload && canDownloadReport(me, r.report) && <button className="linkbtn" onClick={() => download(r, toast, () => {
+            {r.canDownload && canDownloadReport(me, r.report) && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => download(r, toast, () => {
               void qc.invalidateQueries({ queryKey: ['report-history'] });
               void qc.invalidateQueries({ queryKey: ['report-export', r.id] });
-            })}>Download</button>}
-            <button className="linkbtn" onClick={() => setDetails(r.id)}>Details</button>
-            {canMaintain && r.canCancel && <button className="linkbtn" onClick={() => cancel(r)}>Cancel</button>}
-            {canMaintain && r.canRetry && canExportReport(me, r.report) && <button className="linkbtn" onClick={() => retry(r)}>Retry</button>}</span> }
+            })}>Download</Button>}
+            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setDetails(r.id)}>Details</Button>
+            {canMaintain && r.canCancel && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => cancel(r)}>Cancel</Button>}
+            {canMaintain && r.canRetry && canExportReport(me, r.report) && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => retry(r)}>Retry</Button>}</span> }
         ]} />
       {q.data && <Pager page={q.data.page} pageSize={q.data.pageSize} total={q.data.totalCount} onPage={p => setF(x => ({ ...x, page: p }))} onSize={s => setF(x => ({ ...x, page: 1, pageSize: s }))} />}
       {details !== null && <ExportDetails id={details} onClose={() => setDetails(null)} />}
@@ -553,7 +554,7 @@ function ScheduleDialog({ reports, edit, onClose }: { reports: ReportDef[]; edit
         {fe('recipientIds') && <div className="err">{fe('recipientIds')}</div>}
       </fieldset>
       {def && <><h3 className="rc-sub">Filters</h3><FilterFields def={def} values={filters} onChange={(k, x) => setFilters(f => ({ ...f, [k]: x }))} errors={filterErrors(error)} /></>}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : s ? 'Save schedule' : 'Create schedule'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? 'Saving…' : s ? 'Save schedule' : 'Create schedule'}</Button></div>
     </Dialog>
   );
 }
@@ -571,10 +572,10 @@ function ScheduleRuns({ s, onClose }: { s: Schedule; onClose: () => void }) {
           { key: 'at', header: 'Run', render: r => fmtDateTime(r.requestedAt) }, { key: 'user', header: 'Recipient', render: r => r.user },
           { key: 'status', header: 'Status', render: r => <><Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>{r.status}</Badge>{r.error && <div className="hint err">{r.error}</div>}</> },
           { key: 'rows', header: 'Records', className: 'num', render: r => r.rowCount ?? '—' },
-          { key: 'dl', header: '', render: r => r.canDownload && canDownloadReport(me, r.report) ? <button className="linkbtn" onClick={() => download(r, toast)}>Download</button> : null }
+          { key: 'dl', header: '', render: r => r.canDownload && canDownloadReport(me, r.report) ? <Button variant="link" size="sm" className="h-auto p-0" onClick={() => download(r, toast)}>Download</Button> : null }
         ]} />
       {q.data && q.data.totalCount > 10 && <Pager page={q.data.page} pageSize={10} total={q.data.totalCount} onPage={setPage} onSize={() => {}} />}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Close</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Close</Button></div>
     </Dialog>
   );
 }
@@ -590,8 +591,8 @@ function PickSaved({ onPick, onClose }: { onPick: (r: { id: number; name: string
       {list.isLoading && <StateMessage kind="loading" />}
       {list.data?.length === 0 && <StateMessage kind="none">You have no saved reports yet. <Link to="/reporting-center/builder/cases">Build and save a tickets report</Link> first.</StateMessage>}
       {!!list.data?.length && <SelectInput label="Saved report" value={id} onChange={setId} options={list.data.map(r => ({ value: String(r.id), label: r.isOwner ? r.name : `${r.name} (${r.owner})` }))} />}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={!id} onClick={() => { const r = list.data!.find(x => String(x.id) === id)!; onPick({ id: r.id, name: r.name }); }}>Continue</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button disabled={!id} onClick={() => { const r = list.data!.find(x => String(x.id) === id)!; onPick({ id: r.id, name: r.name }); }}>Continue</Button></div>
     </Dialog>
   );
 }
@@ -620,8 +621,8 @@ function Schedules({ reports, creating, setCreating }: { reports: ReportDef[]; c
   };  return (
     <>
       <div className="rc-sched-head"><p className="hint">Your scheduled reports. Files are generated at the chosen local time and kept in each recipient's export history.</p>
-        <span className="rc-row-actions"><button disabled={!canCreate} className="btn" onClick={() => setPickSaved(true)}>+ Schedule a saved report</button>
-          <button disabled={!canCreate} className="btn btn-primary" onClick={() => setCreating(true)}>+ Schedule report</button></span></div>
+        <span className="rc-row-actions"><Button variant="secondary" disabled={!canCreate} onClick={() => setPickSaved(true)}>+ Schedule a saved report</Button>
+          <Button disabled={!canCreate} onClick={() => setCreating(true)}>+ Schedule report</Button></span></div>
       <DataTable<Schedule> rowKey={r => r.id} rows={q.data} loading={q.isLoading} error={q.error} tools={false} caption="Scheduled reports" empty="none"
         columns={[
           { key: 'name', header: 'Name', render: r => <><b>{r.name}</b><div className="hint">{r.builder ? <>Saved report: <Link to={`/reporting-center/builder/cases?report=${r.savedReportId}`}>{r.reportName}</Link></> : <>{r.reportName}{r.filterSummary ? ` · ${r.filterSummary}` : ''}</>}</div></> },
@@ -632,11 +633,11 @@ function Schedules({ reports, creating, setCreating }: { reports: ReportDef[]; c
           { key: 'last', header: 'Last run', render: r => r.lastRunAt ? <>{fmtDateTime(r.lastRunAt)}<div className="hint">{r.lastOutcome}</div></> : <span className="muted">Not yet run</span> },
           { key: 'active', header: 'Status', render: r => <Badge tone={r.isActive ? 'good' : 'neutral'}>{r.isActive ? 'Active' : 'Paused'}</Badge> },
           { key: 'actions', header: 'Actions', className: 'row-actions', render: r => <span className="rc-row-actions">
-            <button disabled={!canMaintain} className="linkbtn" onClick={() => openEdit(r)}>Edit</button>
-            {r.isActive ? <button disabled={!canMaintain} className="linkbtn" onClick={() => act(() => post(`/reports/schedules/${r.id}/pause`), 'Schedule paused.')}>Pause</button>
-              : <button disabled={!canMaintain} className="linkbtn" onClick={() => act(() => post(`/reports/schedules/${r.id}/resume`), 'Schedule resumed.')}>Resume</button>}
-            <button className="linkbtn" onClick={() => setRuns(r)}>Runs</button>
-            <button disabled={!canDelete} className="linkbtn err" onClick={() => setRemove(r)}>Delete</button></span> }
+            <Button variant="link" size="sm" className="h-auto p-0" disabled={!canMaintain} onClick={() => openEdit(r)}>Edit</Button>
+            {r.isActive ? <Button variant="link" size="sm" className="h-auto p-0" disabled={!canMaintain} onClick={() => act(() => post(`/reports/schedules/${r.id}/pause`), 'Schedule paused.')}>Pause</Button>
+              : <Button variant="link" size="sm" className="h-auto p-0" disabled={!canMaintain} onClick={() => act(() => post(`/reports/schedules/${r.id}/resume`), 'Schedule resumed.')}>Resume</Button>}
+            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setRuns(r)}>Runs</Button>
+            <Button variant="link" size="sm" className="h-auto p-0 text-destructive" disabled={!canDelete} onClick={() => setRemove(r)}>Delete</Button></span> }
         ]} />
       {(creating || edit) && <ScheduleDialog reports={reports} edit={edit ?? undefined} onClose={() => { setCreating(false); setEdit(null); }} />}
       {pickSaved && <PickSaved onClose={() => setPickSaved(false)} onPick={r => { setPickSaved(false); setNewSaved(r); }} />}
@@ -647,8 +648,8 @@ function Schedules({ reports, creating, setCreating }: { reports: ReportDef[]; c
       {runs && <ScheduleRuns s={runs} onClose={() => setRuns(null)} />}
       {remove && <Dialog title="Delete scheduled report" onClose={() => setRemove(null)}>
         <p>Delete <b>{remove.name}</b>? No further runs are made. Files already generated stay in each recipient's export history until they expire.</p>
-        <div className="form-actions"><button className="btn" onClick={() => setRemove(null)}>Cancel</button>
-          <button className="btn btn-danger" onClick={async () => { await act(() => del(`/reports/schedules/${remove.id}`), 'Schedule deleted.'); setRemove(null); }}>Delete schedule</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={() => setRemove(null)}>Cancel</Button>
+          <Button variant="destructive" onClick={async () => { await act(() => del(`/reports/schedules/${remove.id}`), 'Schedule deleted.'); setRemove(null); }}>Delete schedule</Button></div>
       </Dialog>}
     </>
   );
@@ -711,7 +712,7 @@ export function Reports() {
   const refreshing = useIsFetching({ predicate: q => /^(report-|rc-|rb-)/.test(String(q.queryKey[0])) }) > 0;
   // GUI-01: the hub's own access-denied page with a way back; the server refuses the report endpoints to this user as well.
   if (!canExport(me)) return <><PageHead title="Reporting Center" /><Restricted need="The Reporting Center needs the Export files right." />
-    <p className="rc-back"><Link className="btn" to="/">Back to the dashboard</Link></p></>;
+    <p className="rc-back"><Button asChild variant="secondary"><Link to="/">Back to the dashboard</Link></Button></p></>;
   const legacy = area === '' ? legacyTarget(loc.search) : null;
   if (legacy) return <Navigate to={legacy} replace />;
   const a = AREAS[area];
@@ -722,9 +723,9 @@ export function Reports() {
       <PageHead title="Reporting Center" crumbs={area ? [{ to: '/reporting-center', label: 'Reporting Center' }, ...(area === 'builder/cases' ? [{ to: '/reporting-center/library', label: 'Report library' }] : []), { label: a?.label ?? 'Not found' }] : undefined}
         sub={a?.sub ?? 'Generate operational reports, analyze performance, and manage data exports.'}
         actions={<>
-          <button className="btn" disabled={refreshing} onClick={() => qc.invalidateQueries({ predicate: q => /^(report-|rc-|rb-)/.test(String(q.queryKey[0])) })}>{refreshing ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</button>
-          <button disabled={!canSchedule} className="btn" onClick={() => { nav('/reporting-center/schedules'); setCreating(true); }}>Schedule report</button>
-          <button disabled={!canBuild} className="btn btn-primary" onClick={() => nav('/reporting-center/builder/cases')}>+ Create report</button>
+          <Button variant="secondary" disabled={refreshing} onClick={() => qc.invalidateQueries({ predicate: q => /^(report-|rc-|rb-)/.test(String(q.queryKey[0])) })}>{refreshing ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</Button>
+          <Button variant="secondary" disabled={!canSchedule} onClick={() => { nav('/reporting-center/schedules'); setCreating(true); }}>Schedule report</Button>
+          <Button disabled={!canBuild} onClick={() => nav('/reporting-center/builder/cases')}>+ Create report</Button>
         </>} />
       <Routes>
         <Route index element={<ReportingOverview />} />

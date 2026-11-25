@@ -14,6 +14,7 @@ import { HistoryPanel, toNum, useClientOptions } from './common';
 import { AttachmentsWorkspace } from './attachments/AttachmentsWorkspace';
 import { MyNotesPanel } from './Notes';
 import { APPROVAL_LIST, PaymentMilestoneTable, WORK_LIST, type PaymentMilestone } from './PaymentMilestones';
+import { Button } from '@vitip/web-framework/ui';
 
 // CLI-04 contracts with recorded SLA terms. Targets are what the contract says; the hub never measures them or calculates compliance.
 // A27: every contract belongs to a project; the project gives the client and the covered products, and its page shows its contracts.
@@ -77,15 +78,15 @@ export function ContractList() {
       <PageHead title="Projects & contracts" crumbs={[{ to: '/clients', label: 'Clients' }, { to: '/projects', label: 'Projects & contracts' }, { label: 'Contract register' }]}
         sub="Every contract of every project: recorded terms, renewal dates and SLA targets. Targets are what the contract states; tickets linked to a contract are measured against them."
         actions={<>
-          {canExportReport(me, 'contracts') && <button className="btn" onClick={() => exportCsv('contracts', f)}>Export CSV</button>}
-          {canLead && <Link className="btn btn-primary" to={`/contracts/new${f.clientId ? `?clientId=${f.clientId}` : ''}`}>+ New contract</Link>}
+          {canExportReport(me, 'contracts') && <Button variant="secondary" onClick={() => exportCsv('contracts', f)}>Export CSV</Button>}
+          {canLead && <Button asChild><Link to={`/contracts/new${f.clientId ? `?clientId=${f.clientId}` : ''}`}>+ New contract</Link></Button>}
         </>} />
       <ProjectTabs value="contracts" />
       <div className="toolbar">
         <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v, page: '1' })} options={clients} empty="All authorized clients" />
         <SelectInput label="Renewal" value={f.renewal} onChange={v => set({ renewal: v, page: '1' })} options={RENEWAL_FILTERS} empty="Any" />
         <SelectInput label="Type" value={f.type} onChange={v => set({ type: v, page: '1' })} options={T.filterOptions('ContractType')} empty="Any" />
-        {f.country && <span className="chip" style={{ alignSelf: 'end', marginBottom: 6 }}>Country: {f.country} <button className="linkbtn" onClick={() => set({ country: '' })} aria-label="Clear country filter">✕</button></span>}
+        {f.country && <span className="chip" style={{ alignSelf: 'end', marginBottom: 6 }}>Country: {f.country} <Button variant="link" size="sm" className="h-auto p-0" onClick={() => set({ country: '' })} aria-label="Clear country filter">✕</Button></span>}
       </div>
       <DataTable<Row> rowKey={c => c.id} rows={q.data?.items} loading={q.isLoading} error={q.error} empty={filtered ? 'nomatch' : 'none'} sort={f.sort} onSort={s => set({ sort: s })} caption="Contracts"
         columns={[
@@ -116,8 +117,8 @@ export function ClientContracts({ clientId, canCreate }: { clientId: number; can
   const q = useQuery({ queryKey: ['contracts', { clientId, status: '' }], queryFn: () => get<Paged<Row>>(`/contracts?clientId=${clientId}&pageSize=100`) });
   return (
     <Panel title="Contracts & SLAs" pad={false} actions={<>
-      <Link className="btn" to={`/contracts?clientId=${clientId}`}>Open list</Link>
-      {canCreate && <Link className="btn btn-primary" to={`/contracts/new?clientId=${clientId}`}>+ Contract</Link>}
+      <Button asChild variant="secondary"><Link to={`/contracts?clientId=${clientId}`}>Open list</Link></Button>
+      {canCreate && <Button asChild><Link to={`/contracts/new?clientId=${clientId}`}>+ Contract</Link></Button>}
     </>}>
       <DataTable<Row> rowKey={c => c.id} rows={q.data?.items} loading={q.isLoading} error={q.error} caption="Client contracts"
         columns={[
@@ -151,9 +152,9 @@ export function ContractDetail() {
           crumbs={[{ to: '/clients', label: 'Clients' }, { to: `/clients/${c.client.id}`, label: c.client.code }, { to: `/projects/${c.project.id}`, label: c.project.code }, { label: c.ref }]}
           sub={<><StatusBadge value={c.status} /> <RenewalBadge state={c.renewalState} /> {c.renewalNote && <span className="muted">{c.renewalNote}</span>}</>}
           actions={<>
-            {c.permissions.canEdit && <Link className="btn btn-primary" to={`/contracts/${c.id}/edit`}>Edit</Link>}
-            {canRenew && <Link className="btn" to={`/contracts/new?renewFrom=${c.id}`}>Renew contract</Link>}
-            {c.permissions.canArchive && c.status !== 'Active' && <button className="btn" onClick={() => setArchive(true)}>Archive</button>}
+            {c.permissions.canEdit && <Button asChild><Link to={`/contracts/${c.id}/edit`}>Edit</Link></Button>}
+            {canRenew && <Button asChild variant="secondary"><Link to={`/contracts/new?renewFrom=${c.id}`}>Renew contract</Link></Button>}
+            {c.permissions.canArchive && c.status !== 'Active' && <Button variant="secondary" onClick={() => setArchive(true)}>Archive</Button>}
           <DeleteAction button path={`/contracts/${c.id}`} what={`contract ${c.ref}`} afterTo={'/contracts'} /></>} />
         <ContractSummary c={c} />
         <SectionNav label="Contract sections" items={[
@@ -283,7 +284,7 @@ function PenaltyAssessments({ contractId, clauses }: { contractId: number; claus
       setError(e instanceof ApiError ? e : new ApiError(0, { title: 'Could not confirm the assessment. Please retry.' }));
     } finally { setBusy(false); }
   };
-  return <Panel title="Penalty assessments" pad={false} actions={canReview && <button className="btn" disabled={busy || !reason.trim()} onClick={() => void recalculate()}>Recalculate</button>}>
+  return <Panel title="Penalty assessments" pad={false} actions={canReview && <Button variant="secondary" disabled={busy || !reason.trim()} onClick={() => void recalculate()}>Recalculate</Button>}>
     <p className="hint" style={{ padding: '8px 12px 0' }}>Indicative contractual amounts only. Different recorded rates or caps are assessed separately and require review. Superseded assessments have no current charge; earlier values remain in change history. The hub does not issue credits or invoices.</p>
     {canReview && <div style={{ padding: '8px 12px' }}><TextInput label="Reason for recalculation or confirmation" required value={reason} onChange={setReason} /></div>}
     <FormError error={error} fields={[]} />
@@ -301,7 +302,7 @@ function PenaltyAssessments({ contractId, clauses }: { contractId: number; claus
         { key: 'uncapped', header: 'Uncapped', className: 'num', render: row => new Intl.NumberFormat(undefined, { style: 'currency', currency: row.currency }).format(row.uncappedAmount) },
         { key: 'assessed', header: 'Assessed', className: 'num', render: row => new Intl.NumberFormat(undefined, { style: 'currency', currency: row.currency }).format(row.amount) },
         { key: 'review', header: 'Review', render: row => <>{row.reviewState}{row.reviewedAt && <div className="hint">{fmtDate(row.reviewedAt)} · {row.reviewReason}</div>}</> },
-        { key: 'action', header: 'Action', render: row => canReview && row.reviewState === 'NeedsReview' && <button className="linkbtn" disabled={busy || !reason.trim()} onClick={() => void confirm(row)}>Confirm</button> }
+        { key: 'action', header: 'Action', render: row => canReview && row.reviewState === 'NeedsReview' && <Button variant="link" size="sm" className="h-auto p-0" disabled={busy || !reason.trim()} onClick={() => void confirm(row)}>Confirm</Button> }
       ]} />}
   </Panel>;
 }
@@ -434,7 +435,7 @@ export function ContractForm() {
           </fieldset>
         </div>
       </Panel>
-      <Panel title="SLA targets (recorded)" actions={unused.length > 0 && <button className="btn" onClick={() => f.set('targets', [...f.values.targets, { priority: unused[0], response: '', resolution: '', unit: 'h', basis: 'SupportHours', notes: '' }])}>+ Target</button>}>
+      <Panel title="SLA targets (recorded)" actions={unused.length > 0 && <Button variant="secondary" onClick={() => f.set('targets', [...f.values.targets, { priority: unused[0], response: '', resolution: '', unit: 'h', basis: 'SupportHours', notes: '' }])}>+ Target</Button>}>
         <p className="hint">One row per priority, as written in the contract. Tickets linked to this contract are timed against the target for their priority; changes apply to tickets linked from now on.</p>
         <label className="check" style={{ margin: '8px 0' }}><input type="checkbox" checked={f.values.slaPauseWhileWaitingOnCustomer} onChange={e => f.set('slaPauseWhileWaitingOnCustomer', e.target.checked)} /> Pause the SLA clock while a ticket waits on the customer</label>
         {f.values.targets.length === 0 ? <StateMessage kind="none">No SLA targets recorded.</StateMessage> : (
@@ -449,7 +450,7 @@ export function ContractForm() {
                   <td><select className="input" aria-label={`Row ${i + 1} unit`} value={t.unit} onChange={e => setTarget(i, { unit: e.target.value as 'min' | 'h' })}><option value="h">hours</option><option value="min">minutes</option></select></td>
                   <td><select className="input" aria-label={`Row ${i + 1} clock`} value={t.basis} onChange={e => setTarget(i, { basis: e.target.value })}>{bases.map(b => <option key={b} value={b}>{b === 'SupportHours' ? 'Support hours' : b === 'CalendarHours' ? 'Calendar (24×7)' : 'Unknown'}</option>)}</select></td>
                   <td><input className="input" aria-label={`Row ${i + 1} notes`} value={t.notes} onChange={e => setTarget(i, { notes: e.target.value })} /></td>
-                  <td><button className="linkbtn" onClick={() => f.set('targets', f.values.targets.filter((_, n) => n !== i))} aria-label={`Remove row ${i + 1}`}>Remove</button></td>
+                  <td><Button variant="link" size="sm" className="h-auto p-0" onClick={() => f.set('targets', f.values.targets.filter((_, n) => n !== i))} aria-label={`Remove row ${i + 1}`}>Remove</Button></td>
                 </tr>
               ))}
             </tbody>
@@ -457,7 +458,7 @@ export function ContractForm() {
         )}
         {Object.entries(f.error?.errors ?? {}).filter(([k]) => k.startsWith('slaTargets')).map(([k, v]) => <div key={k} className="err">{v.join(' ')}</div>)}
       </Panel>
-      <Panel title="Penalties" actions={<button className="btn" disabled={!f.values.currency} onClick={() => f.set('penalties', [...f.values.penalties, { name: '', trigger: 'ResponseSlaBreached', calculation: 'FixedPerBreach', fixedAmount: '', percentage: '', referenceAmount: '', monthlyCap: '', billingTimeZone: '' }])}>+ Clause</button>}>
+      <Panel title="Penalties" actions={<Button variant="secondary" disabled={!f.values.currency} onClick={() => f.set('penalties', [...f.values.penalties, { name: '', trigger: 'ResponseSlaBreached', calculation: 'FixedPerBreach', fixedAmount: '', percentage: '', referenceAmount: '', monthlyCap: '', billingTimeZone: '' }])}>+ Clause</Button>}>
         <p className="hint">Recorded contractual terms. Breaches can be reviewed as indicative amounts; this does not issue credits or invoices. Currency is {f.values.currency || 'selected above'}.</p>
         {f.values.penalties.map((p, i) => <div className="form-grid" key={i} style={{ borderBottom: '1px solid var(--line)', padding: '10px 0' }}>
           <TextInput label="Clause name" required value={p.name} onChange={v => f.set('penalties', f.values.penalties.map((x,n) => n === i ? { ...x, name: v } : x))} />
@@ -466,15 +467,15 @@ export function ContractForm() {
           {p.calculation === 'FixedPerBreach' ? <TextInput label={`Amount (${f.values.currency})`} type="number" value={p.fixedAmount} onChange={v => f.set('penalties', f.values.penalties.map((x,n) => n === i ? { ...x, fixedAmount: v } : x))} /> : <><TextInput label="Percentage" type="number" value={p.percentage} onChange={v => f.set('penalties', f.values.penalties.map((x,n) => n === i ? { ...x, percentage: v } : x))} /><TextInput label={`Reference amount (${f.values.currency})`} type="number" value={p.referenceAmount} onChange={v => f.set('penalties', f.values.penalties.map((x,n) => n === i ? { ...x, referenceAmount: v } : x))} /></>}
           <TextInput label={`Monthly cap (${f.values.currency}, optional)`} type="number" value={p.monthlyCap} onChange={v => f.set('penalties', f.values.penalties.map((x,n) => n === i ? { ...x, monthlyCap: v, billingTimeZone: v ? x.billingTimeZone : '' } : x))} />
           {!!p.monthlyCap && <TimeZoneSelect label="Billing time zone" value={p.billingTimeZone} onChange={v => f.set('penalties', f.values.penalties.map((x,n) => n === i ? { ...x, billingTimeZone: v } : x))} />}
-          <button className="linkbtn" onClick={() => f.set('penalties', f.values.penalties.filter((_,n) => n !== i))}>Remove clause</button>
+          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => f.set('penalties', f.values.penalties.filter((_,n) => n !== i))}>Remove clause</Button>
           {Object.entries(f.error?.errors ?? {}).filter(([k]) => k.toLowerCase().startsWith(`penaltyclauses[${i}]`)).map(([k, v]) => <div className="err wide" key={k}>{v.join(' ')}</div>)}
         </div>)}
         {f.values.penalties.length === 0 && <StateMessage kind="none">No penalty clauses recorded.</StateMessage>}
       </Panel>
       <ContractTermsEditor v={f.values} set={(k, x) => f.set(k as never, x as never)} errors={f.error?.errors ?? {}} />
       <div className="form-actions" style={{ justifyContent: 'flex-start' }}>
-        <button className="btn btn-primary" disabled={f.busy} onClick={save}>Save contract</button>
-        <button className="btn" onClick={() => nav(-1)}>Cancel</button>
+        <Button disabled={f.busy} onClick={save}>Save contract</Button>
+        <Button variant="secondary" onClick={() => nav(-1)}>Cancel</Button>
       </div>
     </>
   );
@@ -507,9 +508,9 @@ export function ProjectDetail() {
         crumbs={[{ to: '/clients', label: 'Clients' }, { to: `/clients/${p.clientId}`, label: p.clientCode }, { to: `/projects?clientId=${p.clientId}`, label: 'Projects & contracts' }, { label: p.code }]}
         sub={<><StatusBadge value={p.status} /> <span className="muted">{p.clientName}</span></>}
         actions={<>
-          {p.permissions.canEdit && <button className="btn" onClick={() => setDialog('edit')}>Edit project</button>}
-          {p.permissions.canAddContract && <Link className="btn btn-primary" to={`/contracts/new?projectId=${p.id}&clientId=${p.clientId}`}>+ Contract</Link>}
-          {p.permissions.canArchive && <button className="btn btn-danger" onClick={() => setDialog('archive')}>Archive</button>}
+          {p.permissions.canEdit && <Button variant="secondary" onClick={() => setDialog('edit')}>Edit project</Button>}
+          {p.permissions.canAddContract && <Button asChild><Link to={`/contracts/new?projectId=${p.id}&clientId=${p.clientId}`}>+ Contract</Link></Button>}
+          {p.permissions.canArchive && <Button variant="destructive" onClick={() => setDialog('archive')}>Archive</Button>}
         <DeleteAction button path={`/projects/${p.id}`} what={`project ${p.code}`} afterTo={'/projects'} /></>} />
       <div className="cols">
         <Panel title="Project">
@@ -577,9 +578,9 @@ function SupportHoursField({ v, set, error }: { v: SupportV; set: (k: keyof Supp
           <div className="day-chips" role="group" aria-label="Support days">
             {WEEK.map(d => <button key={d} type="button" aria-pressed={v.supportDays.includes(d)} onClick={() => toggle(d)} title={d}>{d.slice(0, 3)}</button>)}
             <span className="presets">
-              <button type="button" className="linkbtn" onClick={() => preset(WEEK.slice(0, 5))}>Sun–Thu</button>
-              <button type="button" className="linkbtn" onClick={() => preset(WEEK.slice(1, 6))}>Mon–Fri</button>
-              <button type="button" className="linkbtn" onClick={() => preset([...WEEK])}>Every day</button>
+              <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => preset(WEEK.slice(0, 5))}>Sun–Thu</Button>
+              <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => preset(WEEK.slice(1, 6))}>Mon–Fri</Button>
+              <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => preset([...WEEK])}>Every day</Button>
             </span>
           </div>
           <div className="time-range">
@@ -612,11 +613,11 @@ function ContractTermsEditor({ v, set, errors }: { v: TermsV; set: (k: keyof Ter
   const pct = v.payments.reduce((a, x) => a + (Number(x.percentage) || 0), 0);
   const curOpts = [...CURRENCIES, ...(v.currency && !CURRENCIES.includes(v.currency) ? [v.currency] : [])].map(c => ({ value: c, label: `${c} · ${currencyName(c)}` }));
   const order = (k: 'milestones' | 'fees' | 'payments', i: number, n: number) => <span className="nowrap order-btns">
-    <button type="button" className="linkbtn" onClick={() => move(k, i, -1)} disabled={i === 0} aria-label={`Move row ${i + 1} up`}>▲</button>
-    <button type="button" className="linkbtn" onClick={() => move(k, i, 1)} disabled={i === n - 1} aria-label={`Move row ${i + 1} down`}>▼</button></span>;
+    <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => move(k, i, -1)} disabled={i === 0} aria-label={`Move row ${i + 1} up`}>▲</Button>
+    <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => move(k, i, 1)} disabled={i === n - 1} aria-label={`Move row ${i + 1} down`}>▼</Button></span>;
   return (
     <>
-      <Panel title="Delivery schedule" actions={<button className="btn" onClick={() => set('milestones', [...v.milestones, { phase: '', description: '', completionPercent: '', date: '' }])}>+ Phase</button>}>
+      <Panel title="Delivery schedule" actions={<Button variant="secondary" onClick={() => set('milestones', [...v.milestones, { phase: '', description: '', completionPercent: '', date: '' }])}>+ Phase</Button>}>
         {v.milestones.length === 0 ? <StateMessage kind="none">No delivery phases recorded.</StateMessage> : (
           <table className="grid terms-edit"><thead><tr><th /><th>Phase</th><th>Description</th><th className="num">Completion %</th><th>Date</th><th /></tr></thead>
             <tbody>{v.milestones.map((m, i) => (
@@ -626,12 +627,12 @@ function ContractTermsEditor({ v, set, errors }: { v: TermsV; set: (k: keyof Ter
                 <td><input className="input" aria-label={`Phase ${i + 1} description`} value={m.description} onChange={e => upd('milestones', i, { description: e.target.value })} /></td>
                 <td className="num"><input className="input pct" type="number" min="0" max="100" aria-label={`Phase ${i + 1} completion percentage`} value={m.completionPercent} onChange={e => upd('milestones', i, { completionPercent: e.target.value })} /></td>
                 <td><input className="input" type="date" aria-label={`Phase ${i + 1} date`} value={m.date} onChange={e => upd('milestones', i, { date: e.target.value })} /></td>
-                <td><button type="button" className="linkbtn" onClick={() => del('milestones', i)} aria-label={`Remove phase ${i + 1}`}>Remove</button></td>
+                <td><Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => del('milestones', i)} aria-label={`Remove phase ${i + 1}`}>Remove</Button></td>
               </tr>))}</tbody></table>
         )}
         {rowErrors(errors, 'milestones')}
       </Panel>
-      <Panel title="Fees and costs" actions={<button className="btn" onClick={() => set('fees', [...v.fees, { description: '', unit: '', quantity: '', unitPrice: '' }])}>+ Line</button>}>
+      <Panel title="Fees and costs" actions={<Button variant="secondary" onClick={() => set('fees', [...v.fees, { description: '', unit: '', quantity: '', unitPrice: '' }])}>+ Line</Button>}>
         <div className="form-grid" style={{ marginBottom: 8 }}>
           <SelectInput label="Currency" value={v.currency} onChange={x => set('currency', x)} options={curOpts} empty="— Select —" error={errors.currency?.[0] ?? errors.Currency?.[0]}
             hint="Used for the fees and the payment amounts of this contract." />
@@ -646,14 +647,14 @@ function ContractTermsEditor({ v, set, errors }: { v: TermsV; set: (k: keyof Ter
                 <td className="num"><input className="input qty" type="number" min="0" step="any" aria-label={`Fee ${i + 1} quantity`} value={x.quantity} onChange={e => upd('fees', i, { quantity: e.target.value })} placeholder="1" /></td>
                 <td className="num"><input className="input money" type="number" min="0" step="0.01" aria-label={`Fee ${i + 1} unit price`} value={x.unitPrice} onChange={e => upd('fees', i, { unitPrice: e.target.value })} /></td>
                 <td className="num nowrap">{x.unitPrice ? money((Number(x.unitPrice) || 0) * (x.quantity.trim() ? Number(x.quantity) || 0 : 1), v.currency) : ''}</td>
-                <td><button type="button" className="linkbtn" onClick={() => del('fees', i)} aria-label={`Remove fee ${i + 1}`}>Remove</button></td>
+                <td><Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => del('fees', i)} aria-label={`Remove fee ${i + 1}`}>Remove</Button></td>
               </tr>))}</tbody>
             <tfoot><tr><td colSpan={5} className="num"><b>Total</b></td><td className="num nowrap"><b>{money(total, v.currency)}</b></td><td /></tr></tfoot></table>
         )}
         <datalist id="fee-units">{['year', 'month', 'licence', 'man-day', 'hour', 'site', 'server', 'lump sum'].map(u => <option key={u} value={u} />)}</datalist>
         {rowErrors(errors, 'fees')}
       </Panel>
-      <Panel title="Payment milestones" actions={<button className="btn" onClick={() => set('payments', [...v.payments, { condition: '', percentage: '', amount: '', dueDate: '', status: 'Pending', paidOn: '', notes: '', invoiceDate: '', invoiceNumber: '', workStatus: '', clientApproval: '', amountReceived: '' }])}>+ Milestone</button>}>
+      <Panel title="Payment milestones" actions={<Button variant="secondary" onClick={() => set('payments', [...v.payments, { condition: '', percentage: '', amount: '', dueDate: '', status: 'Pending', paidOn: '', notes: '', invoiceDate: '', invoiceNumber: '', workStatus: '', clientApproval: '', amountReceived: '' }])}>+ Milestone</Button>}>
         <p className="hint" style={{ marginTop: 0 }}>Open payments with a planned invoice date are announced in the notifications ahead of time (Administration → Settings → Contracts.PaymentReminderDays) and again when overdue.
           The invoice, work status, approval and receipt of a milestone can also be updated later from the contract page with <b>Update</b>, without editing the contract.</p>
         {v.payments.length === 0 ? <StateMessage kind="none">No payment milestones recorded.</StateMessage> : (
@@ -682,7 +683,7 @@ function ContractTermsEditor({ v, set, errors }: { v: TermsV; set: (k: keyof Ter
                   placeholder={x.status === 'Paid' && x.amount ? x.amount : ''} /></td>
                 <td className="num nowrap">{out ? money(out, v.currency) : '-'}</td>
                 <td><input className="input" aria-label={`Payment ${i + 1} notes`} value={x.notes} maxLength={1000} onChange={e => upd('payments', i, { notes: e.target.value })} /></td>
-                <td><button type="button" className="linkbtn" onClick={() => del('payments', i)} aria-label={`Remove payment ${i + 1}`}>Remove</button></td>
+                <td><Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => del('payments', i)} aria-label={`Remove payment ${i + 1}`}>Remove</Button></td>
               </tr>);
             })}</tbody>
             <tfoot><tr><td /><td /><td colSpan={2} className="num"><b>Total</b></td>

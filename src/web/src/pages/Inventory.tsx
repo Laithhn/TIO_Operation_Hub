@@ -13,6 +13,7 @@ import { InfraSummary, type Infra } from './Clients';
 import { FirewallRulesPanel } from './Firewall';
 import { HistoryPanel, toNum, useClientOptions, useProductOptions, ContactCard, ContactFields, contactFrom, contactOut } from './common';
 import { AttachmentsWorkspace } from './attachments/AttachmentsWorkspace';
+import { Button } from '@vitip/web-framework/ui';
 
 
 /** A110: the optional GPU specification in words: "2 × NVIDIA A100 · 80 GB". */
@@ -47,7 +48,7 @@ export function InstallationDialog({ environmentId, clientId, onClose }: { envir
         <UserPicker label="Owner" value={f.values.ownerUserId} onChange={v => f.set('ownerUserId', v)} clientId={clientId} empty="Inherited from the environment owner" />
         <TextInput label="Support notes" wide multiline value={f.values.supportNotes} onChange={v => f.set('supportNotes', v)} error={f.fieldError('supportNotes')} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Add installation</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Add installation</Button></div>
     </Dialog>
   );
 }
@@ -143,7 +144,7 @@ function HostedMicroservicesDialog({ asset, onClose }: { asset: AssetDto; onClos
     <Dialog title={`Hosted microservices · ${asset.name}`} onClose={onClose} wide>
       <FormError error={f.error} />
       <HostedMicroservicesEditor h={h} error={f.fieldError('microservices')} />
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy || !h.hosted} onClick={save}>Save</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy || !h.hosted} onClick={save}>Save</Button></div>
     </Dialog>
   );
 }
@@ -154,7 +155,7 @@ function HostedMicroservicesPanel({ asset, canEdit }: { asset: AssetDto; canEdit
   const [open, setOpen] = useState(false);
   const rows = (q.data ?? []).flatMap(o => o.microservices.filter(m => m.selected).map(m => ({ o, m, v: m.versions.find(v => v.id === m.versionId) })));
   return (
-    <Panel title="Hosted microservices" pad={false} actions={canEdit && <button className="btn" onClick={() => setOpen(true)}>Edit hosted microservices</button>}>
+    <Panel title="Hosted microservices" pad={false} actions={canEdit && <Button variant="secondary" onClick={() => setOpen(true)}>Edit hosted microservices</Button>}>
       <QueryState q={q}>{q.data && (rows.length === 0
         ? <StateMessage kind="none">No product microservice is recorded on this server.{canEdit && q.data.length > 0 ? ' Use “Edit hosted microservices” to add them with their deployed version.' : ''}</StateMessage>
         : <DataTable rowKey={r => `${r.o.installationId}-${r.m.id}`} rows={rows} caption="Microservices deployed on this server" columns={[
@@ -254,7 +255,7 @@ export function AssetDialog({ environmentId, clientId, asset, onClose }: { envir
           hint="Without a technical owner, someone in the team follows up the gap." />}
       </FormSection>
       {!logical && <HostedMicroservicesEditor h={hostedMs} error={f.fieldError('microservices')} />}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{asset ? 'Save server' : 'Add server'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>{asset ? 'Save server' : 'Add server'}</Button></div>
     </Dialog>
   );
 }
@@ -297,7 +298,7 @@ function DeploymentPanel({ installationId, productId, productCode, canEdit }: { 
                 return <span key={id} className="chip mono" style={{ marginRight: 6 }} title={v ? `Deployed version ${v}` : 'Deployed version not recorded'}>{nameOf(id)}{v ? ` · ${v}` : ''}</span>; })}
               {x.otherComponents.map(c => <span key={c.id} className="chip" style={{ marginRight: 6 }} title="Component not linked to a catalogue microservice">{c.name}</span>)}
             </> },
-            { key: 'a', header: '', render: x => canEdit && d.microservices.length > 0 && <button className="linkbtn" onClick={() => setServer(x)}>Choose microservices</button> }
+            { key: 'a', header: '', render: x => canEdit && d.microservices.length > 0 && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setServer(x)}>Choose microservices</Button> }
           ]} />
         )}
         {server && <DeploymentDialog installationId={installationId} server={server} microservices={d.microservices} onClose={() => setServer(null)} />}
@@ -330,7 +331,7 @@ function DeploymentDialog({ installationId, server, microservices, onClose }: { 
           </label>
         ))}
       </fieldset>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save</Button></div>
     </Dialog>
   );
 }
@@ -351,7 +352,7 @@ export function InstallationDetail() {
     <QueryState q={q}>{i && (<>
       <PageHead title={`${i.product.code} · ${i.instanceName}`} crumbs={[{ to: `/clients/${i.environment.clientId}`, label: i.environment.clientCode }, ...(i.environment.region ? [{ to: `/regions/${i.environment.region.id}`, label: i.environment.region.code }] : []), { to: `/environments/${i.environment.id}`, label: i.environment.name }, { label: i.instanceName }]}
         sub={<>Installation in {i.environment.name} ({label(i.environment.type)}) · version <span className="chip">{i.version?.version ?? 'Unknown'}</span></>}
-        actions={<>{canEng && <button className="btn" onClick={() => setDialog('version')}>Confirm version change</button>}{canCreateComponent && <button className="btn" onClick={() => setDialog('component')}>+ Component</button>}
+        actions={<>{canEng && <Button variant="secondary" onClick={() => setDialog('version')}>Confirm version change</Button>}{canCreateComponent && <Button variant="secondary" onClick={() => setDialog('component')}>+ Component</Button>}
           <DeleteAction button path={`/installations/${i.id}`} what={`installation ${i.instanceName}`} afterTo={`/environments/${i.environment.id}`} more={[{ label: 'Copy to other environments…', onClick: () => setDialog('clone'), hidden: !canClone }, { label: 'Archive installation…', onClick: () => setDialog('archive'), danger: true, hidden: !canArchive }]} /></>} />
       <div className="cols">
         <Panel title="Installation"><DL items={[
@@ -412,7 +413,7 @@ function ComponentDialog({ installationId, environmentId, clientId, component, o
           {f.fieldError('hostAssetIds') && <div className="err">{f.fieldError('hostAssetIds')}</div>}
         </fieldset>
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save component</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save component</Button></div>
     </Dialog>
   );
 }
@@ -429,7 +430,7 @@ export function ComponentDetail() {
   return (
     <QueryState q={q}>{c && (<>
       <PageHead title={c.name} crumbs={[{ to: `/environments/${c.environmentId}`, label: 'Environment' }, { to: `/installations/${c.installationId}`, label: `${c.productCode} · ${c.installationName}` }, { label: c.name }]}
-        sub={`Component · ${c.role}`} actions={<>{canEng && <button className="btn" onClick={() => setEdit(true)}>Edit</button>}<DeleteAction button path={`/components/${c.id}`} what={`component ${c.name}`} afterTo={`/installations/${c.installationId}`} /></>} />
+        sub={`Component · ${c.role}`} actions={<>{canEng && <Button variant="secondary" onClick={() => setEdit(true)}>Edit</Button>}<DeleteAction button path={`/components/${c.id}`} what={`component ${c.name}`} afterTo={`/installations/${c.installationId}`} /></>} />
       <Panel title="Component"><DL items={[['Role', c.role], ['Component version', c.componentVersion ?? 'Not recorded'], ['Owner', c.owner ? <Person u={c.owner} /> : <><Badge tone="warn">Not assigned</Badge> <span className="hint">The environment owner coordinates it until one is assigned; Data quality lists it as missing an owner.</span></>],
         ['Supporting servers', c.hosts.length ? c.hosts.map(h => <div key={h.assetId}><Link to={`/assets/${h.assetId}`}>{h.name}</Link> ({T.name('AssetType', h.type)})</div>) : <Badge tone="warn">Hosting unresolved</Badge>]]} /></Panel>
       <AttachmentsWorkspace recordType="Component" recordId={c.id} />
@@ -452,7 +453,7 @@ export function AssetDetail() {
     <QueryState q={q}>{a && (<>
       <PageHead title={a.name} crumbs={[{ to: `/clients/${a.environment.clientId}`, label: a.environment.clientCode }, { to: `/environments/${a.environment.id}`, label: a.environment.name }, { label: a.name }]}
         sub={<>{T.name('AssetType', a.type)} · {a.role ?? 'Role not recorded'} · <StatusBadge value={a.lifecycle} /></>}
-        actions={<>{canEng && <button className="btn" onClick={() => setDialog('edit')}>Edit</button>}{canEng && <button className="btn" onClick={() => setDialog('volume')}>+ Volume</button>}
+        actions={<>{canEng && <Button variant="secondary" onClick={() => setDialog('edit')}>Edit</Button>}{canEng && <Button variant="secondary" onClick={() => setDialog('volume')}>+ Volume</Button>}
           <DeleteAction button path={`/assets/${a.id}`} what={`server ${a.name}`} afterTo={`/environments/${a.environment.id}`} more={[{ label: 'Copy to other environments…', onClick: () => setDialog('clone'), hidden: !canClone }, { label: 'Archive server…', onClick: () => setDialog('archive'), danger: true, hidden: !canArchive }]} /></>} />
       <div className="cols">
         <Panel title="Recorded specification">
@@ -517,7 +518,7 @@ function VolumeDialog({ assetId, clientId, onClose }: { assetId: number; clientI
         <TextInput label="Purpose" value={f.values.purpose} onChange={v => f.set('purpose', v)} />
         <SelectInput label="Shared storage" value={f.values.sharedStorageId} onChange={v => f.set('sharedStorageId', v)} options={(shared.data ?? []).map(s => ({ value: String(s.id), label: `${s.name} (${qty(s.capacity, s.unit)})` }))} empty="Dedicated" hint="Shared capacity is counted once, however many volumes use it." />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Add volume</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Add volume</Button></div>
     </Dialog>
   );
 }
@@ -540,8 +541,8 @@ export function AssetList() {
   return (
     <>
       <PageHead title="Infrastructure assets" crumbs={[{ to: '/clients', label: 'Clients' }, { to: '/environments', label: 'Environments' }, { label: 'Assets' }]} sub="Recorded provisioning by client, region, environment, product, phase, role and lifecycle."
-        actions={canExportReport(me, 'assets') && <button className="btn" onClick={() => exportCsv('assets', filters)}>Export CSV</button>} />
-      {f.country && <div className="notice" role="status">Servers of clients in {f.country}. <button className="linkbtn" onClick={() => set({ country: '', page: '1' })}>Show every country</button></div>}
+        actions={canExportReport(me, 'assets') && <Button variant="secondary" onClick={() => exportCsv('assets', filters)}>Export CSV</Button>} />
+      {f.country && <div className="notice" role="status">Servers of clients in {f.country}. <Button variant="link" size="sm" className="h-auto p-0" onClick={() => set({ country: '', page: '1' })}>Show every country</Button></div>}
       <div className="toolbar">
         <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v })} options={clients} empty="All authorized clients" />
         <SelectInput label="Product" value={f.productId} onChange={v => set({ productId: v })} options={products} empty="All products" />
@@ -586,7 +587,7 @@ export function VersionMatrix() {
   return (
     <>
       <PageHead title="Product version matrix" crumbs={[{ to: '/clients', label: 'Clients' }, { to: '/environments', label: 'Environments' }, { label: 'Version matrix' }]} sub="Versions are compared only within the same product. An environment with several installations is counted once in environment totals."
-        actions={canExportReport(me, 'versions') && <button className="btn" onClick={() => exportCsv('versions', f)}>Export CSV</button>} />
+        actions={canExportReport(me, 'versions') && <Button variant="secondary" onClick={() => exportCsv('versions', f)}>Export CSV</Button>} />
       <div className="toolbar">
         <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v })} options={clients} empty="All authorized clients" />
         <SelectInput label="Product" value={f.productId} onChange={v => set({ productId: v })} options={products} empty="All products" />
@@ -733,7 +734,7 @@ export function CloneDialog({ sourceEnvironmentId, clientId, sourceRegionCode, s
     <Dialog title="Copy finished — please check" onClose={onClose} wide>
       <p>Copied {result.assets.map(a => a.name).concat(result.installations.map(i => i.name)).join(', ')}. Some details need your attention:</p>
       <ul className="clone-notes">{result.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Close</button>{(result.targets ?? 1) === 1 && <button className="btn btn-primary" onClick={() => { onClose(); nav(`/environments/${result.targetEnvironmentId}`); }}>Open target environment</button>}</div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Close</Button>{(result.targets ?? 1) === 1 && <Button onClick={() => { onClose(); nav(`/environments/${result.targetEnvironmentId}`); }}>Open target environment</Button>}</div>
     </Dialog>
   );
   const nameErrors = f.error?.errors?.names ?? [];
@@ -787,7 +788,7 @@ export function CloneDialog({ sourceEnvironmentId, clientId, sourceRegionCode, s
           { key: 'replace', header: 'Replace with', render: t => <input className="input" aria-label={`Replace with for ${envLabel(t.id)}`} value={t.replace} onChange={e => setTarget(t.id, { replace: e.target.value })} /> },
           { key: 'copies', header: 'Copies will be named', render: t => <>{[...(assets.data?.items ?? []).filter(a => f.values.assetIds.includes(a.id)).map(a => a.name), ...(insts.data?.items ?? []).filter(i => f.values.installationIds.includes(i.id)).map(i => i.instanceName)]
             .map(nm => <div key={nm} className="mono">{renameCopy(nm, t.find, t.replace)}</div>)}{f.fieldError(`targets[${f.values.targets.indexOf(t)}].find`) && <div className="err">{f.fieldError(`targets[${f.values.targets.indexOf(t)}].find`)}</div>}</> },
-          { key: 'actions', header: '', render: t => <button className="linkbtn" onClick={() => toggleTarget({ id: t.id }, false)} aria-label={`Remove ${envLabel(t.id)}`}>Remove</button> }
+          { key: 'actions', header: '', render: t => <Button variant="link" size="sm" className="h-auto p-0" onClick={() => toggleTarget({ id: t.id }, false)} aria-label={`Remove ${envLabel(t.id)}`}>Remove</Button> }
         ]} />
       )}
       <div className="clone-pick">
@@ -821,9 +822,9 @@ export function CloneDialog({ sourceEnvironmentId, clientId, sourceRegionCode, s
         <Checkbox label="Copy the recorded versions" checked={f.values.copyVersions} onChange={v => f.set('copyVersions', v)} hint="Off: copies start with Unknown versions. On: the copies get the same recorded versions." />
         {f.values.copyVersions && <TextInput label="Evidence for the versions (optional)" value={f.values.versionEvidence} onChange={v => f.set('versionEvidence', v)} error={f.fieldError('versionEvidence')} />}
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={f.busy || !canCopy} onClick={save}>
-          {mode === 'existing' && f.values.targets.length > 1 ? `Copy to ${f.values.targets.length} environments` : 'Copy'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button disabled={f.busy || !canCopy} onClick={save}>
+          {mode === 'existing' && f.values.targets.length > 1 ? `Copy to ${f.values.targets.length} environments` : 'Copy'}</Button></div>
     </Dialog>
   );
 }

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { Button } from '@vitip/web-framework/ui';
 
 /**
  * UX-003: pages and the notification pop-up load as separate chunks. When a chunk cannot be fetched (connection lost, or a new release
@@ -24,8 +25,8 @@ export class LoadBoundary extends Component<{ children: ReactNode; resetKey?: st
       <div className={`state-msg load-error ${this.props.className ?? ''}`} role="alert">
         <span>{text}</span>
         <span className="load-error-actions">
-          <button type="button" className="btn" onClick={() => location.reload()}>Reload</button>
-          {!chunk && <button type="button" className="linkbtn" onClick={() => this.setState({ error: null })}>Try again</button>}
+          <Button variant="secondary" type="button" onClick={() => location.reload()}>Reload</Button>
+          {!chunk && <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => this.setState({ error: null })}>Try again</Button>}
         </span>
       </div>
     );

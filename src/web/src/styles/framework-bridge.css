@@ -1,0 +1,139 @@
+/*
+ * VITIP.ONE migration M3 part 3: the hub's shared legacy classes drawn with the framework's look and tokens.
+ *
+ * Pages use these classes directly in their markup (about 440 `.btn`, 176 `.linkbtn`, 76 `.notice`, 67 `.panel` plus the
+ * `<Panel>` component), so until each module is rebuilt on framework components (M4-M7) the classes themselves take the
+ * framework's Button / Card / alert appearance. This sheet sits in Tailwind's `components` layer: above the `legacy` layer
+ * (it wins over kit.scss whatever the specificity) and below `utilities` (framework components still win). Only runtime
+ * theme variables are used (--primary, --border, --radius...), never hard-coded colours. Removed at M8 with the classes.
+ */
+@layer components {
+  /* ---------- theme: the hub's legacy colour tokens follow the framework theme (light and dark) ----------
+   * tokens.scss and kit.scss still declare them (legacy layer); these win and point each one at the framework's semantic
+   * variables, which theme.css switches with [data-theme]. So every legacy page takes the framework's page background,
+   * surfaces, text and borders in both themes, as in the other VITIP.ONE applications. */
+  :root, [data-theme] {
+    --bg: var(--background);
+    --strip: var(--card);
+    --surface: var(--card);
+    --surface-2: var(--muted);
+    --row-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
+    --row-hover-strong: color-mix(in srgb, var(--foreground) 10%, transparent);
+    --line: var(--border-subtle);
+    --line-strong: var(--border);
+    --fg: var(--foreground);
+    --fg-2: var(--muted-foreground);
+    --fg-3: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+    --hub-muted: var(--muted-foreground);
+    --link: var(--attention);
+    --focus: var(--ring);
+    --navy: var(--primary);
+    --on-navy: var(--primary-foreground);
+    --good: var(--success);
+    --good-text: var(--foreground);
+    --good-soft: color-mix(in srgb, var(--success) 18%, transparent);
+    --warn: var(--warning);
+    --warn-soft: color-mix(in srgb, var(--warning) 18%, transparent);
+    --bad: var(--destructive);
+    --bad-soft: color-mix(in srgb, var(--destructive) 14%, transparent);
+    --info: var(--attention);
+    --info-soft: color-mix(in srgb, var(--attention) 14%, transparent);
+    /* KPI cards and status tints (kit.scss, owner brief 28 Oct 2026): same states, theme surfaces */
+    --dash-bg: var(--background);
+    --kpi-card: var(--card);
+    --kpi-text: var(--foreground);
+    --kpi-muted: var(--muted-foreground);
+    --kpi-border: var(--border-subtle);
+    --kpi-track: var(--muted);
+    --st-info-text: var(--attention);
+    --st-warning-text: var(--warning);
+    --st-critical-text: var(--destructive);
+    --st-healthy-text: var(--success);
+    --st-neutral-text: var(--muted-foreground);
+    --st-info-tint: color-mix(in srgb, var(--attention) 16%, transparent);
+    --st-warning-tint: color-mix(in srgb, var(--warning) 16%, transparent);
+    --st-critical-tint: color-mix(in srgb, var(--destructive) 16%, transparent);
+    --st-healthy-tint: color-mix(in srgb, var(--success) 16%, transparent);
+    --st-neutral-tint: var(--muted);
+  }
+
+  /* The legacy kit's text roles come from VtWebGuiFramework's typoSet() mixin, which writes a fixed light-theme colour
+   * (navy). Same roles, theme colours: labels and titles in the foreground, hints in the muted foreground. */
+  .page-section, .field > label, .flabel, .l, dt, .grid-heading-label, .panel-head h2, .page-head h1 { color: var(--fg); }
+  .page-head .sub, .hint, .d { color: var(--fg-2); }
+
+  /* ---------- buttons: framework Button (secondary / primary / destructive / ghost, sizes md and sm) ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    height: 2.5rem; min-width: 0; padding: 0 1rem;
+    border: 1px solid var(--secondary-border); border-radius: calc(var(--radius) * 0.8);
+    background: var(--secondary); color: var(--secondary-foreground);
+    font-family: inherit; font-size: var(--type-sm); line-height: var(--type-sm-leading); font-weight: 600;
+    text-transform: none; white-space: nowrap; cursor: pointer; filter: none;
+    transition: background-color 150ms ease, opacity 150ms ease;
+  }
+  .btn:hover:not(:disabled) { background: var(--muted); border-color: var(--secondary-border); text-decoration: none; }
+  .btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--secondary-border); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; color: inherit; }
+  .btn svg { width: 1rem; height: 1rem; flex: none; }
+
+  .btn.btn-primary { min-width: 0; padding: 0 1rem; border: 1px solid transparent; background: var(--primary); color: var(--primary-foreground); }
+  .btn.btn-primary:hover:not(:disabled) { background: var(--primary); color: var(--primary-foreground); opacity: 0.9; }
+  .btn.btn-primary:disabled { background: var(--primary); color: var(--primary-foreground); border: 1px solid transparent; padding: 0 1rem; }
+
+  .btn.btn-danger { border: 1px solid transparent; background: var(--destructive); color: var(--destructive-foreground); }
+  .btn.btn-danger:hover:not(:disabled) { background: var(--destructive); color: var(--destructive-foreground); opacity: 0.9; filter: none; }
+  .btn.btn-danger-outline { background: transparent; border-color: var(--destructive); color: var(--destructive); }
+
+  .btn.btn-ghost { background: transparent; border-color: transparent; }
+  .btn.btn-ghost:hover:not(:disabled) { background: var(--muted); border-color: transparent; }
+
+  .btn.btn-sm { height: 2rem; padding: 0 0.75rem; font-size: var(--type-xs); line-height: var(--type-xs-leading); }
+
+  /* ---------- text buttons: framework Button variant "link" ---------- */
+  .linkbtn {
+    border: 0; padding: 0; background: none; color: var(--primary);
+    font-family: inherit; font-weight: 600; font-size: inherit; text-underline-offset: 4px; cursor: pointer;
+  }
+  .linkbtn:hover:not(:disabled) { text-decoration: underline; }
+  .linkbtn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
+  .linkbtn.danger-link { color: var(--destructive); }
+
+  /* ---------- surfaces: framework Card ---------- */
+  .panel {
+    border: 1px solid var(--border-subtle); border-radius: var(--radius);
+    background: var(--card); color: var(--card-foreground);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    margin-bottom: 1rem; overflow: clip;
+  }
+  .panel-head { border-bottom: 1px solid var(--border-subtle); padding: 0.75rem 1rem; min-height: 3rem; }
+  .panel-head h2 { font-size: var(--type-lg); line-height: var(--type-lg-leading); font-weight: 700; color: var(--card-foreground); margin: 0; }
+  .panel-body { padding: 1rem; }
+
+  /* ---------- record view surfaces (ui/recordView.tsx, A106): the same Card look ---------- */
+  .rv-tab, .rv-keyfacts, .rv-tabs .vt-tabs {
+    border: 1px solid var(--border-subtle); border-radius: var(--radius);
+    background: var(--card); color: var(--card-foreground); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  }
+  .rv-card, .rv-group, .rv-table-wrap { border-color: var(--border-subtle); border-radius: calc(var(--radius) * 0.8); background: var(--card); }
+  .rv-empty { border-color: var(--border); border-radius: calc(var(--radius) * 0.8); background: var(--muted); }
+  .rv-count { border-radius: 9999px; background: var(--muted); color: var(--muted-foreground); }
+  .rv-chip { border-radius: 9999px; border-color: var(--border); background: var(--background); color: var(--foreground); }
+  .rv-chip[aria-pressed='true'], .rv-chip.on { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+
+  /* ---------- notices: framework alert colours (attention for warnings, destructive for failures) ---------- */
+  .notice {
+    border: 1px solid var(--attention); border-left-width: 4px; border-radius: calc(var(--radius) * 0.8);
+    background: var(--muted); color: var(--foreground); padding: 0.75rem 1rem;
+  }
+  .notice.bad { border-color: var(--destructive); }
+  .notice.good { border-color: var(--success, var(--primary)); }
+
+  /* ---------- plain .input controls written straight into page markup: framework input look ---------- */
+  .input {
+    border: 1px solid var(--input); border-radius: calc(var(--radius) * 0.8);
+    background: var(--background); color: var(--foreground); font-family: inherit;
+  }
+  .input:focus-visible { outline: none; border-color: var(--ring); }
+  .input[aria-invalid='true'] { border-color: var(--attention-high); }
+}

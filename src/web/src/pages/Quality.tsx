@@ -8,6 +8,7 @@ import { ActionDialog } from '../ui/pickers';
 import { DataTable, PageHead, Pager, Panel, Person, SelectInput, StatusBadge, useToast } from '../ui/kit';
 import { ClientDisplay } from '../ui/ClientLogo';
 import { RecordLink, useClientOptions } from './common';
+import { Button } from '@vitip/web-framework/ui';
 
 type Item = { id: number; rule: string; recordType: string; recordId: number; recordLabel: string; detail: string; clientId?: number; clientCode?: string; coordinator?: UserRef; nextAction?: string; nextReviewAt?: string; status: string; openedAt: string; resolvedAt?: string; resolutionEvidence?: string; version: string };
 
@@ -26,7 +27,7 @@ export function DataQuality() {
   return (
     <>
       <PageHead title="Data quality" sub="Missing owners, unknown environments and versions, and stale verification. Items open and resolve only by rule re-evaluation, so closing one can never falsely verify unknown data."
-        actions={<>{canEng && me.scope.allClients && me.scope.allInternal && <button className="btn" onClick={scan}>Re-evaluate now</button>}{canExportReport(me, 'data-quality') && <button className="btn" onClick={() => exportCsv('data-quality', { rule: f.rule, clientId: f.clientId, status: f.status })}>Export CSV</button>}</>} />
+        actions={<>{canEng && me.scope.allClients && me.scope.allInternal && <Button variant="secondary" onClick={scan}>Re-evaluate now</Button>}{canExportReport(me, 'data-quality') && <Button variant="secondary" onClick={() => exportCsv('data-quality', { rule: f.rule, clientId: f.clientId, status: f.status })}>Export CSV</Button>}</>} />
       <Panel title="Open items by rule" pad={false}>
         <div className="tiles">{(sum.data ?? []).map(s => <a key={s.rule} className="tile" href={`?rule=${s.rule}`} onClick={e => { e.preventDefault(); set({ rule: s.rule }); }}><span className="v">{s.count}</span><span className="l">{s.label}</span></a>)}</div>
       </Panel>
@@ -41,7 +42,7 @@ export function DataQuality() {
         { key: 'co', header: 'Coordinator', render: i => <Person u={i.coordinator} gap="Not assigned" /> }, { key: 'n', header: 'Next action', render: i => <>{i.nextAction}{i.nextReviewAt && <div className="hint">review {fmtDateTime(i.nextReviewAt)}</div>}</> },
         { key: 's', header: 'Status', render: i => <><StatusBadge value={i.status} />{i.resolvedAt && <div className="hint">{fmtDateTime(i.resolvedAt)}</div>}</> },
         { key: 'o', header: 'Opened', render: i => fmtDateTime(i.openedAt) },
-        { key: 'a', header: '', render: i => canEng && i.status === 'Open' && <button className="linkbtn" onClick={() => setEdit(i)}>Coordinate</button> }
+        { key: 'a', header: '', render: i => canEng && i.status === 'Open' && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEdit(i)}>Coordinate</Button> }
       ]} />
       {q.data && <Pager page={q.data.page} pageSize={q.data.pageSize} total={q.data.totalCount} onPage={p => set({ page: String(p) })} onSize={s => set({ pageSize: String(s) })} />}
       {edit && <ActionDialog title="Coordinate data-quality item" path={`/data-quality/${edit.id}`} method="PUT" onClose={() => setEdit(null)} submitLabel="Save" intro={`${label(edit.rule)} — ${edit.recordLabel}. The item resolves automatically once the underlying data is corrected.`}

@@ -8,17 +8,17 @@
 $control: vt.layout(controls, heightDefault);
 
 // ---------- base (framework assets/styles/index.scss sets the reset, html 17px and Open Sans) ----------
-html, body { height: 100%; }
-body { background: vt.color("lightGray"); color: vt.typo(color, dark, normal); font-size: vt.typo(fontSize, small); line-height: vt.typo(lineHeight, normal); -webkit-font-smoothing: antialiased; }
-h1, h2, h3 { color: vt.typo(color, dark, normal); }
-a { color: vt.typo(color, dark, attention); text-decoration: none; }
-a:hover { text-decoration: underline; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; }
-:focus-visible { outline: 2px solid vt.typo(color, dark, attention); outline-offset: 2px; }
+// VITIP.ONE migration: the VITIP.ONE shell owns html/body; these base rules apply only inside pages not migrated yet.
+.legacy-page { color: var(--fg); font-size: vt.typo(fontSize, small); line-height: vt.typo(lineHeight, normal); -webkit-font-smoothing: antialiased; }
+.legacy-page :is(h1, h2, h3) { color: var(--fg); }
+.legacy-page a { color: var(--link); text-decoration: none; }
+.legacy-page a:hover { text-decoration: underline; }
+.legacy-page :is(button, input, select, textarea) { font: inherit; color: inherit; }
+.legacy-page button { cursor: pointer; background: none; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mono { font-family: 'Source Code Pro', ui-monospace, Consolas, monospace; font-size: .95em; }
-.muted { color: vt.typo(color, dark, weak); }
+.muted { color: var(--fg-2); }
 .num { font-variant-numeric: tabular-nums; text-align: right; }
 .nowrap { white-space: nowrap; }
 .ic { flex: none; display: block; }
@@ -29,8 +29,8 @@ strong, b { font-weight: vt.typo(fontWeight, bold); }
 .page-head {
   display: flex; flex-wrap: wrap; align-items: center; gap: vt.spacePx(xs) vt.spacePx(normal);
   width: 100%; min-height: vt.layoutPx(mainToolbar, heightInMainScope); padding: vt.spacePx(xs) vt.spacePx(large);
-  background: vt.color(offWhite); border-bottom: 1px solid vt.layout(dividerColor, soft);
-  h1 { font-size: vt.typo(fontSize, large); font-weight: vt.typo(fontWeight, bold); line-height: vt.typo(lineHeight, small); color: vt.typo(color, dark, normal); }
+  background: var(--surface); border-bottom: 1px solid vt.layout(dividerColor, soft);
+  h1 { font-size: vt.typo(fontSize, large); font-weight: vt.typo(fontWeight, bold); line-height: vt.typo(lineHeight, small); color: var(--fg); }
   .sub { @include vt.typoSet(hint, $disabled: false); }
   .actions { margin-left: auto; display: flex; gap: vt.spacePx(small); flex-wrap: wrap; align-items: center; }
   .crumbs { width: 100%; }
@@ -38,9 +38,9 @@ strong, b { font-weight: vt.typo(fontWeight, bold); }
 // UX-001: on phones the header's menu button keeps only its icon on pages that show the section here, above the page title (frame.scss).
 .page-section { display: none; width: 100%; @include vt.typoSet(label, $disabled: false); text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 600px) { .page-section { display: block; } }
-.crumbs { display: flex; gap: vt.spacePx(xs); font-size: vt.typo(fontSize, xs); color: vt.typo(color, dark, weak); flex-wrap: wrap;
-  a { color: vt.typo(color, dark, weak); }
-  span[aria-hidden] { color: vt.typo(color, dark, extraWeak); }
+.crumbs { display: flex; gap: vt.spacePx(xs); font-size: vt.typo(fontSize, xs); color: var(--fg-2); flex-wrap: wrap;
+  a { color: var(--fg-2); }
+  span[aria-hidden] { color: var(--fg-3); }
 }
 
 // ---------- buttons (components/controls/button: RaisedButton = .btn-primary, FlatButton = .btn / .linkbtn) ----------
@@ -48,18 +48,18 @@ strong, b { font-weight: vt.typo(fontWeight, bold); }
   display: inline-flex; align-items: center; justify-content: center; gap: vt.spacePx(xs);
   height: #{$control}px; padding: 0 #{vt.space(small) - 2}px;
   border: 2px solid vt.layout(controls, color, dark, disabled); background: transparent;
-  font-size: vt.typo(fontSize, small); font-weight: vt.typo(fontWeight, semibold); color: vt.typo(color, dark, normal); fill: currentColor;
+  font-size: vt.typo(fontSize, small); font-weight: vt.typo(fontWeight, semibold); color: var(--fg); fill: currentColor;
   text-transform: uppercase; white-space: nowrap; user-select: none;
   transition: border-color vt.layoutMs(animationTime, fastMs) ease, background vt.layoutMs(animationTime, fastMs) ease;
   &:hover:not(:disabled), &:focus-visible { border-color: vt.color(impulseGreen); text-decoration: none; }
-  &:disabled { color: vt.typo(color, dark, extraWeak); cursor: not-allowed; }
+  &:disabled { color: var(--fg-3); cursor: not-allowed; }
   svg { width: vt.layoutPx(controls, iconDimDefault); height: vt.layoutPx(controls, iconDimDefault); }
 }
 .btn-primary {
   min-width: 88px; padding: 0 vt.spacePx(small); border: 0;
   background: vt.color(primary); color: vt.typo(color, light, normal);
-  &:hover:not(:disabled), &:focus-visible { background: vt.color(impulseGreen); color: vt.typo(color, dark, normal); }
-  &:disabled { border: 2px solid vt.layout(controls, color, dark, disabled); background: none; color: vt.typo(color, dark, extraWeak); padding: 0 #{vt.space(small) - 2}px; }
+  &:hover:not(:disabled), &:focus-visible { background: vt.color(impulseGreen); color: var(--fg); }
+  &:disabled { border: 2px solid vt.layout(controls, color, dark, disabled); background: none; color: var(--fg-3); padding: 0 #{vt.space(small) - 2}px; }
 }
 .btn-danger { border: 0; background: vt.color(signalError); color: vt.typo(color, light, normal);
   &:hover:not(:disabled), &:focus-visible { background: vt.color(signalError); color: vt.typo(color, light, normal); filter: brightness(1.15); }
@@ -68,9 +68,9 @@ strong, b { font-weight: vt.typo(fontWeight, bold); }
 .btn-ghost { border-color: transparent; }
 .btn-sm { height: 24px; padding: 0 vt.spacePx(xs); font-size: vt.typo(fontSize, xs); }
 .linkbtn {
-  border: 0; padding: 0; color: vt.typo(color, dark, attention); font-weight: vt.typo(fontWeight, semibold); font-size: vt.typo(fontSize, small);
+  border: 0; padding: 0; color: var(--link); font-weight: vt.typo(fontWeight, semibold); font-size: vt.typo(fontSize, small);
   &:hover { text-decoration: underline; }
-  &:disabled { color: vt.typo(color, dark, extraWeak); cursor: not-allowed; text-decoration: none; }
+  &:disabled { color: var(--fg-3); cursor: not-allowed; text-decoration: none; }
 }
 .danger-link { color: vt.color(signalError); }
 
@@ -79,10 +79,10 @@ strong, b { font-weight: vt.typo(fontWeight, bold); }
   width: 100%; height: #{$control}px; padding: 0 vt.spacePx(xs);
   border: 0; border-bottom: 1px solid #{vt.layout(dividerColor, dark)};
   background: vt.layout(controls, surfaceTinted, fill, dark);
-  font-size: vt.typo(fontSize, small); color: vt.typo(color, dark, normal);
-  &::placeholder { color: vt.typo(color, dark, extraWeak); }
-  &:hover:not(:disabled), &:focus { outline: none; border-bottom-color: vt.color(impulseGreen); background: vt.colorA(structureSilver, 0.08); }
-  &:disabled { color: vt.typo(color, dark, extraWeak); border-bottom-color: vt.layout(controls, color, dark, disabled); }
+  font-size: vt.typo(fontSize, small); color: var(--fg);
+  &::placeholder { color: var(--fg-3); }
+  &:hover:not(:disabled), &:focus { outline: none; border-bottom-color: vt.color(impulseGreen); background: var(--row-hover); }
+  &:disabled { color: var(--fg-3); border-bottom-color: vt.layout(controls, color, dark, disabled); }
 }
 select.input { padding-right: vt.spacePx(normal); }
 textarea.input { height: auto; min-height: 76px; padding: vt.spacePx(xs); resize: vertical; line-height: vt.typo(lineHeight, normal); }
@@ -101,8 +101,8 @@ textarea.input { height: auto; min-height: 76px; padding: vt.spacePx(xs); resize
 .form-actions { display: flex; gap: vt.spacePx(small); justify-content: flex-end; margin-top: vt.spacePx(normal); flex-wrap: wrap; }
 
 // ---------- sections (components/layouts/section + toolbar title "title" set) ----------
-.panel { background: vt.color(offWhite); margin-bottom: vt.spacePx(normal); box-shadow: vt.layout(controls, surface, contact, dark); }
-.panel-head { display: flex; align-items: center; gap: vt.spacePx(small); min-height: vt.spacePx(xl); padding: vt.spacePx(xs) vt.spacePx(normal); border-bottom: 1px solid vt.color("lightGray"); flex-wrap: wrap;
+.panel { background: var(--surface); margin-bottom: vt.spacePx(normal); box-shadow: vt.layout(controls, surface, contact, dark); }
+.panel-head { display: flex; align-items: center; gap: vt.spacePx(small); min-height: vt.spacePx(xl); padding: vt.spacePx(xs) vt.spacePx(normal); border-bottom: 1px solid var(--line); flex-wrap: wrap;
   h2 { @include vt.typoSet(title, $disabled: false); }
   .actions { margin-left: auto; display: flex; gap: vt.spacePx(xs); flex-wrap: wrap; align-items: center; }
 }
@@ -111,50 +111,50 @@ textarea.input { height: auto; min-height: 76px; padding: vt.spacePx(xs); resize
 
 // ---------- tables (assets/styles/_nativeElements table + layouts/dataTable header cells) ----------
 table.grid { width: 100%; border-collapse: collapse; font-size: vt.typo(fontSize, small); }
-.grid th { text-align: left; font-weight: vt.typo(fontWeight, semibold); color: vt.typo(color, dark, normal); padding: 0; white-space: nowrap; border-bottom: 1px solid #{vt.layout(dividerColor, dark)}; background: vt.color(offWhite); position: relative; }
+.grid th { text-align: left; font-weight: vt.typo(fontWeight, semibold); color: var(--fg); padding: 0; white-space: nowrap; border-bottom: 1px solid #{vt.layout(dividerColor, dark)}; background: var(--surface); position: relative; }
 .grid-head-cell { min-height: vt.spacePx(xl); padding: vt.spacePx(xs) vt.spacePx(small); display: flex; align-items: center; gap: vt.spacePx(xs); }
 .grid-sort, .grid-heading-label { min-width: 0; display: inline-flex; align-items: center; gap: vt.spacePx(xxs); color: inherit; font: inherit; }
-.grid-sort { border: 0; padding: 0; text-align: left; &:hover, &:focus-visible { color: vt.typo(color, dark, attention); } }
-.grid-sort-indicator { line-height: 1; color: vt.typo(color, dark, attention); font-weight: vt.typo(fontWeight, bold); }
-.grid-sort-muted { color: vt.typo(color, dark, extraWeak); }
-.grid-filter-trigger { width: 24px; height: 24px; display: inline-grid; place-items: center; margin-left: auto; padding: 3px; border: 0; color: vt.typo(color, dark, weak); flex: 0 0 auto;
+.grid-sort { border: 0; padding: 0; text-align: left; &:hover, &:focus-visible { color: var(--link); } }
+.grid-sort-indicator { line-height: 1; color: var(--link); font-weight: vt.typo(fontWeight, bold); }
+.grid-sort-muted { color: var(--fg-3); }
+.grid-filter-trigger { width: 24px; height: 24px; display: inline-grid; place-items: center; margin-left: auto; padding: 3px; border: 0; color: var(--fg-2); flex: 0 0 auto;
   svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
-  &:hover, &:focus-visible, &.active { color: vt.typo(color, dark, attention); background: vt.colorA(structureSilver, 0.08); }
+  &:hover, &:focus-visible, &.active { color: var(--link); background: var(--row-hover); }
 }
-.grid-filter-popover { position: absolute; z-index: 55; top: calc(100% + 2px); left: 0; width: 240px; padding: vt.spacePx(small); background: vt.color(offWhite); box-shadow: vt.layout(boxShadow, anchored); white-space: normal; font-weight: vt.typo(fontWeight, normal); }
+.grid-filter-popover { position: absolute; z-index: 55; top: calc(100% + 2px); left: 0; width: 240px; padding: vt.spacePx(small); background: var(--surface); box-shadow: vt.layout(boxShadow, anchored); white-space: normal; font-weight: vt.typo(fontWeight, normal); }
 .grid-filter-value { margin-top: vt.spacePx(xs); }
 .grid-custom-filter > * { width: 100%; min-width: 0; }
 .grid-filter-actions { display: flex; justify-content: flex-end; gap: vt.spacePx(xs); margin-top: vt.spacePx(small); }
-.grid td { padding: vt.spacePx(xxs) vt.spacePx(small); height: #{$control + 4}px; border-bottom: 1px solid vt.color("lightGray"); vertical-align: middle; }
-.grid tbody tr:hover td { background: vt.colorA(structureSilver, 0.08); }
+.grid td { padding: vt.spacePx(xxs) vt.spacePx(small); height: #{$control + 4}px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.grid tbody tr:hover td { background: var(--row-hover); }
 .grid td.num, .grid th.num { text-align: right; }
-.grid .state td { text-align: center; color: vt.typo(color, dark, weak); padding: vt.spacePx(normal) vt.spacePx(xs); }
-.pager { display: flex; align-items: center; gap: vt.spacePx(normal); background: vt.color(offWhite); padding: vt.spacePx(xs) vt.spacePx(normal); border-top: 1px solid vt.color("lightGray"); color: vt.typo(color, dark, weak); font-size: vt.typo(fontSize, xs); flex-wrap: wrap;
+.grid .state td { text-align: center; color: var(--fg-2); padding: vt.spacePx(normal) vt.spacePx(xs); }
+.pager { display: flex; align-items: center; gap: vt.spacePx(normal); background: var(--surface); padding: vt.spacePx(xs) vt.spacePx(normal); border-top: 1px solid var(--line); color: var(--fg-2); font-size: vt.typo(fontSize, xs); flex-wrap: wrap;
   .right { margin-left: auto; display: flex; align-items: center; gap: vt.spacePx(small); }
   select { height: 24px; border: 0; border-bottom: 1px solid #{vt.layout(dividerColor, dark)}; background: transparent; padding: 0 vt.spacePx(xxs); }
-  button { border: 0; color: vt.typo(color, dark, normal); font-weight: vt.typo(fontWeight, semibold); text-transform: uppercase; font-size: vt.typo(fontSize, xs);
-    &:disabled { color: vt.typo(color, dark, extraWeak); cursor: default; }
+  button { border: 0; color: var(--fg); font-weight: vt.typo(fontWeight, semibold); text-transform: uppercase; font-size: vt.typo(fontSize, xs);
+    &:disabled { color: var(--fg-3); cursor: default; }
   }
 }
 
 // ---------- status markers (indicators/statusMarker colours: calmingGreen OK, attentionHigh warning, signalError error) ----------
-.badge { display: inline-flex; align-items: center; gap: vt.spacePx(xxs); padding: 0 vt.spacePx(xs); font-size: vt.typo(fontSize, xs); font-weight: vt.typo(fontWeight, semibold); line-height: 1.8; white-space: nowrap; color: vt.typo(color, dark, normal); background: vt.color(paleGray);
-  &::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: vt.color("gray"); flex: none; }
+.badge { display: inline-flex; align-items: center; gap: vt.spacePx(xxs); padding: 0 vt.spacePx(xs); font-size: vt.typo(fontSize, xs); font-weight: vt.typo(fontWeight, semibold); line-height: 1.8; white-space: nowrap; color: var(--fg); background: var(--surface-2);
+  &::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); flex: none; }
   &.good { background: vt.colorA(calmingGreen, 0.16); &::before { background: vt.color(calmingGreen); } }
   &.warn { background: vt.colorA(attentionHigh, 0.16); &::before { background: vt.color(attentionHigh); } }
   &.bad { background: vt.colorA(signalError, 0.1); color: vt.color(signalError); &::before { background: vt.color(signalError); } }
   &.info { background: vt.colorA(attention, 0.14); &::before { background: vt.color(attention); } }
-  &.neutral { color: vt.typo(color, dark, weak); }
+  &.neutral { color: var(--fg-2); }
   &.marked::before { display: none; }
   .badge-marker { display: inline-flex; line-height: 0; > span { display: inline-flex; } }
 }
 .vt-spinner { display: inline-flex; line-height: 0; }
-.chip { display: inline-block; padding: 0 vt.spacePx(xs); background: vt.color("lightGray"); font-size: vt.typo(fontSize, xs); white-space: nowrap; color: vt.typo(color, dark, normal); }
-.state-msg { display: flex; gap: vt.spacePx(xs); align-items: flex-start; padding: vt.spacePx(small); font-size: vt.typo(fontSize, small); background: vt.color(paleGray); color: vt.typo(color, dark, weak);
-  &.restricted { background: vt.colorA(attentionHigh, 0.16); color: vt.typo(color, dark, normal); }
+.chip { display: inline-block; padding: 0 vt.spacePx(xs); background: var(--line); font-size: vt.typo(fontSize, xs); white-space: nowrap; color: var(--fg); }
+.state-msg { display: flex; gap: vt.spacePx(xs); align-items: flex-start; padding: vt.spacePx(small); font-size: vt.typo(fontSize, small); background: var(--surface-2); color: var(--fg-2);
+  &.restricted { background: vt.colorA(attentionHigh, 0.16); color: var(--fg); }
   &.error { background: vt.colorA(signalError, 0.1); color: vt.color(signalError); }
   // UX-003: a page or pop-up chunk that could not load (ui/LoadBoundary.tsx).
-  &.load-error { flex-wrap: wrap; align-items: center; justify-content: space-between; background: vt.colorA(signalError, 0.08); color: vt.typo(color, dark, normal); }
+  &.load-error { flex-wrap: wrap; align-items: center; justify-content: space-between; background: vt.colorA(signalError, 0.08); color: var(--fg); }
   .load-error-actions { display: inline-flex; gap: vt.spacePx(small); align-items: center; }
 }
 .notice { padding: vt.spacePx(xs) vt.spacePx(small); background: vt.colorA(attention, 0.12); border-left: 4px solid vt.color(attention); font-size: vt.typo(fontSize, small); margin-bottom: vt.spacePx(small);
@@ -164,8 +164,8 @@ table.grid { width: 100%; border-collapse: collapse; font-size: vt.typo(fontSize
 
 // ---------- value fields / tiles (indicators/valueField: title label + large value) ----------
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: vt.spacePx(xs); }
-.tile { background: vt.color(offWhite); padding: vt.spacePx(small); display: flex; flex-direction: column; gap: vt.spacePx(xxs); color: vt.typo(color, dark, normal); box-shadow: vt.layout(controls, surface, contact, dark);
-  &:hover { background: vt.color(paleGray); text-decoration: none; }
+.tile { background: var(--surface); padding: vt.spacePx(small); display: flex; flex-direction: column; gap: vt.spacePx(xxs); color: var(--fg); box-shadow: vt.layout(controls, surface, contact, dark);
+  &:hover { background: var(--surface-2); text-decoration: none; }
   .v { font-size: vt.typo(fontSize, xl); font-weight: vt.typo(fontWeight, normal); line-height: vt.typo(lineHeight, small); font-variant-numeric: tabular-nums; }
   .l { @include vt.typoSet(label, $disabled: false); }
   .d { @include vt.typoSet(hint, $disabled: false); font-size: vt.typo(fontSize, xs); }
@@ -173,7 +173,7 @@ table.grid { width: 100%; border-collapse: collapse; font-size: vt.typo(fontSize
 
 // ---------- tabular (layouts/tabular, LINE style: label column, value column, divider lines) ----------
 .dl { display: grid; grid-template-columns: minmax(160px, max-content) 1fr; font-size: vt.typo(fontSize, small);
-  dt, dd { padding: vt.spacePx(xs) 0; border-bottom: 1px solid vt.color("lightGray"); }
+  dt, dd { padding: vt.spacePx(xs) 0; border-bottom: 1px solid var(--line); }
   dt { @include vt.typoSet(label, $disabled: false); padding-right: vt.spacePx(normal); }
   dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 }
@@ -181,14 +181,14 @@ table.grid { width: 100%; border-collapse: collapse; font-size: vt.typo(fontSize
 
 // ---------- tab bar (controls/tabBar: title items, marker line under the selected tab) ----------
 .tabs { display: flex; gap: 0; border-bottom: 1px solid #{vt.layout(dividerColor, dark)}; margin-bottom: vt.spacePx(small); flex-wrap: wrap;
-  button { border: 0; padding: vt.spacePx(xs) vt.spacePx(normal); font-size: vt.typo(fontSize, small); font-weight: vt.typo(fontWeight, semibold); color: vt.typo(color, dark, weak); border-bottom: 4px solid transparent; margin-bottom: -1px;
-    &:hover { color: vt.typo(color, dark, normal); }
-    &[aria-selected="true"] { color: vt.typo(color, dark, normal); border-bottom-color: vt.color(primary); }
+  button { border: 0; padding: vt.spacePx(xs) vt.spacePx(normal); font-size: vt.typo(fontSize, small); font-weight: vt.typo(fontWeight, semibold); color: var(--fg-2); border-bottom: 4px solid transparent; margin-bottom: -1px;
+    &:hover { color: var(--fg); }
+    &[aria-selected="true"] { color: var(--fg); border-bottom-color: vt.color(primary); }
   }
 }
 .timeline { list-style: none; margin: 0; padding: 0;
-  li { padding: vt.spacePx(xs) 0; border-bottom: 1px solid vt.color("lightGray"); font-size: vt.typo(fontSize, small); }
-  .when { color: vt.typo(color, dark, weak); font-size: vt.typo(fontSize, xs); }
+  li { padding: vt.spacePx(xs) 0; border-bottom: 1px solid var(--line); font-size: vt.typo(fontSize, small); }
+  .when { color: var(--fg-2); font-size: vt.typo(fontSize, xs); }
 }
 .tree { list-style: none; margin: 0; padding: 0;
   li { padding: vt.spacePx(xxs) 0; }
@@ -199,12 +199,12 @@ table.grid { width: 100%; border-collapse: collapse; font-size: vt.typo(fontSize
   .field { width: 200px; }
 }
 // spinner (helpers/spinner, circle)
-.spin { width: 16px; height: 16px; border: 2px solid vt.color("lightGray"); border-top-color: vt.color(attention); border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; vertical-align: middle; }
+.spin { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: vt.color(attention); border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; vertical-align: middle; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 // ---------- dialogs (popups/dialog + card: dimmed background, level-3 shadow, toolbar header), notifications, search ----------
 .scrim { position: fixed; inset: 0; background: vt.layout(dimmedBackground); z-index: 80; display: flex; align-items: flex-start; justify-content: center; padding: 6vh vt.spacePx(normal); overflow-y: auto; }
-.dialog { background: vt.color(offWhite); width: min(680px, 100%); box-shadow: vt.layout(boxShadow, floating);
+.dialog { background: var(--surface); width: min(680px, 100%); box-shadow: vt.layout(boxShadow, floating);
   &.wide { width: min(960px, 100%); }
   header { display: flex; align-items: center; min-height: vt.spacePx(xl); padding: vt.spacePx(xs) vt.spacePx(normal); border-bottom: 1px solid #{vt.layout(dividerColor, dark)};
     h2 { @include vt.typoSet(title, $disabled: false); }
@@ -220,25 +220,25 @@ table.grid { width: 100%; border-collapse: collapse; font-size: vt.typo(fontSize
 .palette { width: min(660px, 100%);
   input { border: 0; border-bottom: 1px solid #{vt.layout(dividerColor, dark)}; width: 100%; padding: vt.spacePx(small) vt.spacePx(normal); font-size: vt.typo(fontSize, normal); background: transparent; &:focus { outline: none; border-bottom-color: vt.color(impulseGreen); } }
   ul { list-style: none; margin: 0; padding: vt.spacePx(xxs) 0; max-height: 55vh; overflow: auto; }
-  li a { display: block; padding: vt.spacePx(xs) vt.spacePx(normal); color: vt.typo(color, dark, normal);
-    &[aria-selected="true"], &:hover { background: vt.colorA(structureSilver, 0.08); text-decoration: none; }
+  li a { display: block; padding: vt.spacePx(xs) vt.spacePx(normal); color: var(--fg);
+    &[aria-selected="true"], &:hover { background: var(--row-hover); text-decoration: none; }
   }
-  .g { padding: vt.spacePx(xs) vt.spacePx(normal) vt.spacePx(xxs); font-size: vt.typo(fontSize, xs); color: vt.typo(color, dark, weak); font-weight: vt.typo(fontWeight, bold); text-transform: uppercase; letter-spacing: .04em; }
+  .g { padding: vt.spacePx(xs) vt.spacePx(normal) vt.spacePx(xxs); font-size: vt.typo(fontSize, xs); color: var(--fg-2); font-weight: vt.typo(fontWeight, bold); text-transform: uppercase; letter-spacing: .04em; }
 }
 
 // A118: the searchable list that opens under every native dropdown (ui/SelectSearch.tsx); above dialogs and toasts.
-.select-search { position: fixed; z-index: 95; display: flex; flex-direction: column; background: vt.color(offWhite); box-shadow: vt.layout(boxShadow, anchored);
+.select-search { position: fixed; z-index: 95; display: flex; flex-direction: column; background: var(--surface); box-shadow: vt.layout(boxShadow, anchored);
   font-size: vt.typo(fontSize, small); font-weight: vt.typo(fontWeight, normal); text-transform: none; letter-spacing: normal; text-align: left;
   .select-search-input { flex: none; border: 0; border-bottom: 1px solid #{vt.layout(dividerColor, dark)}; width: 100%; padding: vt.spacePx(xs) vt.spacePx(small); background: transparent;
     &:focus { outline: none; border-bottom-color: vt.color(impulseGreen); } }
   ul { list-style: none; margin: 0; padding: vt.spacePx(xxs) 0; overflow: auto; flex: 1 1 auto; min-height: 0; }
-  [role="option"] { padding: vt.spacePx(xxs) vt.spacePx(small); color: vt.typo(color, dark, normal); cursor: pointer; overflow-wrap: anywhere;
-    &[aria-selected="true"] { background: vt.colorA(structureSilver, 0.12); }
+  [role="option"] { padding: vt.spacePx(xxs) vt.spacePx(small); color: var(--fg); cursor: pointer; overflow-wrap: anywhere;
+    &[aria-selected="true"] { background: var(--row-hover-strong); }
     &.current { font-weight: vt.typo(fontWeight, semibold); }
-    &[aria-disabled="true"] { color: vt.typo(color, dark, weak); cursor: default; }
+    &[aria-disabled="true"] { color: var(--fg-2); cursor: default; }
   }
-  .g { padding: vt.spacePx(xs) vt.spacePx(small) vt.spacePx(xxs); font-size: vt.typo(fontSize, xs); color: vt.typo(color, dark, weak); font-weight: vt.typo(fontWeight, bold); text-transform: uppercase; letter-spacing: .04em; }
-  .none { padding: vt.spacePx(xs) vt.spacePx(small); color: vt.typo(color, dark, weak); }
+  .g { padding: vt.spacePx(xs) vt.spacePx(small) vt.spacePx(xxs); font-size: vt.typo(fontSize, xs); color: var(--fg-2); font-weight: vt.typo(fontWeight, bold); text-transform: uppercase; letter-spacing: .04em; }
+  .none { padding: vt.spacePx(xs) vt.spacePx(small); color: var(--fg-2); }
 }
 
 // ---------- tables (ui/kit.tsx DataTable): framework Toolbar and Cards above a native table in the framework DataTable look ----------
@@ -254,8 +254,8 @@ table.grid { width: 100%; border-collapse: collapse; font-size: vt.typo(fontSize
 .vt-table-scroll {
   overflow-x: auto; max-width: 100%;
   background:
-    linear-gradient(to right, #{vt.color(offWhite)} 30%, transparent) left / 24px 100% no-repeat local,
-    linear-gradient(to left, #{vt.color(offWhite)} 30%, transparent) right / 24px 100% no-repeat local,
+    linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local,
     radial-gradient(farthest-side at 0 50%, #{vt.colorA(primary, 0.22)}, transparent) left / 12px 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, #{vt.colorA(primary, 0.22)}, transparent) right / 12px 100% no-repeat scroll;
   &:focus-visible { outline-offset: -2px; }
@@ -267,7 +267,7 @@ table.vt-grid { width: max-content; min-width: 100%; }
   th > .grid-heading-label { display: flex; min-height: 36px; padding: 0 vt.spacePx(small); }
   .grid-heading-label { @include vt.typoSet(label, $disabled: false); white-space: nowrap; }
   .grid-sort { display: flex; width: 100%; min-height: 36px; padding: 0 vt.spacePx(small); gap: vt.spacePx(xxs);
-    &:hover .grid-heading-label, &:focus-visible .grid-heading-label { color: vt.typo(color, dark, attention); }
+    &:hover .grid-heading-label, &:focus-visible .grid-heading-label { color: var(--link); }
     &:focus-visible { outline-offset: -2px; }
   }
   .grid-sort-indicator { display: inline-flex; line-height: 0; svg { fill: currentColor; } }
@@ -275,31 +275,31 @@ table.vt-grid { width: max-content; min-width: 100%; }
   .grid-sort:hover .grid-sort-muted, .grid-sort:focus-visible .grid-sort-muted { visibility: visible; opacity: .45; }
   th.num .grid-sort { flex-direction: row-reverse; }
   td { padding: vt.spacePx(xxs) vt.spacePx(small); height: 34px; }
-  tbody tr.vt-row:hover td { background: vt.colorA(structureSilver, 0.08); }
+  tbody tr.vt-row:hover td { background: var(--row-hover); }
   tbody tr.vt-row:has(a[href]) { cursor: pointer; }
   .col-disclose, .row-details { display: none; }
   &.has-details .col-disclose { display: table-cell; }
   &.has-details .row-details { display: table-row; }
-  .col-actions { position: sticky; right: 0; z-index: 1; background: vt.color(offWhite); }
-  tbody tr.vt-row:hover td.col-actions { background: linear-gradient(#{vt.colorA(structureSilver, 0.08)}, #{vt.colorA(structureSilver, 0.08)}), vt.color(offWhite); }
+  .col-actions { position: sticky; right: 0; z-index: 1; background: var(--surface); }
+  tbody tr.vt-row:hover td.col-actions { background: linear-gradient(#{var(--row-hover)}, #{var(--row-hover)}), var(--surface); }
   th.col-disclose, td.col-disclose { width: 44px; padding: 0; }
 }
 .vt-table-scroll.is-overflowing .vt-grid .col-actions { box-shadow: -8px 0 8px -8px #{vt.colorA(primary, 0.35)}; }
 // UX-002: beside the phone layout (row details), a table wider than its panel keeps the identifying column at the left edge. Only the
 // sticky placement follows the overflow state: a width change there would change the overflow itself and never settle (React #185).
 @media (min-width: 601px) {
-  .vt-table-scroll.is-overflowing .vt-grid .col-identity { position: sticky; left: 0; z-index: 1; background: vt.color(offWhite); box-shadow: 8px 0 8px -8px #{vt.colorA(primary, 0.35)}; }
-  .vt-table-scroll.is-overflowing .vt-grid tbody tr.vt-row:hover td.col-identity { background: linear-gradient(#{vt.colorA(structureSilver, 0.08)}, #{vt.colorA(structureSilver, 0.08)}), vt.color(offWhite); }
+  .vt-table-scroll.is-overflowing .vt-grid .col-identity { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 8px 0 8px -8px #{vt.colorA(primary, 0.35)}; }
+  .vt-table-scroll.is-overflowing .vt-grid tbody tr.vt-row:hover td.col-identity { background: linear-gradient(#{var(--row-hover)}, #{var(--row-hover)}), var(--surface); }
 }
 // On tablets the identifier is capped at 14rem, so the pinned part never takes most of the panel; long identifiers wrap instead of being cut.
 @media (min-width: 601px) and (max-width: 1199px) {
   .vt-grid .col-identity .vt-cell { max-width: 14rem; }
 }
-.row-disclose { display: grid; place-items: center; width: 40px; height: 40px; border: 0; color: vt.typo(color, dark, attention);
+.row-disclose { display: grid; place-items: center; width: 40px; height: 40px; border: 0; color: var(--link);
   svg { fill: currentColor; }
   &:focus-visible { outline-offset: -2px; }
 }
-.row-details > td { padding: 0 vt.spacePx(small) vt.spacePx(small) 44px; background: vt.colorA(structureSilver, 0.05); }
+.row-details > td { padding: 0 vt.spacePx(small) vt.spacePx(small) 44px; background: var(--row-hover); }
 .row-details-list { display: grid; grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr); gap: vt.spacePx(xxs) vt.spacePx(small); margin: 0; padding-top: vt.spacePx(xs);
   > div { display: contents; }
   dt { @include vt.typoSet(label, $disabled: false); }
@@ -326,7 +326,7 @@ table.vt-grid { width: max-content; min-width: 100%; }
 // Toolbar cards (Filter, Columns): the body scrolls, the action row stays in view on an opaque ground (GUI-04).
 .vt-card-panel { display: grid; grid-template-rows: minmax(0, 1fr) auto; row-gap: vt.spacePx(small); height: 100%; min-height: 0; }
 .vt-card-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.vt-card-panel > .grid-filter-actions { margin-top: 0; padding-top: vt.spacePx(small); border-top: 1px solid vt.layout(dividerColor, soft); background: vt.color(offWhite); }
+.vt-card-panel > .grid-filter-actions { margin-top: 0; padding-top: vt.spacePx(small); border-top: 1px solid vt.layout(dividerColor, soft); background: var(--surface); }
 .vt-filter-card { display: grid; gap: vt.spacePx(small); }
 .vt-filter-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: vt.spacePx(xs); align-items: center; }
 // Operator and value share the row while each keeps at least 8.75rem (about 150px); otherwise the value moves under the operator (GUI-03).
@@ -488,27 +488,27 @@ table.vt-grid { width: max-content; min-width: 100%; }
 .cfg-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: vt.spacePx(normal); }
 .cfg-card {
   position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; grid-template-areas: "icon title" "icon count" "desc desc" "open open";
-  column-gap: vt.spacePx(small); row-gap: vt.spacePx(xxs); padding: vt.spacePx(normal); background: vt.color(offWhite);
+  column-gap: vt.spacePx(small); row-gap: vt.spacePx(xxs); padding: vt.spacePx(normal); background: var(--surface);
   border: 1px solid vt.layout(dividerColor, soft); border-left: 4px solid transparent;
   &:hover, &:focus-within { border-left-color: vt.color(impulseGreen); background: vt.colorA(attention, 0.06); }
-  &:focus-within { outline: 2px solid vt.typo(color, dark, attention); outline-offset: 2px; }
-  .cfg-card-icon { grid-area: icon; align-self: start; display: grid; place-items: center; width: 40px; height: 40px; background: vt.colorA(structureSilver, 0.12); svg { fill: vt.color(primary); } }
+  &:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
+  .cfg-card-icon { grid-area: icon; align-self: start; display: grid; place-items: center; width: 40px; height: 40px; background: var(--row-hover-strong); svg { fill: vt.color(primary); } }
   .cfg-card-title { grid-area: title; margin: 0; font-size: vt.typo(fontSize, normal); font-weight: vt.typo(fontWeight, semibold); line-height: vt.typo(lineHeight, small); overflow-wrap: anywhere; }
   // The whole card opens the category; the link keeps a short accessible name.
-  .cfg-card-link { color: vt.typo(color, dark, normal); &::after { content: ""; position: absolute; inset: 0; } &:hover { text-decoration: none; } &:focus-visible { outline: none; } }
-  .cfg-card-count { grid-area: count; font-size: vt.typo(fontSize, xs); color: vt.typo(color, dark, weak); }
-  .cfg-card-desc { grid-area: desc; margin: vt.spacePx(xs) 0 0; font-size: vt.typo(fontSize, xs); color: vt.typo(color, dark, weak);
+  .cfg-card-link { color: var(--fg); &::after { content: ""; position: absolute; inset: 0; } &:hover { text-decoration: none; } &:focus-visible { outline: none; } }
+  .cfg-card-count { grid-area: count; font-size: vt.typo(fontSize, xs); color: var(--fg-2); }
+  .cfg-card-desc { grid-area: desc; margin: vt.spacePx(xs) 0 0; font-size: vt.typo(fontSize, xs); color: var(--fg-2);
     overflow-wrap: anywhere; }
   .cfg-card-open { grid-area: open; justify-self: end; display: inline-flex; align-items: center; gap: vt.spacePx(xxs); margin-top: vt.spacePx(xs);
-    font-size: vt.typo(fontSize, xs); font-weight: vt.typo(fontWeight, semibold); color: vt.typo(color, dark, attention); text-transform: uppercase;
+    font-size: vt.typo(fontSize, xs); font-weight: vt.typo(fontWeight, semibold); color: var(--link); text-transform: uppercase;
     svg { fill: currentColor; transform: rotate(180deg); } }
 }
-.cfg-pages { list-style: none; margin: 0; padding: 0; background: vt.color(offWhite); border: 1px solid vt.layout(dividerColor, soft); }
+.cfg-pages { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid vt.layout(dividerColor, soft); }
 .cfg-page-row { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) auto; gap: vt.spacePx(xxs) vt.spacePx(normal); align-items: center;
   padding: vt.spacePx(small) vt.spacePx(normal); border-top: 1px solid vt.layout(dividerColor, soft);
   &:first-child { border-top: 0; }
   .cfg-page-link { font-weight: vt.typo(fontWeight, semibold); overflow-wrap: anywhere; }
-  .cfg-page-desc { font-size: vt.typo(fontSize, xs); color: vt.typo(color, dark, weak); }
+  .cfg-page-desc { font-size: vt.typo(fontSize, xs); color: var(--fg-2); }
   .cfg-page-meta { display: inline-flex; gap: vt.spacePx(small); align-items: center; justify-content: flex-end; font-size: vt.typo(fontSize, xs); white-space: nowrap; }
 }
 @media (max-width: 700px) {

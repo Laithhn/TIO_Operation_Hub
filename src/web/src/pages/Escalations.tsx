@@ -9,6 +9,7 @@ import { Badge, DataTable, DeleteAction, DL, FormError, FormSection, PageHead, P
 import { ClientDisplay } from '../ui/ClientLogo';
 import { ContactCard, ContactFields, contactFrom, contactOut, HistoryPanel, toNum, useClientOptions } from './common';
 import { AttachmentsWorkspace } from './attachments/AttachmentsWorkspace';
+import { Button } from '@vitip/web-framework/ui';
 
 /** A41: escalation management. Channels (e-mail, formal letter, verbal, Jira…) are a configuration list. */
 type Row = {
@@ -53,7 +54,7 @@ export function EscalationTable({ clientId, caseId, compact }: { clientId?: numb
       </div>
       <DataTable<Row> caption="Escalations" rowKey={r => r.id} rows={q.data?.items} loading={q.isLoading} error={q.error} empty={filtered ? 'nomatch' : 'none'} sort={f.sort} onSort={s => set({ sort: s })}
         emptyMessage={!filtered && params.status !== 'all' ? <>{params.status === 'active' ? 'No active escalations.' : `No ${label(params.status).toLowerCase()} escalations.`}{' '}
-          <button type="button" className="linkbtn" onClick={() => set({ status: 'all', page: '1' })}>View all</button></> : undefined}
+          <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => set({ status: 'all', page: '1' })}>View all</Button></> : undefined}
         columns={[
           { key: 'ref', header: 'Ref', sort: 'ref', render: r => <Link to={`/escalations/${r.id}`}>{r.ref}</Link> },
           { key: 't', header: 'Escalation', render: r => <><Link to={`/escalations/${r.id}`}>{r.title}</Link>{r.counterpartName && <div className="hint">{r.direction === 'Raised' ? 'To' : 'From'} {r.counterpartName}{r.counterpartOrganization ? ` · ${r.counterpartOrganization}` : ''}</div>}</> },
@@ -77,7 +78,7 @@ export function EscalationList() {
   return (
     <>
       <PageHead title="Escalations" sub="Client matters raised above normal handling, by e-mail, formal letter, verbally, through Jira or any other configured channel. Each has an accountable owner, a level and response and resolution targets."
-        actions={canEng && <Link className="btn btn-primary" to="/escalations/new">+ New escalation</Link>} />
+        actions={canEng && <Button asChild><Link to="/escalations/new">+ New escalation</Link></Button>} />
       <EscalationTable />
     </>
   );
@@ -167,7 +168,7 @@ export function EscalationForm() {
           <SelectInput label="Contract" value={v.contractId} onChange={x => f.set('contractId', x)} options={(contracts.data?.items ?? []).filter(c => String(c.clientId) === v.clientId).map(c => ({ value: String(c.id), label: `${c.ref} · ${c.title}` }))} empty="None" error={f.fieldError('contractId')} />
           <SelectInput label="Ticket" value={v.caseId} onChange={x => f.set('caseId', x)} options={(cases.data?.items ?? []).map(c => ({ value: String(c.id), label: `${c.ref} · ${c.title}` }))} empty="None" error={f.fieldError('caseId')} />
         </FormSection>
-        <div className="form-actions"><button className="btn" onClick={() => nav(-1)}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{isNew ? 'Record escalation' : 'Save escalation'}</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={() => nav(-1)}>Cancel</Button><Button disabled={f.busy} onClick={save}>{isNew ? 'Record escalation' : 'Save escalation'}</Button></div>
       </Panel>
     </QueryState>
   );
@@ -189,10 +190,10 @@ export function EscalationDetail() {
         sub={<><StatusBadge value={e.status} /> <LevelBadge level={e.level} /> <StatusBadge value={e.priority} /> · {e.direction === 'Raised' ? 'Raised by TIO' : 'Received'} via <b>{ch.name(e.channel)}</b>
           {e.overdue && <> <Badge tone="bad">{e.responseOverdue ? 'Response overdue' : 'Resolution overdue'}</Badge></>}</>}
         actions={<>
-          {e.permissions.canLog && <button className="btn btn-primary" onClick={() => setDialog('log')}>+ Log communication</button>}
-          {e.nextStatuses.length > 0 && <button className="btn" onClick={() => setDialog('status')}>Change status</button>}
-          {e.permissions.canRaise && <button className="btn" onClick={() => setDialog('raise')}>Raise level</button>}
-          {e.permissions.canEdit && <Link className="btn" to={`/escalations/${e.id}/edit`}>Edit</Link>}
+          {e.permissions.canLog && <Button onClick={() => setDialog('log')}>+ Log communication</Button>}
+          {e.nextStatuses.length > 0 && <Button variant="secondary" onClick={() => setDialog('status')}>Change status</Button>}
+          {e.permissions.canRaise && <Button variant="secondary" onClick={() => setDialog('raise')}>Raise level</Button>}
+          {e.permissions.canEdit && <Button asChild variant="secondary"><Link to={`/escalations/${e.id}/edit`}>Edit</Link></Button>}
           <DeleteAction button path={`/escalations/${e.id}`} what={`escalation ${e.ref}`} afterTo="/escalations" />
         </>} />
       <div className="cols">

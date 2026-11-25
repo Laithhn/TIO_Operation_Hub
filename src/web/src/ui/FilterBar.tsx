@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { Button } from '@vitip/web-framework/ui';
 
 export type FilterChip = { key: string; label: string; onClear: () => void };
 
@@ -10,13 +11,13 @@ export function FilterBar({ common, advanced, advancedCount = 0, chips = [], onC
     <div className={`filterbar${className ? ` ${className}` : ''}`}>
       <div className="toolbar filterbar-row">
         {common}
-        {advanced && <button type="button" className="btn filterbar-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>Advanced filters{advancedCount > 0 ? ` (${advancedCount})` : ''} <span aria-hidden="true" className="caret">{open ? '▴' : '▾'}</span></button>}
+        {advanced && <Button variant="secondary" className="filterbar-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>Advanced filters{advancedCount > 0 ? ` (${advancedCount})` : ''} <span aria-hidden="true" className="caret">{open ? '▴' : '▾'}</span></Button>}
       </div>
       {advanced && open && <div className="toolbar filterbar-row filterbar-advanced" id={id}>{advanced}</div>}
       {chips.length > 0 && <div className="filterbar-chips" role="group" aria-label="Active filters">
         <span className="flabel">Active filters</span>
         {chips.map(c => <button key={c.key} type="button" className="filter-chip" aria-label={`Remove filter ${c.label}`} onClick={c.onClear}>{c.label} <span aria-hidden="true">×</span></button>)}
-        {onClearAll && <button type="button" className="linkbtn" onClick={onClearAll}>Clear all</button>}
+        {onClearAll && <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={onClearAll}>Clear all</Button>}
       </div>}
     </div>
   );

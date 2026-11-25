@@ -15,6 +15,7 @@ import { ClientDisplay } from '../ui/ClientLogo';
 import { useClientOptions, useProductOptions, useTeamOptions } from './common';
 import { ActionQueue, dueText, SEVERITY_RANK, SEVERITY_TONE, span } from './ActionQueue';
 import { CRITICAL_OR_HIGH } from './ticketViews';
+import { Button } from '@vitip/web-framework/ui';
 
 type Measure = { key: string; label: string; value: number; definition: string; drilldown: string };
 type Dash = { evaluatedAt: string; upcomingDays: number; cases: Measure[]; commitments: Measure[]; caseAge: { averageDays: number | null; oldestDays: number | null; totalWaitingHours: number; definition: string }; deferred: string };
@@ -227,7 +228,7 @@ function Band({ id, icon, title, hint, children }: { id: string; icon: string; t
   return (
     <section className="dash-band" id={id} aria-labelledby={`${id}-h`}>
       <div className="band-head"><span className="band-ic" aria-hidden="true"><Icon name={icon} size={16} /></span><h2 className="band-title" id={`${id}-h`}>{title}</h2>{hint && <span className="hint">{hint}</span>}
-        <button type="button" className="linkbtn band-toggle" aria-expanded={!closed} aria-label={`${closed ? 'Show' : 'Hide'} ${title}`} onClick={toggle}>{closed ? 'Show' : 'Hide'}</button></div>
+        <Button variant="link" size="sm" className="h-auto p-0 band-toggle" type="button" aria-expanded={!closed} aria-label={`${closed ? 'Show' : 'Hide'} ${title}`} onClick={toggle}>{closed ? 'Show' : 'Hide'}</Button></div>
       {!closed && children}
     </section>
   );
@@ -346,7 +347,7 @@ function EscalationCharts({ d, cc }: { d: InsightsT; cc: CC }) {
           <Donut data={x.byStatus.map(b => ({ ...b, label: b.key === 'InProgress' ? 'In progress' : b.label }))} colorOf={b => ESC_STATUS_OF[b.key] ?? STATUS.neutral} centerLabel="escalations" />
         </VizPanel>
         <VizPanel title={`Escalations received — ${PERIOD_LABEL[cc.period.name]}`} sub={`Per ${cc.period.unit}.`} table={tableOf(vol, 'Received')}
-          actions={<button className="linkbtn" onClick={() => nav('/escalations?status=all')}>All escalations</button>}>
+          actions={<Button variant="link" size="sm" className="h-auto p-0" onClick={() => nav('/escalations?status=all')}>All escalations</Button>}>
           <Columns data={vol} unit="escalation(s)" height={140} />
         </VizPanel>
       </div>
@@ -377,7 +378,7 @@ function PaymentCharts({ d, cc }: { d: InsightsT; cc: CC }) {
       )}
       <div className="viz-grid three">
         <VizPanel title="Open payments by month due" sub="Pending or invoiced payments; overdue ones are shown first. Click Overdue for the list." table={tableOf(p.byMonth, 'Payments')}
-          actions={<button className="linkbtn" onClick={() => nav('/notifications?show=payments&state=open')}>All open payments</button>}>
+          actions={<Button variant="link" size="sm" className="h-auto p-0" onClick={() => nav('/notifications?show=payments&state=open')}>All open payments</Button>}>
           <Columns data={p.byMonth} colorOf={b => (b.key === 'overdue' ? STATUS.critical : SERIES.blue)} unit="payment(s)" height={140} />
         </VizPanel>
         <VizPanel title="Amounts due by currency" sub="Overdue and the next six months. Each currency is totalled on its own."
@@ -442,7 +443,7 @@ function ContractCharts({ d, cc }: { d: InsightsT; cc: CC }) {
         </div>
       )}
       <div className="viz-grid three">
-        <VizPanel title="Contracts by status" table={tableOf(cd.byStatus, 'Contracts')} actions={<button className="linkbtn" onClick={() => nav('/contracts')}>Register</button>}>
+        <VizPanel title="Contracts by status" table={tableOf(cd.byStatus, 'Contracts')} actions={<Button variant="link" size="sm" className="h-auto p-0" onClick={() => nav('/contracts')}>Register</Button>}>
           <Donut data={cd.byStatus} colorOf={b => CONTRACT_STATUS_OF[b.key] ?? STATUS.neutral} centerLabel="contracts" />
         </VizPanel>
         <VizPanel title="Contracts by type" table={tableOf(cd.byType, 'Contracts')}>
@@ -587,12 +588,12 @@ function HealthCharts({ d, cc }: { d: InsightsT; cc: CC }) {
               { key: 'h', header: 'Reported health', render: r => <><Badge tone={r.condition === 'Unavailable' ? 'bad' : r.condition === 'Degraded' ? 'warn' : 'neutral'}>{GLYPH[r.condition]} {conditionLabel(r.condition)}{r.condition === 'Unknown' ? ' (no report)' : ''}</Badge>{r.conditionReason && <span className="hint">{r.conditionReason}</span>}</> },
               { key: 'u', header: 'Last update', className: 'nowrap', render: r => r.conditionObservedAt ? fmtDateTime(r.conditionObservedAt) : <span className="muted">Never</span> },
               { key: 'o', header: 'Owner', render: r => r.owner ?? <Badge tone="warn">Unassigned</Badge> },
-              { key: 'a', header: '', className: 'nowrap', render: r => <Link className="btn btn-sm" to={`/environments/${r.id}`} aria-label={`Open environment ${r.name} of ${r.client}`}>Open</Link> }
+              { key: 'a', header: '', className: 'nowrap', render: r => <Button asChild variant="secondary" size="sm"><Link to={`/environments/${r.id}`} aria-label={`Open environment ${r.name} of ${r.client}`}>Open</Link></Button> }
             ]} />
           </section>
         </div>
         <VizPanel title="Product coverage" sub="Distinct environments per product; unknown installed versions in brackets."
-          actions={<button className="linkbtn" onClick={() => nav('/versions')}>Version matrix</button>}
+          actions={<Button variant="link" size="sm" className="h-auto p-0" onClick={() => nav('/versions')}>Version matrix</Button>}
           table={{ columns: ['Product', 'Environments', 'Installations', 'Unknown version'], rows: d.products.map(p => [p.product, p.environments, p.installations, p.unknownVersion]) }}>
           <HBars data={d.products.slice(0, 8).map(p => ({ key: String(p.productId), label: p.unknownVersion ? `${p.product} (${p.unknownVersion} unknown version)` : p.product, value: p.environments, link: p.link }))}
             unit="environment(s)" empty="No installations recorded." />
@@ -612,7 +613,7 @@ function QualityCharts({ d, deferred }: { d: InsightsT; deferred: string }) {
           { key: 'r', header: 'Rule', render: r => r.link ? <Link to={r.link}>{r.label}</Link> : r.label },
           { key: 'n', header: 'Affected records', className: 'num', render: r => r.value },
           { key: 's', header: 'Severity', render: r => <Badge tone={SEVERITY_TONE[DQ_SEVERITY[r.key] ?? 'Low']}>{DQ_SEVERITY[r.key] ?? 'Low'}</Badge> },
-          { key: 'a', header: '', className: 'nowrap', render: r => r.link && <Link className="btn btn-sm" to={r.link} aria-label={`Open ${r.label} items`}>Open</Link> }
+          { key: 'a', header: '', className: 'nowrap', render: r => r.link && <Button asChild variant="secondary" size="sm"><Link to={r.link} aria-label={`Open ${r.label} items`}>Open</Link></Button> }
         ]} />
       </section>
       <p className="hint" style={{ margin: '8px 0 var(--gap)' }}>{deferred} Comparison with the previous period is not shown: the hub keeps no history of these figures yet.</p>
@@ -706,11 +707,11 @@ export function Dashboard() {
         sub={<>
           {cc.data && <span className="cc-fresh">Last refreshed {fmtDateTime(cc.data.evaluatedAt)} ({me.timeZone}) · only records you are authorized to see.</span>}</>}
         actions={<>
-          <button className="btn" onClick={() => qc.invalidateQueries({ predicate: q => ['dashboard', 'insights', 'command-center', 'actions'].includes(String(q.queryKey[0])) })} disabled={refreshing}>
+          <Button variant="secondary" onClick={() => qc.invalidateQueries({ predicate: q => ['dashboard', 'insights', 'command-center', 'actions'].includes(String(q.queryKey[0])) })} disabled={refreshing}>
             {refreshing ? <><span className="spin" /> Refreshing…</> : 'Refresh'}
-          </button>
-          <Link className="btn" to={`/map${qs(linkParams)}`}>Client map</Link>
-          <Link className="btn btn-primary" to={`/actions${qs(params)}`}>Action list</Link>
+          </Button>
+          <Button asChild variant="secondary"><Link to={`/map${qs(linkParams)}`}>Client map</Link></Button>
+          <Button asChild><Link to={`/actions${qs(params)}`}>Action list</Link></Button>
         </>} />
       <FilterBar className="dash-filters" chips={chips} onClearAll={() => set(defaults)} advancedCount={[f.clientId, f.teamId, f.productId, f.country].filter(Boolean).length}
         common={<>

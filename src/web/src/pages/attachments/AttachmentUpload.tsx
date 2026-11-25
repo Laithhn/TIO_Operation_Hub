@@ -4,6 +4,7 @@ import { useRefresh } from '../../hooks';
 import { Icon } from '../../ui/Icon';
 import { Dialog, useToast } from '../../ui/kit';
 import { categoryOf, checkFiles, fmtSize, type Limits } from './model';
+import { Button } from '@vitip/web-framework/ui';
 
 /** Upload files: drop or browse, the same limits as the server (which checks again), progress while sending, then the list reloads. */
 export function AttachmentUpload({ recordType, recordId, what, limits, onClose }: { recordType: string; recordId: number; what: string; limits?: Limits; onClose: () => void }) {
@@ -53,7 +54,7 @@ export function AttachmentUpload({ recordType, recordId, what, limits, onClose }
         onDrop={e => { e.preventDefault(); setDrag(false); if (!busy) choose(e.dataTransfer.files); }}>
         <Icon name="IMPORT" size={28} />
         <div><b>Drag files here</b> or</div>
-        <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>Browse files</button>
+        <Button variant="secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>Browse files</Button>
         <input ref={input} type="file" multiple hidden aria-label={`Choose files to attach to this ${what}`} accept={limits?.extensions.join(',')}
           onChange={e => { if (e.target.files) choose(e.target.files); e.target.value = ''; }} />
         {limits && <span className="hint">Up to {limits.maxFilesPerUpload} files, {limits.maxFileMB} MB each. Accepted: {limits.extensions.map(x => x.slice(1)).join(', ')}.</span>}
@@ -67,7 +68,7 @@ export function AttachmentUpload({ recordType, recordId, what, limits, onClose }
                 <span className={`att-ficon cat-${categoryOf(f.name).key}`} aria-hidden="true"><Icon name={categoryOf(f.name).icon} size={16} /></span>
                 <span className="att-picked-name" title={f.name}>{f.name}</span>
                 <span className="muted nowrap">{fmtSize(f.size)}</span>
-                <button type="button" className="btn btn-ghost att-icon-btn" disabled={busy} onClick={() => setPicked(p => p.filter((_, j) => j !== i))} aria-label={`Do not upload ${f.name}`}><Icon name="close" size={14} /></button>
+                <Button variant="ghost" size="icon" className="size-8 att-icon-btn" type="button" disabled={busy} onClick={() => setPicked(p => p.filter((_, j) => j !== i))} aria-label={`Do not upload ${f.name}`}><Icon name="close" size={14} /></Button>
               </li>
             ))}
           </ul>
@@ -84,8 +85,8 @@ export function AttachmentUpload({ recordType, recordId, what, limits, onClose }
       )}
       <div className="form-actions">
         <span className="muted att-total">{picked.length > 0 && `${picked.length} file(s), ${fmtSize(total)}`}</span>
-        <button className="btn" onClick={onClose} disabled={busy}>Cancel</button>
-        <button className="btn btn-primary" disabled={busy || picked.length === 0} onClick={send}>{busy ? 'Uploading…' : picked.length ? `Upload ${picked.length} file(s)` : 'Upload'}</button>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button disabled={busy || picked.length === 0} onClick={send}>{busy ? 'Uploading…' : picked.length ? `Upload ${picked.length} file(s)` : 'Upload'}</Button>
       </div>
     </Dialog>
   );

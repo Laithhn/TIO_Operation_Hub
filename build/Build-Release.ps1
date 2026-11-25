@@ -33,7 +33,11 @@ $dirty = [bool](git -C $root status --porcelain)
 
 $node = "$root\.tools\node"
 if (Test-Path "$node\node.exe") { $env:PATH = "$node;$env:PATH" }
-if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw 'Node.js 22 is required (install it, or place it in .tools\node).' }
+if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw 'Node.js 24 is required (install it, or place it in .tools\node).' }
+# VITIP.ONE framework (A128): Node 24.15 or later. HUSKY=0 stops the vendored framework's prepare script from setting
+# core.hooksPath for the whole repository during npm ci.
+if ([version]((node --version).TrimStart('v')) -lt [version]'24.15.0') { throw "Node.js 24.15 or later is required; found $(node --version)." }
+$env:HUSKY = '0'
 
 Write-Host "== Rights manifest (source generation only)" -ForegroundColor Cyan
 dotnet run --project "$root\build\RightsManifest" -c Release; if ($LASTEXITCODE) { throw 'rights manifest generation failed' }
@@ -41,6 +45,7 @@ dotnet run --project "$root\build\RightsManifest" -c Release; if ($LASTEXITCODE)
 Write-Host "== Front end" -ForegroundColor Cyan
 Push-Location "$root\src\web"
 npm ci --no-audit --no-fund; if ($LASTEXITCODE) { throw 'npm ci failed' }
+npm run check-framework-pin; if ($LASTEXITCODE) { throw 'framework pin check failed' }
 npm run build; if ($LASTEXITCODE) { throw 'front-end build failed' }
 if (-not $SkipTests) { npm test; if ($LASTEXITCODE) { throw 'front-end tests failed' } }
 Pop-Location

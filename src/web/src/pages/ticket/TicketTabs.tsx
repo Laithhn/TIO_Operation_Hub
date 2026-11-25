@@ -15,6 +15,7 @@ import { parseChanges } from '../common';
 import { JiraBadge } from '../jira/shared';
 import { jiraOriginLabel } from '../jira/CaseJira';
 import { affectedRows, matchesQuery, type AffectedRow, type CaseDto, type CaseImpact } from './model';
+import { Button } from '@vitip/web-framework/ui';
 
 // ---------- Affected records ----------
 
@@ -73,7 +74,7 @@ export function AffectedRecordsTab({ c }: { c: CaseDto }) {
 export function JiraReferencesTab({ c, canAdd, canRemove, onAdd, onRemove }: { c: CaseDto; canAdd: boolean; canRemove: boolean; onAdd: () => void; onRemove: (id: number) => void }) {
   const s = c.jiraSource;
   return (
-    <TabSection title="Jira references" count={c.jiraReferences.length} actions={canAdd && <button className="btn" onClick={onAdd}>+ Reference</button>}
+    <TabSection title="Jira references" count={c.jiraReferences.length} actions={canAdd && <Button variant="secondary" onClick={onAdd}>+ Reference</Button>}
       intro="Customer Cloud Jira and Internal On-prem Jira are separate systems. Internal On-prem references are manual links only. A synchronized source issue appears here automatically and manual references stay.">
       {c.jiraReferences.length === 0 ? (
         <EmptyState icon="network" title="No Jira references">This ticket is not linked to any Jira issue.</EmptyState>
@@ -86,7 +87,7 @@ export function JiraReferencesTab({ c, canAdd, canRemove, onAdd, onRemove }: { c
                 <h3><a className="mono" href={j.url} target="_blank" rel="noopener noreferrer">{j.issueKey}</a></h3>
                 <Badge tone={j.origin === 'Manual' ? 'neutral' : 'info'}>{jiraOriginLabel(j.origin)}</Badge>
                 <span className="spacer" />
-                {canRemove && j.origin === 'Manual' && <button className="linkbtn" onClick={() => onRemove(j.id)}>Remove</button>}
+                {canRemove && j.origin === 'Manual' && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onRemove(j.id)}>Remove</Button>}
               </div>
               <FactList items={[
                 ['Instance', j.instance],
@@ -149,7 +150,7 @@ export function CommitmentsTab({ c, createTo }: { c: CaseDto; createTo?: string 
   const statuses = [...new Set(c.commitments.map(m => m.status))];
   const [status, setStatus] = useState('all');
   const shown = c.commitments.filter(m => status === 'all' || m.status === status);
-  const add = createTo && <Link className="btn" to={createTo}>+ Commitment</Link>;
+  const add = createTo && <Button asChild variant="secondary"><Link to={createTo}>+ Commitment</Link></Button>;
   return (
     <TabSection title="Linked commitments" count={c.commitments.length} actions={add}
       toolbar={statuses.length > 1 && <FilterChips label="Commitment status" value={status} onChange={setStatus} options={[{ key: 'all', label: 'All', count: c.commitments.length }, ...statuses.map(s => ({ key: s, label: label(s), count: c.commitments.filter(m => m.status === s).length }))]} />}>
@@ -212,7 +213,7 @@ export function TicketHistory({ caseId }: { caseId: number }) {
           </TimelineItem>
         ))}</Timeline>
       )}
-      {q.hasNextPage && <div className="rv-more"><button className="btn" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>{q.isFetchingNextPage ? 'Loading…' : `Show more history (${total - rows.length})`}</button></div>}
+      {q.hasNextPage && <div className="rv-more"><Button variant="secondary" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>{q.isFetchingNextPage ? 'Loading…' : `Show more history (${total - rows.length})`}</Button></div>}
     </TabSection>
   );
 }
@@ -226,7 +227,7 @@ function FieldChanges({ changes, created }: { changes: { field: string; from: st
   return (
     <div className="rv-tl-changes">
       {shown.map(x => <div key={x.field} className="rv-tl-change"><b>{x.field}</b>{created && x.from === '—' ? <span className="rv-val new">{x.to}</span> : <ChangePair from={x.from} to={x.to} />}</div>)}
-      {changes.length > SHOWN_FIELDS && <button type="button" className="linkbtn" style={{ alignSelf: 'flex-start' }} aria-expanded={all} onClick={() => setAll(a => !a)}>{all ? 'Show fewer fields' : `Show all ${changes.length} fields`}</button>}
+      {changes.length > SHOWN_FIELDS && <Button variant="link" size="sm" className="h-auto p-0" type="button" style={{ alignSelf: 'flex-start' }} aria-expanded={all} onClick={() => setAll(a => !a)}>{all ? 'Show fewer fields' : `Show all ${changes.length} fields`}</Button>}
     </div>
   );
 }

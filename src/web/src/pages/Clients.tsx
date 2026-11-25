@@ -20,6 +20,7 @@ import { ClientContracts } from './Contracts';
 import { EscalationTable } from './Escalations';
 import { ClientTickets } from './ticket/TicketTable';
 import { InitialOrganizationStructure, OrganizationStructure, type InitialRelationshipDraft } from './OrganizationStructure';
+import { Button } from '@vitip/web-framework/ui';
 
 type ClientRow = {
   id: number; code: string; name: string; country?: string; countryUnknown: boolean; status: string; owner?: UserRef; regionCount: number; environmentCount: number; directEnvironmentCount: number;
@@ -44,7 +45,7 @@ export function ClientList() {
   return (
     <>
       <PageHead title="Clients" sub="Countries group clients for reporting; regions are optional and shown only where a client has them."
-        actions={canCreate && <Link className="btn btn-primary" to="/clients/new">+ New Client</Link>} />
+        actions={canCreate && <Button asChild><Link to="/clients/new">+ New Client</Link></Button>} />
       <DataTable<ClientRow> caption="Clients" rowKey={r => r.id} rows={q.data?.items} loading={q.isLoading} error={q.error} empty={filtered ? 'nomatch' : 'none'}
         sort={f.sort} onSort={s => set({ sort: s })} totalCount={q.data?.totalCount}
         search={{ value: text, onChange: setText, label: 'Search all clients', placeholder: 'Search all clients by name or alias' }}
@@ -120,14 +121,14 @@ function TeamEditor({ rows, onChange, clientId, error }: { rows: TeamRow[]; onCh
         <div key={n} className="team-row">
           <UserPicker label={`Team member ${n + 1}`} value={r.userId} onChange={v => set(n, { userId: v })} clientId={clientId} empty="— Select —" error={error(`team[${n}]`)} />
           <SelectInput label={`Team member ${n + 1} role`} value={r.role} onChange={v => set(n, { role: v })} options={roleOptions(r.role)} error={error(`team[${n}].role`)} />
-          <button className="linkbtn" onClick={() => onChange(rows.filter((_, i) => i !== n))} aria-label={`Remove team member ${n + 1}`}>Remove</button>
+          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onChange(rows.filter((_, i) => i !== n))} aria-label={`Remove team member ${n + 1}`}>Remove</Button>
         </div>
       ))}
       <div className="team-from">
-        <button className="btn" onClick={() => onChange([...rows, { userId: null, role: roles[0]?.code ?? '' }])}>+ Team member</button>
+        <Button variant="secondary" onClick={() => onChange([...rows, { userId: null, role: roles[0]?.code ?? '' }])}>+ Team member</Button>
         <span className="muted">or add a whole team:</span>
         <SelectInput label="Team from Teams" value={teamId} onChange={setTeamId} options={teams} empty="— Select a team —" />
-        <button className="btn" onClick={addTeam} disabled={!teamId || busy}>{busy ? 'Adding…' : 'Add team members'}</button>
+        <Button variant="secondary" onClick={addTeam} disabled={!teamId || busy}>{busy ? 'Adding…' : 'Add team members'}</Button>
       </div>
       {note && <p className="hint" role="status" style={{ margin: '6px 0 0' }}>{note}</p>}
       {error('team') && <div className="err">{error('team')}</div>}
@@ -167,9 +168,9 @@ function LogoField({ current, draft, onChange, error, setError, name, code }: {
             {/* UX-004: the visible button is the only target and Tab stop; the 1 px file input it opens stays out of the focus order. */}
             <input ref={input} id="client-logo-file" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" tabIndex={-1} aria-hidden="true"
               onChange={e => pick(e.target.files?.[0])} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
-            <button type="button" className="btn" onClick={() => input.current?.click()} aria-describedby="logo-hint">{shown ? 'Replace logo…' : 'Upload logo…'}</button>
-            {shown && <button type="button" className="btn" onClick={() => { onChange(current ? 'remove' : null); setError(null); if (input.current) input.current.value = ''; }}>Remove logo</button>}
-            {draft && <button type="button" className="linkbtn" onClick={() => { onChange(null); setError(null); if (input.current) input.current.value = ''; }}>Undo logo change</button>}
+            <Button variant="secondary" type="button" onClick={() => input.current?.click()} aria-describedby="logo-hint">{shown ? 'Replace logo…' : 'Upload logo…'}</Button>
+            {shown && <Button variant="secondary" type="button" onClick={() => { onChange(current ? 'remove' : null); setError(null); if (input.current) input.current.value = ''; }}>Remove logo</Button>}
+            {draft && <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => { onChange(null); setError(null); if (input.current) input.current.value = ''; }}>Undo logo change</Button>}
           </div>
           {draft && <span className="hint" role="status">{draft === 'remove' ? 'The logo will be removed when you save.' : `${draft.file.name} will be uploaded when you save.`}</span>}
           <span className="hint" id="logo-hint">PNG, JPG or WebP, at most {maxKB % 1024 === 0 ? `${maxKB / 1024} MB` : `${maxKB} KB`}. A square or wide logo on a transparent or white background works best. SVG is not accepted.</span>
@@ -247,7 +248,7 @@ export function ClientForm() {
       <PageHead title={isNew ? 'New client' : `Edit ${existing.data?.name ?? ''}`} crumbs={[{ to: '/clients', label: 'Clients' }, ...(isNew ? [] : [{ to: `/clients/${id}`, label: existing.data?.code ?? '' }])]} />
       <Panel>
         <FormError error={f.error} />
-        {f.error?.isConflict && <button className="btn" onClick={reloadLatest} style={{ marginBottom: 10 }}>Reload latest</button>}
+        {f.error?.isConflict && <Button variant="secondary" onClick={reloadLatest} style={{ marginBottom: 10 }}>Reload latest</Button>}
         {isNew && dups.data && (dups.data.visible.length > 0 || dups.data.hiddenCount > 0) && (
           <div className="notice warn" role="status">Possible duplicates: {dups.data.visible.map(d => <span key={d.id}><Link to={`/clients/${d.id}`}>{d.code} · {d.name}</Link>{d.archived && ' (archived)'}; </span>)}
             {dups.data.hiddenCount > 0 && <span>{dups.data.hiddenCount} matching record(s) exist that you cannot access.</span>}</div>
@@ -272,8 +273,8 @@ export function ClientForm() {
             <Link to={'/clients/' + id + '?tab=organizations'}>Manage organizational structure</Link></details>}
         <p className="hint" style={{ marginTop: 10 }}>Regions are optional. Add them on the client page only if this client organizes operations into regions; once a client has regions, every environment belongs to one.</p>
         <div className="form-actions">
-          <button className="btn" onClick={() => nav(-1)}>Cancel</button>
-          <button className="btn btn-primary" onClick={save} disabled={f.busy}>{f.busy ? 'Saving…' : 'Save client'}</button>
+          <Button variant="secondary" onClick={() => nav(-1)}>Cancel</Button>
+          <Button onClick={save} disabled={f.busy}>{f.busy ? 'Saving…' : 'Save client'}</Button>
         </div>
       </Panel>
     </>
@@ -399,7 +400,7 @@ export function ClientDetail() {
         <PageHead title={c.name} crumbs={[{ to: '/clients', label: 'Clients' }, ...(c.parent ? [{ to: `/clients/${c.parent.id}`, label: c.parent.code }] : []), { label: c.code }]}
           sub={<>{c.code} · {c.country} · <StatusBadge value={c.status} /> · {o?.structure}{c.parent && <> · sub-client of <ClientDisplay id={c.parent.id} code={c.parent.code} name={c.parent.name} logoUrl={c.parent.logoUrl ?? null} size="xs" show="name" /></>}</>}
           actions={<>
-            {canStructureMaintain && full && <Link className="btn" to={`/clients/${id}/edit`}>Edit</Link>}
+            {canStructureMaintain && full && <Button asChild variant="secondary"><Link to={`/clients/${id}/edit`}>Edit</Link></Button>}
             {full && <Menu label="+ Add" primary items={[
               { label: 'Environment', to: `/environments/new?clientId=${id}`, hidden: !canEnvironmentCreate },
               { label: 'Region', onClick: () => setDialog('region'), hidden: !canStructureCreate || !hasRight(me, 'tab.ClientStructure.structure', 'Create') },
@@ -471,19 +472,19 @@ export function ClientDetail() {
         </>)}
         {activeTab === 'contracts' && <ClientContracts clientId={Number(id)} canCreate={canContractCreate && full} />}
         {activeTab === 'cases' && (
-          <Panel title="Tickets" pad={false} actions={<Link className="btn" to={`/cases?clientId=${id}`}>Open in Tickets</Link>}>
+          <Panel title="Tickets" pad={false} actions={<Button asChild variant="secondary"><Link to={`/cases?clientId=${id}`}>Open in Tickets</Link></Button>}>
             <ClientTickets clientId={Number(id)} />
           </Panel>
         )}
-        {activeTab === 'escalations' && <Panel title="Escalations" pad={false} actions={canOtherCreate && <Link className="btn" to={`/escalations/new?clientId=${id}`}>+ Escalation</Link>}><EscalationTable clientId={Number(id)} compact /></Panel>}
+        {activeTab === 'escalations' && <Panel title="Escalations" pad={false} actions={canOtherCreate && <Button asChild variant="secondary"><Link to={`/escalations/new?clientId=${id}`}>+ Escalation</Link></Button>}><EscalationTable clientId={Number(id)} compact /></Panel>}
         {o && activeTab === 'commitments' && (
-          <Panel title={`Open commitments (${o.commitments.length})`} actions={<Link className="btn" to={`/commitments?clientId=${id}`}>Open list</Link>}>
+          <Panel title={`Open commitments (${o.commitments.length})`} actions={<Button asChild variant="secondary"><Link to={`/commitments?clientId=${id}`}>Open list</Link></Button>}>
             {o.commitments.length === 0 ? <StateMessage kind="none" /> : <ul className="timeline">{o.commitments.map(m => <li key={m.id}><Link to={`/commitments/${m.id}`}>{m.ref}</Link> {m.title || m.description} {m.overdue && <Badge tone="bad">Overdue</Badge>}<div className="when">{m.type === 'RecordedContractualDeadline' ? 'Recorded deadline' : label(m.type)} · due <When v={m.currentDueAt} /> · {m.owner}</div></li>)}</ul>}
           </Panel>
         )}
-        {o && activeTab === 'infra' && o.infrastructure && <Panel title="Infrastructure (recorded)" actions={<Link className="btn" to={`/assets?clientId=${id}`}>Asset list</Link>}><InfraSummary i={o.infrastructure} /></Panel>}
+        {o && activeTab === 'infra' && o.infrastructure && <Panel title="Infrastructure (recorded)" actions={<Button asChild variant="secondary"><Link to={`/assets?clientId=${id}`}>Asset list</Link></Button>}><InfraSummary i={o.infrastructure} /></Panel>}
         {o && activeTab === 'projects' && (
-          <Panel title="Projects and their contracts" pad={false} actions={<Link className="btn" to={`/projects?clientId=${id}`}>Open list</Link>}>
+          <Panel title="Projects and their contracts" pad={false} actions={<Button asChild variant="secondary"><Link to={`/projects?clientId=${id}`}>Open list</Link></Button>}>
             <DataTable rowKey={p => p.id} rows={o.projects} columns={[
               { key: 'c', header: 'Code', render: p => <Link to={`/projects/${p.id}`}>{p.code}</Link> }, { key: 'n', header: 'Project', render: p => <Link to={`/projects/${p.id}`}>{p.name}</Link> }, { key: 's', header: 'Status', render: p => <StatusBadge value={p.status} /> },
               { key: 'o', header: 'Owner', render: p => p.owner }, { key: 'd', header: 'Service dates', render: p => p.serviceStart ? `${fmtDate(p.serviceStart)} – ${p.serviceEnd ? fmtDate(p.serviceEnd) : 'open'}` : <Unknown /> }, { key: 'del', header: '', className: 'row-actions', render: p => <DeleteAction path={`/projects/${p.id}`} what={`project ${p.code}`} /> }
@@ -491,18 +492,18 @@ export function ClientDetail() {
           </Panel>
         )}
         {o && activeTab === 'contacts' && (o.personalDataRestricted ? <Restricted need="Contacts and responsibility boundaries need client scope." help="scope" /> : (<>
-          <Panel title="Contacts" actions={canOtherCreate && hasRight(me, 'tab.ClientStructure.contacts', 'Create') && <button className="btn" onClick={() => setDialog('contact')}>+ Contact</button>} pad={false}>
+          <Panel title="Contacts" actions={canOtherCreate && hasRight(me, 'tab.ClientStructure.contacts', 'Create') && <Button variant="secondary" onClick={() => setDialog('contact')}>+ Contact</Button>} pad={false}>
             <DataTable rowKey={x => x.id} rows={o.contacts} columns={[
               { key: 'n', header: 'Name', render: x => x.name }, { key: 'r', header: 'Role', render: x => x.role }, { key: 'o', header: 'Organization', render: x => x.organization },
               { key: 'e', header: 'Email', render: x => x.email }, { key: 'p', header: 'Phone', render: x => x.phone }, { key: 'a', header: 'Authorized support', render: x => x.authorizedSupport ? 'Yes' : 'No' }, { key: 'del', header: '', className: 'row-actions', render: x => <DeleteAction path={`/contacts/${x.id}`} what={`contact ${x.name}`} /> }
             ]} />
           </Panel>
-          <Panel title="Responsibility boundaries" actions={canOtherCreate && hasRight(me, 'tab.ClientStructure.contacts', 'Create') && <button className="btn" onClick={() => setDialog('boundary')}>+ Boundary</button>} pad={false}>
+          <Panel title="Responsibility boundaries" actions={canOtherCreate && hasRight(me, 'tab.ClientStructure.contacts', 'Create') && <Button variant="secondary" onClick={() => setDialog('boundary')}>+ Boundary</Button>} pad={false}>
             <DataTable rowKey={x => x.id} rows={o.boundaries} caption="Responsibility boundaries" columns={[
               { key: 'a', header: 'Area', render: x => x.area }, { key: 'p', header: 'Responsible party', render: x => <>{label(x.party)}{x.organization && <div className="hint">{x.organization}</div>}</> },
               { key: 'r', header: 'Responsible person', render: x => <BoundaryPerson b={x} /> },
               { key: 'e', header: 'Scope', render: x => x.environmentId ? 'One environment' : 'Whole client' }, { key: 'c', header: 'Internal coordinator', render: x => x.coordinator ?? <span className="muted">—</span> },
-              { key: 'x', header: '', className: 'row-actions nowrap', render: x => <>{canOtherMaintain && hasRight(me, 'tab.ClientStructure.contacts', 'Maintain') && <button className="linkbtn" onClick={() => setEditBoundary(x)}>Edit</button>} <DeleteAction path={`/boundaries/${x.id}`} what={`responsibility boundary ${x.area}`} /></> }
+              { key: 'x', header: '', className: 'row-actions nowrap', render: x => <>{canOtherMaintain && hasRight(me, 'tab.ClientStructure.contacts', 'Maintain') && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditBoundary(x)}>Edit</Button>} <DeleteAction path={`/boundaries/${x.id}`} what={`responsibility boundary ${x.area}`} /></> }
             ]} />
           </Panel>
         </>))}
@@ -539,7 +540,7 @@ function RegionDialog({ clientId, region, onClose }: { clientId: number; region?
         <UserPicker label="Accountable owner" required value={f.values.ownerUserId} onChange={v => f.set('ownerUserId', v)} clientId={clientId} error={f.fieldError('ownerUserId')} empty="— Select —" />
         <TextInput label="Description" wide multiline value={f.values.description} onChange={v => f.set('description', v)} error={f.fieldError('description')} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save</Button></div>
     </Dialog>
   );
 }
@@ -558,12 +559,12 @@ export function RegionDetail() {
     <QueryState q={q}>{r && (<>
       <PageHead title={`${r.code} · ${r.name}`} crumbs={[{ to: '/clients', label: 'Clients' }, { to: `/clients/${r.clientId}`, label: r.clientCode }, { label: r.code }]}
         sub="Region (optional client grouping)" actions={<>
-          {canEng && <Link className="btn btn-primary" to={newEnv}>+ New environment</Link>}
-          {canLead && <button className="btn" onClick={() => setDialog('edit')}>Edit</button>}
-          {canArchive && <button className="btn btn-danger" onClick={() => setDialog('archive')}>Archive</button>}<DeleteAction button path={`/regions/${r.id}`} what={`region ${r.code}`} afterTo={`/clients/${r.clientId}`} /></>} />
+          {canEng && <Button asChild><Link to={newEnv}>+ New environment</Link></Button>}
+          {canLead && <Button variant="secondary" onClick={() => setDialog('edit')}>Edit</Button>}
+          {canArchive && <Button variant="destructive" onClick={() => setDialog('archive')}>Archive</Button>}<DeleteAction button path={`/regions/${r.id}`} what={`region ${r.code}`} afterTo={`/clients/${r.clientId}`} /></>} />
       <div className="cols">
         <Panel title="Region"><DL items={[['Client', <ClientDisplay id={r.clientId} code={r.clientCode} name={r.clientName} show="name" />], ['Owner', <Person u={r.owner} />], ['Description', r.description]]} /></Panel>
-        <Panel title="Environments in this region" pad={false} actions={canEng && <Link className="btn" to={newEnv}>+ Environment in {r.code}</Link>}>
+        <Panel title="Environments in this region" pad={false} actions={canEng && <Button asChild variant="secondary"><Link to={newEnv}>+ Environment in {r.code}</Link></Button>}>
           <DataTable rowKey={e => e.id} rows={r.environments} empty="none" columns={[
             { key: 'n', header: 'Environment', render: e => <Link to={`/environments/${e.id}`}>{e.name}</Link> }, { key: 't', header: 'Type', render: e => T.name('EnvironmentType', e.type) }, { key: 'c', header: 'Criticality', render: e => <StatusBadge value={e.criticality} /> }, { key: 'del', header: '', className: 'row-actions', render: e => <DeleteAction path={`/environments/${e.id}`} what={`environment ${e.name}`} /> }
           ]} />
@@ -601,7 +602,7 @@ export function ProjectList() {
     <>
       <PageHead title="Projects & contracts" crumbs={[{ to: '/clients', label: 'Clients' }, { label: 'Projects & contracts' }]}
         sub="A project is the engagement with a client: its products, environments and the contracts with their SLA terms and renewal dates."
-        actions={canLead && <button className="btn btn-primary" onClick={() => setAdding(true)}>+ New project</button>} />
+        actions={canLead && <Button onClick={() => setAdding(true)}>+ New project</Button>} />
       <ProjectTabs value="projects" />
       <div className="toolbar">
         <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v, page: '1' })} options={clients} empty="All authorized clients" />
@@ -660,7 +661,7 @@ export function ProjectDialog({ clientId: fixedClient, projectId, onClose }: { c
             onChange={e => f.set('productIds', e.target.checked ? [...f.values.productIds, Number(p.value)] : f.values.productIds.filter(x => x !== Number(p.value)))} /> {p.label}</label>)}
         </fieldset>
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save</Button></div>
     </Dialog>
   );
 }
@@ -682,7 +683,7 @@ function ContactDialog({ clientId, onClose }: { clientId: number; onClose: () =>
         <Checkbox label="Authorized to raise support requests" checked={f.values.authorizedSupport} onChange={v => f.set('authorizedSupport', v)} />
         <TextInput label="Responsibility" wide value={f.values.responsibility} onChange={v => f.set('responsibility', v)} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save</Button></div>
     </Dialog>
   );
 }
@@ -742,7 +743,7 @@ function BoundaryDialog({ clientId, boundary, onClose }: { clientId: number; bou
         <UserPicker label="Internal coordinator" required={v.party !== 'TIO'} value={v.coordinatorUserId} onChange={x => f.set('coordinatorUserId', x)} clientId={clientId} error={f.fieldError('coordinatorUserId')} empty="None" hint="Required when responsibility is external or unknown." />
         <TextInput label="Notes" wide multiline value={v.notes} onChange={x => f.set('notes', x)} error={f.fieldError('notes')} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Save</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save</Button></div>
     </Dialog>
   );
 }

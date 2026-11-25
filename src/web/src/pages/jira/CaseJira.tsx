@@ -7,6 +7,7 @@ import { Badge, FormError, QueryState, StateMessage, useToast } from '../../ui/k
 import { Avatar, ChangePair, FactColumns, FilterChips, IconMarker, SideSection, SourceTag, TabSection, Timeline, TimelineItem, type Fact } from '../../ui/recordView';
 import { JiraBadge } from './shared';
 import './jira.css';
+import { Button } from '@vitip/web-framework/ui';
 
 export type JiraSource = {
   issueKey: string; url: string; source: string; connection?: string; connectionStatus: string; status?: string; statusCategory?: string; assignee?: string; reporter?: string; priority?: string; issueType?: string; resolution?: string;
@@ -41,7 +42,7 @@ export function JiraSection({ s, caseId, canSync }: { s: JiraSource; caseId: num
   };
   return (
     <SideSection id="ticket-jira-main" title="Jira details (imported)" note={<>{s.issueKey} · {s.status ?? 'Unknown'}</>}
-      actions={canSync && <button className="btn" disabled={busy} onClick={sync}>{busy ? 'Synchronizing…' : 'Sync with Jira'}</button>}>
+      actions={canSync && <Button variant="secondary" disabled={busy} onClick={sync}>{busy ? 'Synchronizing…' : 'Sync with Jira'}</Button>}>
       {problem && <div className="notice warn" style={{ marginBottom: 8 }}>{problem}</div>}
       <section className="jira-sync" aria-label="Jira integration">
         <div className="jira-sync-line"><b>Jira integration{s.connection ? ` (${s.connection})` : ''}</b> <JiraBadge value={s.connectionStatus} /></div>
@@ -87,7 +88,7 @@ export function CaseActivity({ caseId, canComment }: { caseId: number; canCommen
           <Timeline>{day.items.map(r => <ActivityEntry key={r.key} r={r} />)}</Timeline>
         </section>)}
       </div>)}</QueryState>
-      {d && d.totalCount > d.items.length && <div className="rv-more"><button className="btn" disabled={q.isFetching} onClick={() => setLimit(l => l + 25)}>{q.isFetching ? 'Loading…' : `Show more activity (${d.totalCount - d.items.length})`}</button></div>}
+      {d && d.totalCount > d.items.length && <div className="rv-more"><Button variant="secondary" disabled={q.isFetching} onClick={() => setLimit(l => l + 25)}>{q.isFetching ? 'Loading…' : `Show more activity (${d.totalCount - d.items.length})`}</Button></div>}
     </TabSection>
   );
 }
@@ -158,7 +159,7 @@ function CommentComposer({ caseId }: { caseId: number }) {
         {error?.field('body') && <div className="err">{error.field('body')}</div>}
         <div className="activity-composer-actions">
           <span className="hint">This comment is saved in TIO Operations Hub only and will not be sent to Jira.</span>
-          <button className="btn btn-primary" disabled={busy || !body.trim()} onClick={add} title="Ctrl+Enter">Add comment</button>
+          <Button disabled={busy || !body.trim()} onClick={add} title="Ctrl+Enter">Add comment</Button>
         </div>
       </div>
     </div>

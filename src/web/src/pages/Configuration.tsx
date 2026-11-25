@@ -7,6 +7,7 @@ import { useForm, useMe, useRight, useRefresh } from '../hooks';
 import { Badge, Checkbox, DataTable, Dialog, FormError, PageHead, Restricted, SelectInput, StateMessage, TextInput, useToast, DeleteAction } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { CONFIG_CATEGORIES, CONFIG_HOME, CONFIG_LISTS, categoryRoute, configCrumbs, configTree, type ConfigKind, type ConfigList } from '../configRegistry';
+import { Button } from '@vitip/web-framework/ui';
 
 // A34: system configuration, one page per list (owner request, 20 Oct 2026: no single "reference lists" page).
 // Navigation (categories, sidebar tree, search, breadcrumbs) comes from the configuration registry, configRegistry.ts.
@@ -100,13 +101,13 @@ export function ConfigListPage() {
   return (
     <AdminOnly>
       <PageHead title={cfg.title} crumbs={configCrumbs(cfg.slug)} sub={cfg.about}
-        actions={canCreate && !cfg.labelOnly && <button className="btn btn-primary" onClick={() => setEdit('new')}>+ Add</button>} />
+        actions={canCreate && !cfg.labelOnly && <Button onClick={() => setEdit('new')}>+ Add</Button>} />
       {!cfg.labelOnly && <div className="toolbar"><Checkbox label={`Show retired (${all.filter(r => r.isRetired).length})`} checked={showRetired} onChange={setShowRetired} /></div>}
       <DataTable<Row> rowKey={r => r.id} rows={rows} loading={q.isLoading} error={q.error} caption={cfg.title} columns={[
         ...(cfg.labelOnly ? [{ key: 'code', header: 'Workflow code', render: (r: Row) => <span className="mono">{r.code}</span> }] : [{ key: 'o', header: 'Order', render: (r: Row) => <span className="nowrap order-btns">
-          <button className="linkbtn" aria-label={`Move ${r.label} up`} onClick={() => move(r, -1)} disabled={!canMaintain || all.indexOf(r) === 0}>▲</button>
-          <button className="linkbtn" aria-label={`Move ${r.label} down`} onClick={() => move(r, 1)} disabled={!canMaintain || all.indexOf(r) === all.length - 1}>▼</button></span> }]),
-        { key: 'n', header: cfg.labelOnly ? 'Display label' : 'Name', render: r => <button disabled={!canMaintain} className="linkbtn" onClick={() => setEdit(r)}>{r.label}</button> },
+          <Button variant="link" size="sm" className="h-auto p-0" aria-label={`Move ${r.label} up`} onClick={() => move(r, -1)} disabled={!canMaintain || all.indexOf(r) === 0}>▲</Button>
+          <Button variant="link" size="sm" className="h-auto p-0" aria-label={`Move ${r.label} down`} onClick={() => move(r, 1)} disabled={!canMaintain || all.indexOf(r) === all.length - 1}>▼</Button></span> }]),
+        { key: 'n', header: cfg.labelOnly ? 'Display label' : 'Name', render: r => <Button variant="link" size="sm" className="h-auto p-0" disabled={!canMaintain} onClick={() => setEdit(r)}>{r.label}</Button> },
         ...(!cfg.labelOnly ? [{ key: 'd', header: 'Description', render: (r: Row) => r.description ?? <span className="muted">—</span> }] : []),
         ...(cfg.categories ? [{ key: 'c', header: 'Behaves as', render: (r: Row) => <span className="chip">{catLabel(r.category)}</span> }] : []),
         ...(!cfg.labelOnly ? [{ key: 'u', header: `In use (${cfg.usedBy})`, className: 'num', render: (r: Row) => usage.data ? (usage.data[r.code] ?? 0) : '…' }] : []),
@@ -146,7 +147,7 @@ function ValueDialog({ cfg, row, inUse, onClose }: { cfg: ConfigList; row: Row |
           hint={inUse && !f.values.active ? 'Records that use it keep it; it is no longer offered for new records.' : undefined} />}
       </div>
       {f.fieldError('isRetired') && <div className="err">{f.fieldError('isRetired')}</div>}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{row ? 'Save' : 'Add'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>{row ? 'Save' : 'Add'}</Button></div>
     </Dialog>
   );
 }

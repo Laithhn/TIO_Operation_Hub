@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { del, get } from '../api';
 import { CASCADE_KINDS, Dialog, errText, StateMessage, useToast, type DeletePreview, type DeleteTarget } from './kit';
+import { Button } from '@vitip/web-framework/ui';
 
 /** Deletes several records one by one, each with the same rules and rights as deleting it alone. One that is refused does not stop the rest, and says why. */
 export function BulkDelete({ items, onClose, onDone }: { items: DeleteTarget[]; onClose: () => void; onDone: () => void }) {
@@ -42,8 +43,8 @@ export function BulkDelete({ items, onClose, onDone }: { items: DeleteTarget[]; 
       </li>)}</ul>
       {!finished && <label className="check"><input type="checkbox" checked={understood} onChange={e => setUnderstood(e.target.checked)} /> I understand these records will be permanently deleted.</label>}
       <div className="form-actions">
-        <button className="btn" disabled={busy} onClick={onClose}>{finished ? 'Close' : 'Cancel'}</button>
-        {!finished && <button className="btn btn-danger" disabled={!understood || busy || previews.isLoading} onClick={go}>{busy ? 'Deleting…' : `Delete ${items.length} record(s)`}</button>}
+        <Button variant="secondary" disabled={busy} onClick={onClose}>{finished ? 'Close' : 'Cancel'}</Button>
+        {!finished && <Button variant="destructive" disabled={!understood || busy || previews.isLoading} onClick={go}>{busy ? 'Deleting…' : `Delete ${items.length} record(s)`}</Button>}
       </div>
     </Dialog>
   );

@@ -10,6 +10,7 @@ import { Badge, DataTable, Dialog, DL, enumOptions, FormError, PageHead, Pager, 
 import { ClientDisplay } from '../ui/ClientLogo';
 import { HistoryPanel, toNum, useClientOptions, useTeamOptions } from './common';
 import { AttachmentsWorkspace } from './attachments/AttachmentsWorkspace';
+import { Button } from '@vitip/web-framework/ui';
 
 const typeLabel = (t: string) => (t === 'RecordedContractualDeadline' ? 'Recorded deadline' : label(t));
 
@@ -51,7 +52,7 @@ export function CommitmentList() {
   return (
     <>
       <PageHead title="Commitments" sub="Owned promises with deadlines in their original time zone, ours and those external parties made to us. Waiting never pauses a deadline; late completion stays Completed with a separate timeliness result."
-        actions={<><Link className="btn" to="/commitments/external">External reliability</Link>{canExportReport(me, 'commitments') && <button className="btn" onClick={() => exportCsv('commitments', exportParams)}>Export CSV</button>}{canEng && <Link className="btn btn-primary" to="/commitments/new">+ New Commitment</Link>}</>} />
+        actions={<><Button asChild variant="secondary"><Link to="/commitments/external">External reliability</Link></Button>{canExportReport(me, 'commitments') && <Button variant="secondary" onClick={() => exportCsv('commitments', exportParams)}>Export CSV</Button>}{canEng && <Button asChild><Link to="/commitments/new">+ New Commitment</Link></Button>}</>} />
       <div className="toolbar">
         <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v })} options={clients} empty="All authorized" />
         <SelectInput label="Team" value={f.teamId} onChange={v => set({ teamId: v })} options={teams} empty="All teams" />
@@ -104,8 +105,8 @@ function ExternalPartyPicker({ value, onChange, error }: { value: string; onChan
         hint={parties.data?.canCreate ? 'Shared by every client. Not in the list? Add it below.' : 'Shared by every client. Not in the list? Ask someone who can add organizations.'} />
       {parties.data?.canCreate && (adding
         ? <div className="toolbar"><TextInput label="New external party" value={name} onChange={v => { setName(v); setAddError(undefined); }} error={addError} placeholder="Example Supplier GmbH" />
-          <button className="btn" onClick={() => { setAdding(false); setAddError(undefined); }}>Cancel</button><button className="btn btn-primary" onClick={add}>Add</button></div>
-        : <button className="btn btn-link" onClick={() => setAdding(true)}>+ Add an external party</button>)}
+          <Button variant="secondary" onClick={() => { setAdding(false); setAddError(undefined); }}>Cancel</Button><Button onClick={add}>Add</Button></div>
+        : <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setAdding(true)}>+ Add an external party</Button>)}
     </div>
   );
 }
@@ -157,7 +158,7 @@ export function CommitmentForm() {
           {v.scope === 'Client' && <SelectInput label="Project link (optional)" value={v.projectId} onChange={x => f.set('projectId', x)} options={(projects.data?.items ?? []).map(p => ({ value: String(p.id), label: `${p.code} · ${p.name}` }))} empty="None" error={f.fieldError('projectId')} />}
           {v.caseId && <TextInput label="Linked ticket" value={`Ticket #${v.caseId}`} onChange={() => {}} disabled error={f.fieldError('caseId')} />}
         </div>
-        <div className="form-actions"><button className="btn" onClick={() => nav(-1)}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Record commitment</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={() => nav(-1)}>Cancel</Button><Button disabled={f.busy} onClick={save}>Record commitment</Button></div>
       </Panel>
     </>
   );
@@ -197,7 +198,7 @@ function DependenciesPanel({ c, onAdd, onEdit, onRemove }: { c: Dto; onAdd: () =
   const can = c.permissions.canEdit;
   if (!fc && !can) return null;
   return (
-    <Panel title="Dependencies" actions={can && <button className="btn" onClick={onAdd}>+ Add dependency</button>}>
+    <Panel title="Dependencies" actions={can && <Button variant="secondary" onClick={onAdd}>+ Add dependency</Button>}>
       {!fc ? <p className="hint" style={{ margin: 0 }}>This commitment waits for nothing. Add a dependency when it can only be delivered after another commitment, such as an external party's delivery.</p> : <>
         <div className="stat-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 12 }}>
           <div className="stat"><div className="hint">Deadline</div><b>{fmtDateTime(c.currentDueAt, c.timeZone)}</b></div>
@@ -219,7 +220,7 @@ function DependenciesPanel({ c, onAdd, onEdit, onRemove }: { c: Dto; onAdd: () =
                 <td className="nowrap">{days(d.leadTimeDays)}{d.note && <div className="hint">{d.note}</div>}</td>
                 <td className="nowrap">{fmtDateTime(d.neededBy, c.timeZone)}</td>
                 <td className="nowrap">{days(d.bufferDays)}</td>
-                {can && <td className="row-actions nowrap"><button className="btn btn-link" onClick={() => onEdit(d)}>Edit</button> <button className="btn btn-link" onClick={() => onRemove(d)}>Remove</button></td>}
+                {can && <td className="row-actions nowrap"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => onEdit(d)}>Edit</Button> <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onRemove(d)}>Remove</Button></td>}
               </tr>))}</tbody>
           </table>
         </div>
@@ -257,7 +258,7 @@ function AddDependencyDialog({ c, onClose }: { c: Dto; onClose: () => void }) {
         <TextInput label="What happens in that time" value={v.note} maxLength={500} onChange={x => f.set('note', x)} error={f.fieldError('note')} placeholder="Integration with our software and SIT" />
       </div>
       {chosen && neededBy && <div className="notice">Needed by <b>{fmtDateTime(neededBy.toISOString(), c.timeZone)}</b> · buffer <b>{days(buffer)}</b></div>}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={run}>{f.busy ? 'Saving…' : 'Add'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={run}>{f.busy ? 'Saving…' : 'Add'}</Button></div>
     </Dialog>
   );
 }
@@ -277,7 +278,7 @@ function EditDependencyDialog({ c, d, onClose }: { c: Dto; d: DepView; onClose: 
         <TextInput label="Lead time after delivery (calendar days)" required type="number" value={f.values.leadTimeDays} onChange={x => f.set('leadTimeDays', x)} error={f.fieldError('leadTimeDays')} />
         <TextInput label="What happens in that time" value={f.values.note} maxLength={500} onChange={x => f.set('note', x)} error={f.fieldError('note')} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={run}>{f.busy ? 'Saving…' : 'Save'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={run}>{f.busy ? 'Saving…' : 'Save'}</Button></div>
     </Dialog>
   );
 }
@@ -320,7 +321,7 @@ function EditCommitmentDialog({ c, onClose }: { c: Dto; onClose: () => void }) {
         {c.client && <SelectInput label="Project link (optional)" value={v.projectId} onChange={x => f.set('projectId', x)} options={(projects.data?.items ?? []).map(p => ({ value: String(p.id), label: `${p.code} · ${p.name}` }))} empty="None" error={f.fieldError('projectId')} />}
       </div>
       <p className="hint">Scope and direction cannot change. To move the deadline, use <b>Revise deadline</b> so the original and earlier deadlines stay in the history.</p>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy || !f.dirty} onClick={run}>{f.busy ? 'Saving…' : 'Save'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy || !f.dirty} onClick={run}>{f.busy ? 'Saving…' : 'Save'}</Button></div>
     </Dialog>
   );
 }
@@ -340,11 +341,11 @@ export function CommitmentDetail() {
       <PageHead title={`${c.ref} · ${c.title}`} crumbs={[{ to: '/commitments', label: 'Commitments' }, { label: c.ref }]}
         sub={<><StatusBadge value={c.status} /> {c.direction === 'External' && <span className="chip">External · {c.externalParty?.name}</span>} {c.typeLabel} · <b>{c.timeliness}</b> {fc?.health && <HealthBadge value={fc.health} />}</>}
         actions={<>
-          {c.permissions.canEdit && <button className="btn" onClick={() => setDialog('edit')}>Edit</button>}
-          {c.permissions.canRevise && <button className="btn" onClick={() => setDialog('revise')}>Revise deadline</button>}
-          {c.permissions.canComplete && <button className="btn btn-primary" onClick={() => setDialog('complete')}>Complete</button>}
-          {c.permissions.canCancel && <button className="btn btn-danger" onClick={() => setDialog('cancel')}>Cancel</button>}
-          {c.permissions.canReopen && <button className="btn" onClick={() => setDialog('reopen')}>Reopen</button>}
+          {c.permissions.canEdit && <Button variant="secondary" onClick={() => setDialog('edit')}>Edit</Button>}
+          {c.permissions.canRevise && <Button variant="secondary" onClick={() => setDialog('revise')}>Revise deadline</Button>}
+          {c.permissions.canComplete && <Button onClick={() => setDialog('complete')}>Complete</Button>}
+          {c.permissions.canCancel && <Button variant="destructive" onClick={() => setDialog('cancel')}>Cancel</Button>}
+          {c.permissions.canReopen && <Button variant="secondary" onClick={() => setDialog('reopen')}>Reopen</Button>}
         <DeleteAction button path={`/commitments/${c.id}`} what={`commitment ${c.ref}`} afterTo={'/commitments'} /></>} />
       <div className="cols">
         <Panel title="Promise">

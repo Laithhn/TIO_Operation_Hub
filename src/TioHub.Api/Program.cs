@@ -202,6 +202,19 @@ app.MapGet("/api/health/ready", async (HubDbContext db, CancellationToken ct) =>
     return Results.Json(new { status = readiness.Status }, statusCode: readiness.Ready ? 200 : 503);
 })
     .AllowAnonymous().ExcludeFromDescription();
+// VITIP.ONE runtime configuration (A128): the framework reads window.__ENV__ from /env.js, loaded by index.html before the app.
+// Only the map settings, the same values GET /me returns (App:MapTileUrl when it passes SafeMapTileUrl, App:MapAttribution);
+// 'osm' keeps the framework's maps on the configured tiles (no Mapbox, no GPU requirement). Never cached, so a settings change
+// reaches the next page load.
+app.MapGet("/env.js", (HttpContext ctx, Microsoft.Extensions.Options.IOptions<AppOptions> appOptions) =>
+{
+    var o = appOptions.Value;
+    var env = new Dictionary<string, string> { ["MAP_BASE_LAYER"] = "osm" };
+    if (o.SafeMapTileUrl is { } tiles) env["MAP_TILE_URL"] = tiles;
+    if (!string.IsNullOrWhiteSpace(o.MapAttribution)) env["MAP_ATTRIBUTION"] = o.MapAttribution;
+    ctx.Response.Headers.CacheControl = "no-store";
+    return Results.Text($"window.__ENV__ = {System.Text.Json.JsonSerializer.Serialize(env)};\n", "text/javascript; charset=utf-8");
+}).AllowAnonymous().ExcludeFromDescription();
 app.MapOpenApi("/openapi/{documentName}.json");
 
 app.MapGroup("/api/v1").AddEndpointFilter<EndpointRightsFilter>().AddEndpointFilter<AuthorizationAdministrationFilter>().MapHubModules();
@@ -231,7 +244,7 @@ namespace TioHub.Api
         /// <summary>The tile template when it is safe to use, otherwise null.</summary>
         public string? SafeMapTileUrl => TileUri is null ? null : MapTileUrl;
 
-        /// <summary>Origin allowed in the CSP img-src for tiles; a {s} subdomain placeholder becomes a wildcard.</summary>
+        /// <summary>Origin allowed in the CSP img-src and connect-src for tiles (the VITIP.ONE map engine fetches them); a {s} subdomain placeholder becomes a wildcard.</summary>
         public string? MapTileOrigin => TileUri is not { } u ? null : MapTileUrl.Contains("://{s}.") ? $"https://*.{u.Authority[(u.Authority.IndexOf('.') + 1)..]}" : $"https://{u.Authority}";
 
         private Uri? TileUri =>
@@ -241,7 +254,7 @@ namespace TioHub.Api
 
     public sealed class SecurityHeadersMiddleware(RequestDelegate next, Microsoft.Extensions.Options.IOptions<AppOptions> app)
     {
-        private readonly string Csp = $"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:{(app.Value.MapTileOrigin is { } o ? " " + o : "")}; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+        private readonly string Csp = $"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:{(app.Value.MapTileOrigin is { } o ? " " + o : "")}; font-src 'self'; connect-src 'self'{(app.Value.MapTileOrigin is { } c ? " " + c : "")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
         public Task InvokeAsync(HttpContext ctx)
         {

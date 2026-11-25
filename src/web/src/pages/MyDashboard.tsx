@@ -7,6 +7,7 @@ import { useMe, useRight } from '../hooks';
 import { Badge, DataTable, PageHead, Panel, QueryState, StateMessage, StatusBadge, TitledText } from '../ui/kit';
 import { buildQueue, type QueueCommitment, type QueueItem, type QueueTicket } from './myQueue';
 import { CRITICAL_OR_HIGH } from './ticketViews';
+import { Button } from '@vitip/web-framework/ui';
 
 type Mine = {
   evaluatedAt: string; open: number; overdue: number; dueSoon: number; waiting: number; criticalHigh: number; noResponse: number; reviewOverdue: number; openCommitments: number; overdueCommitments: number;
@@ -36,7 +37,7 @@ export function MyDashboard() {
   return (
     <div className="dash">
       <PageHead title="My dashboard" sub={<>Only your own tickets and commitments.{d && <> Updated {fmtDateTime(d.evaluatedAt)}.</>}</>}
-        actions={<Link className="btn" to={`/cases?${mine}`}>All my tickets</Link>} />
+        actions={<Button asChild variant="secondary"><Link to={`/cases?${mine}`}>All my tickets</Link></Button>} />
       <QueryState q={q}>{d && <>
         <section aria-label="My work now" className="stat-strip">
           <Stat label="overdue" value={d.overdue} to={`/cases?${mine}&due=overdue`} tone="bad" />

@@ -35,6 +35,8 @@ public static class MeEndpoints
                 roles = me.Roles,
                 roleLabels = me.Roles,
                 rights = me.EffectiveRights,
+                // D-M2 (VITIP.ONE migration): the navigation menu this user may see, in the framework's MenuNode shape. Additive.
+                menu = MenuCatalog.For(me, auth.Value.Mode),
                 scopedAllowRights = me.ScopedExceptions.Where(s => s.Allow).Select(s => s.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 scope = new
                 {

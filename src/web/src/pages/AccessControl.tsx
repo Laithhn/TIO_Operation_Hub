@@ -11,6 +11,7 @@ import { RightExceptions } from './RightExceptions';
 import { AccessRoleConflicts } from './AccessRoleConflicts';
 import type { RightDefinition } from './adminRightsModel';
 import './access-control.css';
+import { Button } from '@vitip/web-framework/ui';
 
 type User = { id: number; displayName: string; accountName: string; isActive: boolean };
 type Registry = { catalog: RightDefinition[]; roles: { id: number; name: string; isActive: boolean; holdsAllRights: boolean; userCount: number }[] };
@@ -102,7 +103,7 @@ export function AccessControl() {
     </section>
     {canRoles && registry.data && <AccessRoleConflicts roles={registry.data.roles} onDirty={setPolicyDirty} />}
     {canUsers && <section id="access-person" className="access-person" aria-labelledby="access-person-title">
-      <div className="access-section-heading"><div><h2 id="access-person-title">A person's effective rights</h2><p>Select a person to see their rights as the server resolves them, and where each comes from.</p></div><Link className="btn" to="/admin/users">Manage users</Link></div>
+      <div className="access-section-heading"><div><h2 id="access-person-title">A person's effective rights</h2><p>Select a person to see their rights as the server resolves them, and where each comes from.</p></div><Button asChild variant="secondary"><Link to="/admin/users">Manage users</Link></Button></div>
       <div className="access-person-picker">
         <label>Find a user<input type="search" value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Name or account" /></label>
         <label>User<select value={userId} onChange={e => { if (overrideDirty && !window.confirm('Discard the unsaved user access changes before selecting another user?')) return; setOverrideDirty(false); setUserId(e.target.value); }}><option value="">Select a user</option>{matchedUsers.map(u => <option key={u.id} value={u.id}>{u.displayName} ({u.accountName}){u.isActive ? '' : ' · inactive'}</option>)}</select></label>

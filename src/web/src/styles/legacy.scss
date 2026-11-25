@@ -1,0 +1,11 @@
+// VITIP.ONE migration (M2-M7): every legacy sheet - the VtWebGuiFramework global sheet and the hub kit - sits in the
+// `legacy` cascade layer, declared in styles/layers.css between Tailwind's `base` and `components`. So the framework's
+// components and utilities always win over legacy rules (whatever their specificity), while legacy rules still win over
+// Tailwind's preflight inside pages not migrated yet. Removed with the last legacy page (M8).
+@layer legacy {
+  @import "../../vendor/vt-web-gui-framework/src/index";
+  @import "tokens";
+  @import "kit";
+  @import "app";
+  @import "frame";
+}

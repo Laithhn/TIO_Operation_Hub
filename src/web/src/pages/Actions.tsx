@@ -5,6 +5,7 @@ import { fmtDate, fmtDateTime, label } from '../format';
 import { useMe, useUrlState } from '../hooks';
 import { DataTable, PageHead, Panel, SelectInput, TitledText } from '../ui/kit';
 import { RecordLink, useClientOptions, useProductOptions, useTeamOptions } from './common';
+import { Button } from '@vitip/web-framework/ui';
 
 type Action = { category: string; recordType: string; recordId: number; reference: string; title: string; clientId?: number; owner: string; reason: string; nextAction?: string; dueAt?: string; link: string };
 
@@ -36,12 +37,12 @@ export function ActionList() {
     <>
       <PageHead title="Action list" crumbs={[{ to: '/', label: 'Dashboard' }, { label: 'Action list' }]}
         sub="Records that need someone to act, by reason. Counts include only records you are authorized to see."
-        actions={canExportReport(me, 'actions') && <button className="btn" onClick={() => exportCsv('actions', { ...params, category: f.category })}>Export action list</button>} />
+        actions={canExportReport(me, 'actions') && <Button variant="secondary" onClick={() => exportCsv('actions', { ...params, category: f.category })}>Export action list</Button>} />
       <div className="toolbar">
         <SelectInput label="Client" value={f.clientId} onChange={v => set({ clientId: v })} options={clients} empty="All authorized clients" />
         <SelectInput label="Team" value={f.teamId} onChange={v => set({ teamId: v })} options={teams} empty="All teams" />
         <SelectInput label="Product" value={f.productId} onChange={v => set({ productId: v })} options={products} empty="All products" />
-        {f.country && <span className="chip" style={{ alignSelf: 'end', marginBottom: 6 }}>Country: {f.country} <button className="linkbtn" onClick={() => set({ country: '' })} aria-label="Clear country filter">✕</button></span>}
+        {f.country && <span className="chip" style={{ alignSelf: 'end', marginBottom: 6 }}>Country: {f.country} <Button variant="link" size="sm" className="h-auto p-0" onClick={() => set({ country: '' })} aria-label="Clear country filter">✕</Button></span>}
       </div>
       <Panel title="Action list" pad={false}>
         <div className="action-groups" role="group" aria-label="Action categories">

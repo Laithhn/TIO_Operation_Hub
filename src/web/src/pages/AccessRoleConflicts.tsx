@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, ApiError, get } from '../api';
 import { useRight } from '../hooks';
 import { ErrorBox, StateMessage } from '../ui/kit';
+import { Button } from '@vitip/web-framework/ui';
 
 type AccessRole = { id: number; name: string; isActive: boolean; holdsAllRights: boolean };
 
@@ -49,17 +50,17 @@ export function AccessRoleConflicts({ roles, onDirty }: { roles: AccessRole[]; o
     <p className="hint">Prevent a user from holding both roles in a pair. The server checks existing assignments, directory groups and the recovery administrator before accepting a policy.</p>
     {query.isLoading ? <StateMessage kind="loading" /> : query.error ? <ErrorBox error={query.error} /> : base && <>
       {!!error && <ErrorBox error={error} />}
-      {error instanceof ApiError && error.isConflict && <p role="alert">The policy changed on the server; your draft has been retained. Fetch the latest policy before replacing your draft. <button className="linkbtn" onClick={() => void query.refetch()}>Fetch latest policy</button></p>}
-      {stale && <div className="notice warn">{saved ? 'Policy saved. ' : 'The policy changed on the server. '}{latestChanged ? <button className="linkbtn" onClick={() => { if (!saved && dirty && !window.confirm('Discard the staged policy changes?')) return; loadLatest(); }}>Load latest policy</button> : <button className="linkbtn" onClick={() => void query.refetch()}>Fetch latest policy</button>}</div>}
-      <ul>{pairs.map(pair => <li key={`${pair.firstRoleId}-${pair.secondRoleId}`}>{name(pair.firstRoleId)} + {name(pair.secondRoleId)} {editable && <button className="linkbtn" disabled={busy || stale} onClick={() => { setPairs(pairs.filter(p => p !== pair)); setReview(false); }}>Remove pair {name(pair.firstRoleId)} and {name(pair.secondRoleId)}</button>}</li>)}</ul>
+      {error instanceof ApiError && error.isConflict && <p role="alert">The policy changed on the server; your draft has been retained. Fetch the latest policy before replacing your draft. <Button variant="link" size="sm" className="h-auto p-0" onClick={() => void query.refetch()}>Fetch latest policy</Button></p>}
+      {stale && <div className="notice warn">{saved ? 'Policy saved. ' : 'The policy changed on the server. '}{latestChanged ? <Button variant="link" size="sm" className="h-auto p-0" onClick={() => { if (!saved && dirty && !window.confirm('Discard the staged policy changes?')) return; loadLatest(); }}>Load latest policy</Button> : <Button variant="link" size="sm" className="h-auto p-0" onClick={() => void query.refetch()}>Fetch latest policy</Button>}</div>}
+      <ul>{pairs.map(pair => <li key={`${pair.firstRoleId}-${pair.secondRoleId}`}>{name(pair.firstRoleId)} + {name(pair.secondRoleId)} {editable && <Button variant="link" size="sm" className="h-auto p-0" disabled={busy || stale} onClick={() => { setPairs(pairs.filter(p => p !== pair)); setReview(false); }}>Remove pair {name(pair.firstRoleId)} and {name(pair.secondRoleId)}</Button>}</li>)}</ul>
       {pairs.length === 0 && <p>No incompatible role pairs are configured.</p>}
       {editable && <><div className="access-role-fields"><label>First role<select disabled={busy || stale} value={first} onChange={e => setFirst(e.target.value)}><option value="">Select a role</option>{roles.filter(r => !r.holdsAllRights).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
         <label>Second role<select disabled={busy || stale} value={second} onChange={e => setSecond(e.target.value)}><option value="">Select a role</option>{roles.filter(r => !r.holdsAllRights).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-        <button className="btn" disabled={busy || stale || !first || !second || first === second || pairs.some(p => [p.firstRoleId, p.secondRoleId].includes(Number(first)) && [p.firstRoleId, p.secondRoleId].includes(Number(second)))} onClick={add}>Add incompatible pair</button></div>
-        <div className="access-role-actions"><button className="btn btn-primary" disabled={busy || stale || !dirty} onClick={() => setReview(true)}>Review policy</button><button className="btn" disabled={busy || stale || !dirty} onClick={() => { if (window.confirm('Discard policy changes?')) loadLatest(); }}>Discard policy changes</button></div>
+        <Button variant="secondary" disabled={busy || stale || !first || !second || first === second || pairs.some(p => [p.firstRoleId, p.secondRoleId].includes(Number(first)) && [p.firstRoleId, p.secondRoleId].includes(Number(second)))} onClick={add}>Add incompatible pair</Button></div>
+        <div className="access-role-actions"><Button disabled={busy || stale || !dirty} onClick={() => setReview(true)}>Review policy</Button><Button variant="secondary" disabled={busy || stale || !dirty} onClick={() => { if (window.confirm('Discard policy changes?')) loadLatest(); }}>Discard policy changes</Button></div>
         {review && <div className="override-review" role="region" aria-label="Review incompatible roles"><h3>Review policy</h3><p>The saved policy will contain {pairs.length} incompatible pair{pairs.length === 1 ? '' : 's'}.</p>
           <ul>{pairs.map(p => <li key={`${p.firstRoleId}-${p.secondRoleId}`}>{name(p.firstRoleId)} + {name(p.secondRoleId)}</li>)}</ul>
-          <button className="btn" disabled={busy} onClick={() => setReview(false)}>Back to policy</button> <button className="btn btn-primary" disabled={busy || stale} onClick={save}>Confirm and save policy</button></div>}</>}
+          <Button variant="secondary" disabled={busy} onClick={() => setReview(false)}>Back to policy</Button> <Button disabled={busy || stale} onClick={save}>Confirm and save policy</Button></div>}</>}
     </>}
   </section>;
 }

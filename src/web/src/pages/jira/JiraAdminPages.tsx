@@ -12,6 +12,7 @@ import { Changes, useClientOptions } from '../common';
 import type { Health } from './JiraConnections';
 import { JiraBadge, PreviewResult, SyncOffNotice, type JiraPreview, type SyncRun } from './shared';
 import './jira.css';
+import { Button } from '@vitip/web-framework/ui';
 
 const crumbs = [{ to: '/admin', label: 'Administration' }, { to: '/admin/integrations/jira', label: 'Jira Connections' }];
 
@@ -49,7 +50,7 @@ function IssuesTable({ types, status }: { types?: string; status: string }) {
       { key: 't', header: 'Conflict type', render: i => label(i.type) }, { key: 'd', header: 'Description and suggested action', render: i => <>{i.description}<div className="hint">{i.suggestedAction}</div></> },
       { key: 'w', header: 'Last seen', render: i => <When v={i.lastSeenAt} /> },
       { key: 'r', header: 'Resolution', render: i => i.status === 'Open' ? <JiraBadge value="Open" /> : <><JiraBadge value={i.status} /><div className="hint">{i.resolution}{i.resolutionNote ? `: ${i.resolutionNote}` : ''}</div></> },
-      { key: 'x', header: '', render: i => can && i.actions.map(a => <div key={a}><button className="linkbtn" onClick={() => setResolve({ row: i, action: a })}>{ACTION_TEXT[a]?.submit ?? a}</button></div>) }
+      { key: 'x', header: '', render: i => can && i.actions.map(a => <div key={a}><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setResolve({ row: i, action: a })}>{ACTION_TEXT[a]?.submit ?? a}</Button></div>) }
     ]} />
     {q.data && <Pager page={q.data.page} pageSize={q.data.pageSize} total={q.data.totalCount} onPage={setPage} onSize={setSize} />}
     {resolve && text && <ActionDialog title={`${text.title}: ${resolve.row.issueKey ?? label(resolve.row.type)}`} path={`/admin/jira-issues/${resolve.row.id}/resolve`} submitLabel={text.submit} onClose={() => setResolve(null)} intro={text.intro}
@@ -77,7 +78,7 @@ export function JiraImportReview() {
     <Panel title="Dry-run import preview">
       <div className="toolbar">
         <SelectInput label="Client" value={clientId} onChange={setClientId} options={clients} />
-        <button className="btn btn-primary" disabled={!clientId || busy} onClick={run}>{busy ? 'Reading Jira…' : 'Run preview'}</button>
+        <Button disabled={!clientId || busy} onClick={run}>{busy ? 'Reading Jira…' : 'Run preview'}</Button>
       </div>
       {error && <div className="notice warn">{error}</div>}
       {result ? <>
@@ -166,7 +167,7 @@ function UserMappings({ connectionId }: { connectionId: number }) {
           <option value="">Choose…</option>{options.filter(o => o.allowed).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select> : <span className="muted">Not mapped</span> }
       ]} />
     </Panel>
-    <Panel title="Mapped Jira users" pad={false} actions={can && <button className="btn" onClick={() => setRecalculating(true)}>Recalculate first responses</button>}>
+    <Panel title="Mapped Jira users" pad={false} actions={can && <Button variant="secondary" onClick={() => setRecalculating(true)}>Recalculate first responses</Button>}>
       <p className="hint" style={{ margin: '8px 10px' }}>A public reply by a TIO user or Vitronic team member can be the first response; a client contact's cannot. A ticket assigned to a client contact waits on the customer, which pauses the SLA if the contract allows it, until Jira reassigns it. A changed mapping applies at once: the first responses of that person's comments, and the SLA results that follow from them, are recalculated. Recalculate first responses does the same for everyone.</p>
       <DataTable<UserRow> caption="Mapped Jira users" rows={mapped} loading={q.isLoading} error={q.error} rowKey={u => u.id} columns={[
         { key: 'n', header: 'Jira user', render: u => u.jiraDisplayName ?? <span className="muted">No name</span> }, { key: 'i', header: 'Account ID', render: u => <span className="mono">{u.jiraAccountId}</span> },
@@ -175,8 +176,8 @@ function UserMappings({ connectionId }: { connectionId: number }) {
         { key: 's', header: 'TIO sign-in', render: u => u.classification === 'ClientContact' ? 'None' : u.loginEnabled ? 'Allowed' : 'None' },
         { key: 'l', header: 'Last seen', render: u => <When v={u.lastSeenAt} /> },
         { key: 'a', header: '', render: u => <span className="nowrap">
-          {canAudit(me) && <button className="linkbtn" onClick={() => setHistory(u)}>History</button>}
-          {can && <>{canAudit(me) && ' · '}<button className="linkbtn" aria-label={`Clear the mapping of ${nameOf(u)}`} onClick={() => clear(u)}>Clear</button></>}
+          {canAudit(me) && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setHistory(u)}>History</Button>}
+          {can && <>{canAudit(me) && ' · '}<Button variant="link" size="sm" className="h-auto p-0" aria-label={`Clear the mapping of ${nameOf(u)}`} onClick={() => clear(u)}>Clear</Button></>}
         </span> }
       ]} />
     </Panel>
@@ -227,7 +228,7 @@ function WorkflowMappings({ connectionId }: { connectionId: number }) {
     try { await put(`/admin/jira-status-mappings/${r.id}`, { targetStatus: target || null }); toast('Mapping saved. Tickets update at the next run.'); refresh(); }
     catch (e) { setError(e instanceof ApiError ? e.summary : 'The request failed.'); }
   };
-  return <Panel title="Jira workflow status → ticket status" pad={false} actions={can && <button className="btn" onClick={discover}>Discover statuses</button>}>
+  return <Panel title="Jira workflow status → ticket status" pad={false} actions={can && <Button variant="secondary" onClick={discover}>Discover statuses</Button>}>
     {error && <div className="notice warn" style={{ margin: 8 }}>{error}</div>}
     <p className="hint" style={{ margin: '8px 10px' }}>Nothing is mapped automatically. Every active ticket status can be chosen. A status that closes the ticket records the Jira issue and status as its outcome and evidence. Cancelling and reopening stay with people.</p>
     <DataTable<StatusRow> caption="Jira workflow mappings" rows={q.data?.rows} loading={q.isLoading} error={q.error} rowKey={r => r.id} columns={[
@@ -254,13 +255,13 @@ export function JiraMonitoring() {
   const health = useQuery({ queryKey: ['jira-health', connectionId], queryFn: () => get<Health>(`/admin/jira-sync/health${connectionId ? `?connectionId=${connectionId}` : ''}`) });
   const h = health.data;
   return <>
-    <PageHead title="Jira synchronization monitoring" crumbs={crumbs} sub="Status, history and error details of every run." actions={<Link className="btn" to="/admin/integrations/jira/conflicts">Open conflicts</Link>} />
+    <PageHead title="Jira synchronization monitoring" crumbs={crumbs} sub="Status, history and error details of every run." actions={<Button asChild variant="secondary"><Link to="/admin/integrations/jira/conflicts">Open conflicts</Link></Button>} />
     <QueryState q={health}>{h && <>
       <SyncOffNotice on={h.syncEnabled} />
       {/* A105: what needs attention first; healthy indicators on one quiet line. */}
       <section className={`jira-attention${h.pendingConflicts || h.last24h.failed ? ' bad' : ''}`} aria-label="Synchronization status">
         <span className="next">{h.pendingConflicts ? <>Next: <Link to="/admin/integrations/jira/conflicts">review {h.pendingConflicts} pending conflict{h.pendingConflicts === 1 ? '' : 's'}</Link></>
-          : h.last24h.failed ? <>Next: <button type="button" className="linkbtn" onClick={() => set({ status: 'Failed' })}>look at the failed runs</button></> : 'Nothing needs attention.'}</span>
+          : h.last24h.failed ? <>Next: <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => set({ status: 'Failed' })}>look at the failed runs</Button></> : 'Nothing needs attention.'}</span>
         <span>Failed records (24 h): <b className={h.last24h.failed ? 'err' : undefined}>{h.last24h.failed}</b></span>
         <span>Pending conflicts: <b className={h.pendingConflicts ? 'err' : undefined}><Link to="/admin/integrations/jira/conflicts">{h.pendingConflicts}</Link></b></span>
         <span>Last success: <b>{h.lastSuccess ? fmtDateTime(h.lastSuccess) : 'Never'}</b></span>

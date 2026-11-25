@@ -9,6 +9,7 @@ import { Icon } from '../../ui/Icon';
 import { Badge, DataTable, Dialog, useToast } from '../../ui/kit';
 import { TEMPLATES } from './CasesBuilder';
 import { apiError } from './shared';
+import { Button } from '@vitip/web-framework/ui';
 
 /* A70: saved Cases Report Builder configurations (private, team, shared) with favorites, duplicate, run and delete. */
 
@@ -37,7 +38,7 @@ export function MyReports() {
         <div className="seg" role="group" aria-label="Show">
           {[['', 'All I can see'], ['mine', 'Mine'], ['shared', 'Shared with me'], ['favorites', 'Favorites']].map(([k, l]) => <button key={k} aria-pressed={scope === k} onClick={() => setScope(k)}>{l}</button>)}
         </div>
-        <Link className="btn btn-primary" to="/reporting-center/builder/cases">+ New tickets report</Link>
+        <Button asChild><Link to="/reporting-center/builder/cases">+ New tickets report</Link></Button>
       </div>
       <DataTable<Row> caption="Saved reports" rows={list.data} loading={list.isLoading} error={list.error} rowKey={r => r.id} tools={false} empty={term || scope ? 'nomatch' : 'none'}
         columns={[
@@ -50,16 +51,16 @@ export function MyReports() {
           { key: 'run', header: 'Last export', render: r => r.lastRunAt ? fmtDateTime(r.lastRunAt) : <span className="muted">Never</span> },
           { key: 'sched', header: 'Schedules', className: 'num', render: r => r.schedules },
           { key: 'actions', header: 'Actions', className: 'row-actions', render: r => <span className="rc-row-actions">
-            <Link className="linkbtn" to={`/reporting-center/builder/cases?report=${r.id}`}>Open</Link>
-            <button disabled={!canCreate} className="linkbtn" onClick={() => act(async () => { const c = await post<{ id: number }>(`/reporting/report-definitions/${r.id}/duplicate`, {}); nav(`/reporting-center/builder/cases?report=${c.id}`); }, 'Report duplicated (private copy).')}>Duplicate</button>
-            {canDelete && r.isOwner && <button className="linkbtn err" onClick={() => setRemove(r)}>Delete</button>}
+            <Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={`/reporting-center/builder/cases?report=${r.id}`}>Open</Link></Button>
+            <Button variant="link" size="sm" className="h-auto p-0" disabled={!canCreate} onClick={() => act(async () => { const c = await post<{ id: number }>(`/reporting/report-definitions/${r.id}/duplicate`, {}); nav(`/reporting-center/builder/cases?report=${c.id}`); }, 'Report duplicated (private copy).')}>Duplicate</Button>
+            {canDelete && r.isOwner && <Button variant="link" size="sm" className="h-auto p-0 text-destructive" onClick={() => setRemove(r)}>Delete</Button>}
           </span> }
         ]} />
       <p className="hint">Opening a shared report runs it with your own access: you see only the tickets you may see. Only the owner can change or delete a report.</p>
       {remove && <Dialog title="Delete saved report" onClose={() => setRemove(null)}>
         <p>Delete <b>{remove.name}</b>?{remove.schedules > 0 && <> Its <b>{remove.schedules}</b> schedule(s) are deleted as well and make no further runs.</>} Files already generated stay in the export history until they expire.</p>
-        <div className="form-actions"><button className="btn" onClick={() => setRemove(null)}>Cancel</button>
-          <button className="btn btn-danger" onClick={async () => { await act(() => api(`/reporting/report-definitions/${remove.id}`, { method: 'DELETE' }), 'Report deleted.'); setRemove(null); }}>Delete report</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={() => setRemove(null)}>Cancel</Button>
+          <Button variant="destructive" onClick={async () => { await act(() => api(`/reporting/report-definitions/${remove.id}`, { method: 'DELETE' }), 'Report deleted.'); setRemove(null); }}>Delete report</Button></div>
       </Dialog>}
     </>
   );
@@ -75,7 +76,7 @@ export function Templates() {
             <div className="rc-card-head"><span className="rc-ic" aria-hidden="true"><Icon name="case" size={18} /></span><h3>{t.name}</h3></div>
             <p>{t.description}</p>
             <div className="rc-card-foot"><span className="rc-formats"><span className="chip">Tickets</span><span className="chip">Excel</span><span className="chip">PDF</span></span>
-              <Link className="btn btn-primary" to={`/reporting-center/builder/cases?template=${t.key}`} aria-label={`Use template ${t.name}`}>Use template</Link></div>
+              <Button asChild><Link to={`/reporting-center/builder/cases?template=${t.key}`} aria-label={`Use template ${t.name}`}>Use template</Link></Button></div>
           </article>
         ))}
       </div>

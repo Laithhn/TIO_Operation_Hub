@@ -5,6 +5,7 @@ import { del, get } from '../api';
 import { useMe } from '../hooks';
 import { hasRight, resourceForRecord, canDeletePath } from '../rights';
 import { CASCADE_KINDS, Dialog, errText, useToast, type DeletePreview } from './kit';
+import { Button } from '@vitip/web-framework/ui';
 
 type DepItem = DeletePreview['delete'][number]['items'][number];
 type DepGroup = DeletePreview['delete'][number];
@@ -71,7 +72,7 @@ export function ConfirmDelete({ path, what, onClose, onDone }: { path: string; w
                       return (
                         <li key={key}>
                           {it.link ? <Link to={it.link} target="_blank" rel="noopener">{it.label}</Link> : <span>{it.label}</span>}
-                          {it.deletePath && canDeletePath(me, it.deletePath) && <button className="linkbtn danger-link" disabled={itemBusy !== null} onClick={() => deleteItem(g, it)} aria-label={`Delete ${it.label}`}>{itemBusy === key ? 'Deleting…' : 'Delete'}</button>}
+                          {it.deletePath && canDeletePath(me, it.deletePath) && <Button variant="link" size="sm" className="h-auto p-0 text-destructive" disabled={itemBusy !== null} onClick={() => deleteItem(g, it)} aria-label={`Delete ${it.label}`}>{itemBusy === key ? 'Deleting…' : 'Delete'}</Button>}
                           {itemError[key] && <div className="err">{itemError[key]}</div>}
                         </li>
                       );
@@ -93,10 +94,10 @@ export function ConfirmDelete({ path, what, onClose, onDone }: { path: string; w
       {hasDeps && !canCascade && <p className="notice">Deleting this structure needs Delete permission for each affected record type and Edit permission for records that will be unlinked.</p>}
       {error && <div className="notice bad" role="alert">{error}</div>}
       <div className="form-actions">
-        <button className="btn" onClick={onClose}>Cancel</button>
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
         {d && hasDeps
-          ? <button className="btn btn-danger" disabled={busy || !understood || !canCascade} onClick={goAll}>{busy ? 'Deleting…' : `Delete everything (${d.total + 1})`}</button>
-          : <button className="btn btn-danger" disabled={busy || (cascade && deps.isLoading)} onClick={go}>{busy ? 'Deleting…' : 'Delete'}</button>}
+          ? <Button variant="destructive" disabled={busy || !understood || !canCascade} onClick={goAll}>{busy ? 'Deleting…' : `Delete everything (${d.total + 1})`}</Button>
+          : <Button variant="destructive" disabled={busy || (cascade && deps.isLoading)} onClick={go}>{busy ? 'Deleting…' : 'Delete'}</Button>}
       </div>
     </Dialog>
   );

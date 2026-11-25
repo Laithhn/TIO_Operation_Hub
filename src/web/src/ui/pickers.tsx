@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ApiError, get, post, put, qs } from '../api';
 import { useForm, useRefresh } from '../hooks';
 import { Dialog, FormError, SelectInput, TextInput, useToast, type Option } from './kit';
+import { Button } from '@vitip/web-framework/ui';
 
 type Assignable = { id: number; name: string; account: string };
 
@@ -53,8 +54,8 @@ export function ActionDialog({ title, intro, fields, submitLabel, danger, path, 
       </div>
       <label className="check" style={{ marginTop: 12 }}><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I confirm this action.</label>
       <div className="form-actions">
-        <button className="btn" onClick={onClose}>Cancel</button>
-        <button className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} disabled={!confirmed || f.busy} onClick={run}>{f.busy ? 'Saving…' : submitLabel}</button>
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button variant={danger ? 'destructive' : 'primary'} disabled={!confirmed || f.busy} onClick={run}>{f.busy ? 'Saving…' : submitLabel}</Button>
       </div>
     </Dialog>
   );
@@ -101,7 +102,7 @@ export function TimeZoneSelect({ label, value, onChange, required, error, hint, 
   const all = value && !opts.some(o => o.value === value) ? [{ value, label: `${value} (not in this browser's list)` }, ...opts] : opts;
   return (
     <SelectInput label={label} value={value} onChange={onChange} options={all} required={required} error={error} wide={wide} empty={required ? '— Select —' : 'Not set'}
-      hint={<>{hint}{hint && ' '}{value !== pc && <button type="button" className="linkbtn" onClick={() => onChange(pc)}>Use this computer's time zone ({pc.replace(/_/g, ' ')})</button>}</>} />
+      hint={<>{hint}{hint && ' '}{value !== pc && <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => onChange(pc)}>Use this computer's time zone ({pc.replace(/_/g, ' ')})</Button>}</>} />
   );
 }
 

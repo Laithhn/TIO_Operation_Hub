@@ -10,6 +10,7 @@ import { hasRight, canExport } from '../../rights';
 import { useTeamOptions } from '../common';
 import { JiraBadge, JiraCard, PreviewResult, SyncOffNotice, type JiraPreview, type SyncRun } from './shared';
 import './jira.css';
+import { Button } from '@vitip/web-framework/ui';
 
 type Settings = { isEnabled: boolean; jiraConnectionId?: number; defaultResponsibleTeamId?: number; defaultCaseType?: string; defaultPriority: string; nextReviewHours: number; importDoneIssues: boolean; importFrom?: string; syncOnStartup: boolean; fullReconciliation: boolean; fullReconciliationDays: number; syncIntervalMinutes: number; lastPreviewAt?: string; version: string };
 type SpaceContract = { id: number; ref: string; title: string; status: string; startDate?: string; endDate?: string };
@@ -63,30 +64,30 @@ export function ClientJiraIntegration({ clientId }: { clientId: number }) {
           <SettingsPanel clientId={clientId} d={d} onPreview={() => setDialog('preview')} onSync={() => syncNow()} />
         </div>
         <div className="jira-col">
-          <Panel title="Validation & ownership checks" actions={<Link className="btn" to="/admin/integrations/jira/conflicts">Review conflicts</Link>}>
+          <Panel title="Validation & ownership checks" actions={<Button asChild variant="secondary"><Link to="/admin/integrations/jira/conflicts">Review conflicts</Link></Button>}>
             {d.checks.length === 0 ? <StateMessage kind="none">Select a connection and assign a space to see the checks.</StateMessage>
               : d.checks.map((c, i) => <div className="jira-check-row" key={i}><span>{c.label}</span><JiraBadge value={c.state} /></div>)}
           </Panel>
         </div>
       </div>
-      <Panel title="Assigned Jira spaces" pad={false} actions={canManage && <button className="btn btn-primary" onClick={() => setAdding(a => !a)}>+ Add Jira space</button>}>
+      <Panel title="Assigned Jira spaces" pad={false} actions={canManage && <Button onClick={() => setAdding(a => !a)}>+ Add Jira space</Button>}>
         <DataTable caption="Assigned Jira spaces" tools={false} rows={d.spaces} rowKey={s => s.id} columns={[
           { key: 'e', header: 'Enabled', render: s => <input type="checkbox" aria-label={`Synchronize ${s.projectKey}`} checked={s.isEnabled} disabled={!canManage} onChange={e => toggleSpace(s.id, e.target.checked)} /> },
           { key: 'k', header: 'Space key', render: s => s.siteUrl ? <a className="mono" href={`${s.siteUrl}/browse/${encodeURIComponent(s.projectKey)}`} target="_blank" rel="noopener noreferrer">{s.projectKey}</a> : s.projectKey },
           { key: 'n', header: 'Space name', render: s => s.projectName },
           { key: 'c', header: 'Connection', render: s => s.connection },
-          { key: 'ct', header: 'Contract', render: s => <>{s.contracts.length ? s.contracts.map(k => <div key={k.id} title={k.title}>{k.ref} <span className="hint">{contractPeriod(k)}</span>{k.status !== 'Active' && <> <Badge tone="warn">{label(k.status)}</Badge></>}</div>) : <span className="muted">None</span>}{canManage && <> <button className="linkbtn" aria-label={`Change the contracts of ${s.projectKey}`} onClick={() => setContractOf(s)}>Change</button></>}</> },
+          { key: 'ct', header: 'Contract', render: s => <>{s.contracts.length ? s.contracts.map(k => <div key={k.id} title={k.title}>{k.ref} <span className="hint">{contractPeriod(k)}</span>{k.status !== 'Active' && <> <Badge tone="warn">{label(k.status)}</Badge></>}</div>) : <span className="muted">None</span>}{canManage && <> <Button variant="link" size="sm" className="h-auto p-0" aria-label={`Change the contracts of ${s.projectKey}`} onClick={() => setContractOf(s)}>Change</Button></>}</> },
           { key: 'l', header: 'Last sync', render: s => s.lastSync ? fmtDateTime(s.lastSync) : <span className="muted">Never</span> },
           { key: 'h', header: 'Sync health', render: s => <span title={s.lastError}><JiraBadge value={s.health === 'Success' ? 'Healthy' : s.health} /></span> },
           { key: 'u', header: 'Ticket count', className: 'num', render: s => hasRight(me, 'Cases', 'View') ? <Link to={`/cases?clientId=${clientId}&jiraSpace=${s.projectKey}&status=all`}>{s.cases}</Link> : s.cases },
-          { key: 'x', header: 'Actions', render: s => canManage && <><button className="linkbtn" onClick={() => syncNow(s.id)}>Sync</button> <button className="linkbtn" onClick={() => setRelease(s.id)}>Release</button></> }
+          { key: 'x', header: 'Actions', render: s => canManage && <><Button variant="link" size="sm" className="h-auto p-0" onClick={() => syncNow(s.id)}>Sync</Button> <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setRelease(s.id)}>Release</Button></> }
         ]} />
         <div className="notice" style={{ margin: 8 }}>Each Jira space can belong to one active client only.</div>
       </Panel>
       {adding && <AddSpacePanel clientId={clientId} d={d} onClose={() => setAdding(false)} />}
       <Panel title="Synchronization history" pad={false} actions={<>
-        <button className="btn" onClick={() => setDialog('history')}>Open full history</button>
-        {canExport(me) && <a className="btn" href={`/api/v1/clients/${clientId}/jira/runs.csv`}>Download CSV</a>}</>}>
+        <Button variant="secondary" onClick={() => setDialog('history')}>Open full history</Button>
+        {canExport(me) && <Button asChild variant="secondary"><a href={`/api/v1/clients/${clientId}/jira/runs.csv`}>Download CSV</a></Button>}</>}>
         <RunsTable runs={d.runs} />
       </Panel>
       <div className="jira-client-grid">
@@ -190,9 +191,9 @@ function SettingsPanel({ clientId, d, onPreview, onSync }: { clientId: number; d
         <TextInput label="Import issues created from (optional)" type="date" value={v.importFrom} disabled={!can} onChange={x => f.set('importFrom', x)} error={f.fieldError('importFrom')} />
       </div>
       {can && <div className="form-actions">
-        <button className="btn btn-primary" disabled={f.busy} onClick={save}>Save changes</button>
-        <button className="btn" disabled={!d.summary.enabled} onClick={onSync}>Sync now</button>
-        <button className="btn" disabled={d.spaces.length === 0} onClick={onPreview}>Preview import</button>
+        <Button disabled={f.busy} onClick={save}>Save changes</Button>
+        <Button variant="secondary" disabled={!d.summary.enabled} onClick={onSync}>Sync now</Button>
+        <Button variant="secondary" disabled={d.spaces.length === 0} onClick={onPreview}>Preview import</Button>
       </div>}
       <div className="notice" style={{ marginTop: 8, marginBottom: 0 }}>Imported Jira tickets become TIO tickets for this client only. No contract is linked automatically, so nothing is measured against an SLA until a person links one.</div>
     </Panel>
@@ -215,7 +216,7 @@ function AddSpacePanel({ clientId, d, onClose }: { clientId: number; d: ClientJi
   };
   const conflict = (q.data ?? []).filter(a => selected.includes(a.jiraProjectId) && a.availability !== 'Available');
   return (
-    <Panel title="Add Jira space" pad={false} actions={<button className="btn" onClick={onClose}>Close</button>}>
+    <Panel title="Add Jira space" pad={false} actions={<Button variant="secondary" onClick={onClose}>Close</Button>}>
       <div style={{ padding: '8px 10px 0' }}>
         <FormError error={error} />
         {error && !error.isConflict && error.errors && <div className="err">{error.field('jiraProjectIds') ?? error.field('contractId')}</div>}
@@ -232,7 +233,7 @@ function AddSpacePanel({ clientId, d, onClose }: { clientId: number; d: ClientJi
       ]} />
       <div style={{ padding: 10 }}>
         {conflict.map(a => <div key={a.id} className="jira-issue-line bad">{a.projectKey} is already assigned{a.assignedClient ? ` to ${a.assignedClient}` : ''}. Reassignment requires an administrator's decision under Jira connections.</div>)}
-        <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={selected.length === 0 || conflict.length > 0} onClick={assign}>Assign selected</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={selected.length === 0 || conflict.length > 0} onClick={assign}>Assign selected</Button></div>
       </div>
     </Panel>
   );
@@ -249,7 +250,7 @@ export function PreviewDialog({ clientId, onClose }: { clientId: number; onClose
   return (
     <Dialog title="Import preview" wide onClose={onClose}>
       <QueryState q={q}>{m.data && <PreviewResult p={m.data} />}</QueryState>
-      <div className="form-actions"><button className="btn btn-primary" onClick={onClose}>Close</button></div>
+      <div className="form-actions"><Button onClick={onClose}>Close</Button></div>
     </Dialog>
   );
 }
@@ -290,7 +291,7 @@ function SpaceContractsDialog({ clientId, space, options, onClose }: { clientId:
       </fieldset>
       <TextInput label="Reason" required={removing} multiline wide value={v.reason} onChange={x => f.set('reason', x)} error={f.fieldError('reason')} hint={removing ? 'Needed because a contract is removed: its tickets lose it.' : 'Optional when only adding.'} />
       <label className="check" style={{ marginTop: 8 }}><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I confirm this action.</label>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!confirmed || f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!confirmed || f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save'}</Button></div>
     </Dialog>
   );
 }

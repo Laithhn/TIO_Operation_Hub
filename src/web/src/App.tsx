@@ -1,11 +1,11 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useMatches, type RouteObject } from 'react-router';
 import { setDisplayZone } from './format';
 import { useMe } from './hooks';
 import { hasRight, canAccessPath, isAdministrator, hasAccess } from './rights';
 import { ErrorBox, PageHead, Restricted, StateMessage } from './ui/kit';
 import { LoadBoundary } from './ui/LoadBoundary';
-import { Shell } from './ui/Shell';
+import { LegacyScope } from './vt/LegacyScope';
 
 // GUI-13: pages load with their route (one chunk per page module), so the first screen does not download every page. The shell
 // stays in place while a page loads; in-app navigation keeps the previous page until the next one is ready (router transitions).
@@ -82,6 +82,7 @@ const TeamDetail = page(() => import('./pages/Teams'), 'TeamDetail');
 const TeamList = page(() => import('./pages/Teams'), 'TeamList');
 
 function Root() {
+  const matches = useMatches();
   const me = useMe();
   const loc = useLocation();
   // Set during render (not in an effect) so pages opened directly already show and parse times in the user's zone.
@@ -89,9 +90,13 @@ function Root() {
   if (me.isLoading) return <div style={{ padding: 24 }}><StateMessage kind="loading" /></div>;
   if (me.data?.app.mustChangePassword) return <Navigate to="/account/password" replace />;
   if (me.error) return <div style={{ padding: 24 }}><ErrorBox error={me.error} /></div>;
-  return <Shell><LoadBoundary resetKey={loc.pathname}>{!canAccessPath(me.data, loc.pathname, loc.search)
+  // VITIP.ONE migration: the framework shell (header, menu, section rail, breadcrumbs, footer) surrounds this frame; pages not
+  // migrated yet keep the hub kit's look inside `.legacy-page` until their module is rebuilt (MIGRATION_PLAN.md, M4-M7).
+  // A full-bleed page (route handle `chromeless`, e.g. the Client Map) runs edge to edge under the shell: no canvas padding.
+  const chromeless = matches.some(m => (m.handle as { chromeless?: boolean } | undefined)?.chromeless);
+  return <LegacyScope canvas={!chromeless} className={chromeless ? 'h-full' : undefined}><LoadBoundary resetKey={loc.pathname}>{!canAccessPath(me.data, loc.pathname, loc.search)
     ? <><PageHead title="Access denied" /><Restricted need="Your roles do not grant the permissions required for this page. Ask an administrator to review your access." help="role" /></>
-    : <Suspense fallback={<StateMessage kind="loading" />}><Outlet /></Suspense>}</LoadBoundary></Shell>;
+    : <Suspense fallback={<StateMessage kind="loading" />}><Outlet /></Suspense>}</LoadBoundary></LegacyScope>;
 }
 
 /** Sign-in pages render without the shell, so they get their own loading and failure states. */
@@ -148,14 +153,24 @@ function NotFound() {
   return (<><PageHead title="Page not found" /><StateMessage kind="none">There is no page at this address.</StateMessage></>);
 }
 
-export const router = createBrowserRouter([
+/** Paths the hub's own sign-in owns (decision D-M1): they render outside the framework shell, before any session exists. */
+export const SIGN_IN_PATHS = ['/login', '/account/password'];
+
+/** The sign-in screens (a factory: a browser router listens to history as soon as it exists). Every other address goes to /login while signed out (the API answers 401 there). */
+export const createSignInRouter = () => createBrowserRouter([
   { path: '/login', element: <Outside><LoginPage /></Outside> },
   { path: '/account/password', element: <Outside><ChangePasswordPage /></Outside> },
+  { path: '*', element: <Navigate to="/login" replace /> }
+]);
+
+/** The hub's pages, rendered inside the VITIP.ONE shell as the framework router's authenticated routes. */
+export const hubRoutes: RouteObject[] = [
   {
-    path: '/', element: <Root />, children: [
+    element: <Root />, children: [
       { index: true, element: <Home /> },
       { path: 'overview', element: <Overview /> },
-      { path: 'map', element: <MapHome /> },
+      // VITIP.ONE: the Client Map is a full-bleed map page with floating panels (framework `chromeless` route handle).
+      { path: 'map', element: <MapHome />, handle: { chromeless: true } },
       { path: 'dashboards/*', element: <Dashboards /> },
       { path: 'actions', element: <ActionList /> },
       { path: 'notifications', element: <NotificationsPage /> },
@@ -235,4 +250,4 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFound /> }
     ]
   }
-]);
+];

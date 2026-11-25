@@ -4,6 +4,7 @@ import { fmtDateTime } from '../../format';
 import { Icon } from '../../ui/Icon';
 import { DL, Person, StateMessage, Tabs } from '../../ui/kit';
 import { categoryOf, fmtSize, previewKind, typeOf, type Attachment } from './model';
+import { Button } from '@vitip/web-framework/ui';
 
 const TEXT_LIMIT = 256 * 1024;
 export const downloadUrl = (a: Attachment) => `/api/v1/attachments/${a.id}/download`;
@@ -42,7 +43,7 @@ function PreviewBody({ a }: { a: Attachment }) {
       <span className={`att-ficon big cat-${categoryOf(a.fileName).key}`} aria-hidden="true"><Icon name={categoryOf(a.fileName).icon} size={40} /></span>
       <p><b>No preview for {typeOf(a.fileName)} files.</b></p>
       <p className="muted">The hub shows PDFs, images and text files. Download the file to open it in its application.</p>
-      <a className="btn btn-primary" href={downloadUrl(a)} download={a.fileName}>Download</a>
+      <Button asChild><a href={downloadUrl(a)} download={a.fileName}>Download</a></Button>
     </div>
   );
 }
@@ -72,7 +73,7 @@ export function AttachmentPreview({ a, canDelete, onDelete, onClose, drawer }: {
             <h3 title={a.fileName}>{a.fileName}</h3>
             <div className="muted">{typeOf(a.fileName)} · {fmtSize(a.sizeBytes)} · {fmtDateTime(a.createdAt)} · {a.uploadedBy?.name ?? 'Unknown uploader'}</div>
           </div>
-          <button type="button" className="btn btn-ghost att-icon-btn att-pv-close" onClick={onClose} aria-label="Close the preview"><Icon name="close" size={16} /></button>
+          <Button variant="ghost" size="icon" className="size-8 att-icon-btn att-pv-close" type="button" onClick={onClose} aria-label="Close the preview"><Icon name="close" size={16} /></Button>
         </header>
         <Tabs value={tab} onChange={setTab} tabs={[{ key: 'preview', label: 'Preview' }, { key: 'details', label: 'Details' }, { key: 'versions', label: 'Version history' }]} />
         <div className={`att-pv-body${tab === 'preview' && kind === 'pdf' ? ' fill' : ''}`}>
@@ -90,9 +91,9 @@ export function AttachmentPreview({ a, canDelete, onDelete, onClose, drawer }: {
           {tab === 'versions' && <StateMessage kind="unknown">Version history is not kept for attachments: each upload is a separate file. To replace a document, upload the new file and delete the old one; the record's change history keeps both.</StateMessage>}
         </div>
         <footer className="att-pv-foot">
-          <a className="btn btn-primary" href={downloadUrl(a)} download={a.fileName}><Icon name="download" size={16} /> Download</a>
-          {(kind === 'pdf' || kind === 'image') && <a className="btn" href={previewUrl(a)} target="_blank" rel="noopener noreferrer"><Icon name="OPEN" size={16} /> Open in new tab</a>}
-          {canDelete && <button type="button" className="btn btn-danger-outline" onClick={onDelete}><Icon name="delete" size={16} /> Delete</button>}
+          <Button asChild><a href={downloadUrl(a)} download={a.fileName}><Icon name="download" size={16} /> Download</a></Button>
+          {(kind === 'pdf' || kind === 'image') && <Button asChild variant="secondary"><a href={previewUrl(a)} target="_blank" rel="noopener noreferrer"><Icon name="OPEN" size={16} /> Open in new tab</a></Button>}
+          {canDelete && <Button variant="outline" className="border-destructive text-destructive" type="button" onClick={onDelete}><Icon name="delete" size={16} /> Delete</Button>}
         </footer>
       </aside>
     </>

@@ -11,6 +11,7 @@ import { TimeZoneSelect } from '../../ui/pickers';
 import { Badge, DataTable, Dialog, SelectInput, StateMessage, TextInput, useToast, type Column } from '../../ui/kit';
 import { ClientDisplay, ClientLogo } from '../../ui/ClientLogo';
 import { apiError, ChipPick, download, MultiPick, size, TERMINAL, useAssignable, useJob, useReportZone, WEEKDAYS, type ExportJob } from './shared';
+import { Button } from '@vitip/web-framework/ui';
 
 /* ---------------------------------------------------------------------------------------------------------------------------
  * A70: the Cases Report Builder. Configuration (about 35 %) beside a live, server-side preview (about 65 %) with sticky actions.
@@ -132,7 +133,7 @@ function RuleEditor({ rule, fields, onChange, onRemove, statusLabel }: { rule: R
         {f.operators.map(o => <option key={o} value={o}>{OP_LABEL[o] ?? o}</option>)}
       </select>
       {input}
-      <button type="button" className="linkbtn err" aria-label={`Remove condition on ${f.label}`} onClick={onRemove}>Remove</button>
+      <Button variant="link" size="sm" className="h-auto p-0 text-destructive" type="button" aria-label={`Remove condition on ${f.label}`} onClick={onRemove}>Remove</Button>
     </div>
   );
 }
@@ -148,7 +149,7 @@ function GroupEditor({ group, fields, depth, maxDepth, onChange, onRemove, statu
         <span className="seg" role="radiogroup" aria-label="Combine conditions with">
           {(['and', 'or'] as const).map(op => <button key={op} type="button" role="radio" aria-checked={group.op === op} aria-pressed={group.op === op} onClick={() => onChange({ ...group, op })}>{op === 'and' ? 'All (AND)' : 'Any (OR)'}</button>)}
         </span>
-        {onRemove && <button type="button" className="linkbtn err" onClick={onRemove}>Remove group</button>}
+        {onRemove && <Button variant="link" size="sm" className="h-auto p-0 text-destructive" type="button" onClick={onRemove}>Remove group</Button>}
       </div>
       {group.rules.length === 0 && <p className="hint">No conditions in this group.</p>}
       {group.rules.map((r, i) => (
@@ -160,8 +161,8 @@ function GroupEditor({ group, fields, depth, maxDepth, onChange, onRemove, statu
         </div>
       ))}
       <div className="rb-group-actions">
-        <button type="button" className="btn btn-sm" onClick={() => onChange({ ...group, rules: [...group.rules, { field: first.key, operator: first.operators[0], value: first.type === 'Enum' ? [] : undefined }] })}>+ Condition</button>
-        {depth < maxDepth && <button type="button" className="btn btn-sm" onClick={() => onChange({ ...group, rules: [...group.rules, { op: group.op === 'and' ? 'or' : 'and', rules: [] }] })}>+ Group</button>}
+        <Button variant="secondary" size="sm" type="button" onClick={() => onChange({ ...group, rules: [...group.rules, { field: first.key, operator: first.operators[0], value: first.type === 'Enum' ? [] : undefined }] })}>+ Condition</Button>
+        {depth < maxDepth && <Button variant="secondary" size="sm" type="button" onClick={() => onChange({ ...group, rules: [...group.rules, { op: group.op === 'and' ? 'or' : 'and', rules: [] }] })}>+ Group</Button>}
       </div>
     </div>
   );
@@ -221,17 +222,17 @@ function ColumnPicker({ fields, value, onChange, max }: { fields: FieldMeta[]; v
                 <span className="rb-grip" aria-hidden="true">⋮⋮</span>
                 <span className="rb-col-name">{f?.label ?? k}</span>
                 <span className="rc-move">
-                  <button type="button" className="linkbtn" aria-label={`Move ${f?.label} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
-                  <button type="button" className="linkbtn" aria-label={`Move ${f?.label} down`} disabled={i === value.length - 1} onClick={() => move(i, i + 1)}>↓</button>
-                  {!f?.required && <button type="button" className="linkbtn" aria-label={`Remove column ${f?.label}`} onClick={() => onChange(value.filter(x => x !== k))}>×</button>}
+                  <Button variant="link" size="sm" className="h-auto p-0" type="button" aria-label={`Move ${f?.label} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</Button>
+                  <Button variant="link" size="sm" className="h-auto p-0" type="button" aria-label={`Move ${f?.label} down`} disabled={i === value.length - 1} onClick={() => move(i, i + 1)}>↓</Button>
+                  {!f?.required && <Button variant="link" size="sm" className="h-auto p-0" type="button" aria-label={`Remove column ${f?.label}`} onClick={() => onChange(value.filter(x => x !== k))}>×</Button>}
                 </span>
               </li>
             );
           })}
         </ol>
         <div className="rb-cols-actions">
-          <button type="button" className="btn btn-sm" onClick={() => onChange([...DEFAULT_COLUMNS])}>Reset to default</button>
-          <button type="button" className="btn btn-sm" onClick={() => onChange([...new Set([...value, ...fields.map(f => f.key)])].slice(0, max))}>Select all</button>
+          <Button variant="secondary" size="sm" type="button" onClick={() => onChange([...DEFAULT_COLUMNS])}>Reset to default</Button>
+          <Button variant="secondary" size="sm" type="button" onClick={() => onChange([...new Set([...value, ...fields.map(f => f.key)])].slice(0, max))}>Select all</Button>
         </div>
         <span className="sr" aria-live="polite">{announce}</span>
       </div>
@@ -282,7 +283,7 @@ function SaveDialog({ definition, saved, asNew, teams, onClose, onSaved }: {
         {error?.field('shareUserIds') && <div className="err">{error.field('shareUserIds')}</div>}
         <p className="hint">People you share with can run, duplicate and favorite the report; only you can change it. Each person sees only the tickets their own access allows.</p>
       </fieldset>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy || !name.trim()} onClick={submit}>{busy ? 'Saving…' : editing ? 'Save report' : 'Save as new'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={busy || !name.trim()} onClick={submit}>{busy ? 'Saving…' : editing ? 'Save report' : 'Save as new'}</Button></div>
     </Dialog>
   );
 }
@@ -328,7 +329,7 @@ function ExportDialog({ format, definition, savedId, total, cutoff, zone, limits
           {tooBigForDetail && <p className="hint">A detailed PDF holds at most {limits.pdfMaxRows.toLocaleString()} rows; use Excel for the full table.</p>}
         </fieldset>
       )}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy || !fileName.trim()} onClick={submit}>{busy ? 'Starting…' : 'Export now'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={busy || !fileName.trim()} onClick={submit}>{busy ? 'Starting…' : 'Export now'}</Button></div>
     </Dialog>
   );
 }
@@ -372,7 +373,7 @@ export function BuilderScheduleDialog({ savedId, savedName, edit, onClose, onDon
       </div>
       <MultiPick label="Recipients" options={people} value={recipients} onChange={setRecipients} all="Nobody" />
       {error?.field('recipientIds') && <div className="err">{error.field('recipientIds')}</div>}
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy || recipients.length === 0} onClick={save}>{busy ? 'Saving…' : edit ? 'Save schedule' : 'Create schedule'}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={busy || recipients.length === 0} onClick={save}>{busy ? 'Saving…' : edit ? 'Save schedule' : 'Create schedule'}</Button></div>
     </Dialog>
   );
 }
@@ -396,10 +397,10 @@ function JobCard({ job, onDismiss }: { job: ExportJob; onDismiss: () => void }) 
           : j.status === 'Failed' || j.status === 'Cancelled' ? j.error : j.status === 'Processing' ? 'Generating the file…' : 'Queued — it starts in a moment.'}</div>
       </div>
       {!done && <span className="spin" aria-hidden="true" />}
-      {j.canDownload && canDownloadReport(me, j.report) && <button className="btn btn-primary btn-sm" onClick={() => download(j, toast)}><Icon name="download" size={14} /> Download</button>}
-      {j.canCancel && <button className="btn btn-sm" onClick={cancel}>Cancel</button>}
-      <Link className="linkbtn" to={`/reporting-center/history?export=${j.id}`}>History</Link>
-      {done && <button className="linkbtn" aria-label="Dismiss" onClick={onDismiss}>×</button>}
+      {j.canDownload && canDownloadReport(me, j.report) && <Button size="sm" onClick={() => download(j, toast)}><Icon name="download" size={14} /> Download</Button>}
+      {j.canCancel && <Button variant="secondary" size="sm" onClick={cancel}>Cancel</Button>}
+      <Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={`/reporting-center/history?export=${j.id}`}>History</Link></Button>
+      {done && <Button variant="link" size="sm" className="h-auto p-0" aria-label="Dismiss" onClick={onDismiss}>×</Button>}
     </div>
   );
 }
@@ -559,7 +560,7 @@ export function CasesBuilder() {
           </div>
           <div className="rb-config-tools">
             <SavedPicker current={saved?.id ?? null} onPick={id => { if (dirty && !window.confirm('Discard the unsaved changes and open another report?')) return; setParams({ report: String(id) }); }} />
-            {(saved || template) && <button className="btn btn-sm" onClick={() => { if (dirty && !window.confirm('Discard the unsaved changes and start a new report?')) return; startNew(); }}>New</button>}
+            {(saved || template) && <Button variant="secondary" size="sm" onClick={() => { if (dirty && !window.confirm('Discard the unsaved changes and start a new report?')) return; startNew(); }}>New</Button>}
           </div>
         </div>
         {loadWarnings.length > 0 && <div className="notice warn" role="status">{loadWarnings.map(w => <div key={w}>{w}</div>)}</div>}
@@ -587,7 +588,7 @@ export function CasesBuilder() {
             </div>}
             {p && (p.dateRange.from || p.dateRange.toExclusive) && <p className="hint rb-range">Resolved in {zone}: {p.dateRange.from ? fmtDateTime(p.dateRange.from, zone) : '…'} to before {p.dateRange.toExclusive ? fmtDateTime(p.dateRange.toExclusive, zone) : '…'} (stored in UTC).</p>}
             <ChipPick label="Ticket status" options={statusOptions} value={f.statuses ?? []} onChange={v => setF({ statuses: v })} />
-            <div className="rb-quick"><button type="button" className="linkbtn" onClick={() => setF({ statuses: [...OPEN_STATUSES] })}>Open statuses only</button></div>
+            <div className="rb-quick"><Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => setF({ statuses: [...OPEN_STATUSES] })}>Open statuses only</Button></div>
             <ChipPick label="Priority" options={m.priorities.map(x => ({ value: x, label: x }))} value={f.priorities ?? []} onChange={v => setF({ priorities: v })} />
             <ChipPick label="SLA status" options={m.slaStatuses.map(x => ({ value: x, label: SLA_LABEL[x] ?? x }))} value={f.slaStatuses ?? []} onChange={v => setF({ slaStatuses: v })} />
             <MultiPick label="Owner" options={o.owners.map(u => ({ value: String(u.id), label: u.label, sub: u.active === false ? 'deactivated' : undefined }))} value={ids(f.ownerIds)} onChange={v => setF({ ownerIds: nums(v) })} all={f.unassigned ? 'Unassigned only' : 'Anyone'}
@@ -617,14 +618,14 @@ export function CasesBuilder() {
               <GroupEditor group={f.conditions ?? { op: 'and', rules: [] }} fields={condFields} depth={1} maxDepth={m.limits.maxDepth} statusLabel={statusLabel}
                 onChange={g => setF({ conditions: g })} />
             </details>
-            <div className="rb-next"><button type="button" className="btn btn-sm" onClick={() => openStep('columns')}>Next: columns</button></div>
+            <div className="rb-next"><Button variant="secondary" size="sm" type="button" onClick={() => openStep('columns')}>Next: columns</Button></div>
           </div>
         </details>
 
         <details className="rb-sec" open={step === 'columns'} onToggle={toggleStep('columns')}>
           <summary>2 · Columns <span className="rb-count">{def.columns.length}</span></summary>
           <div className="rb-sec-body"><ColumnPicker fields={fields} value={def.columns} max={m.limits.maxColumns} onChange={columns => setDef(d => ({ ...d, columns }))} />
-            <div className="rb-next"><button type="button" className="btn btn-sm" onClick={() => openStep('sort')}>Next: sort and group</button></div></div>
+            <div className="rb-next"><Button variant="secondary" size="sm" type="button" onClick={() => openStep('sort')}>Next: sort and group</Button></div></div>
         </details>
 
         <details className="rb-sec" open={step === 'sort'} onToggle={toggleStep('sort')}>
@@ -637,21 +638,21 @@ export function CasesBuilder() {
                   <select className="input" aria-label={`Sort field ${i + 1}`} value={s.field} onChange={e => setDef(d => ({ ...d, sort: d.sort.map((x, j) => j === i ? { ...x, field: e.target.value } : x) }))}>
                     {sortable.filter(x => x.key === s.field || !def.sort.some(y => y.field === x.key)).map(x => <option key={x.key} value={x.key}>{x.label}</option>)}
                   </select>
-                  <button type="button" className="btn btn-sm" aria-label={`Sort ${fields.find(x => x.key === s.field)?.label}: ${s.direction === 'asc' ? 'ascending' : 'descending'}. Change direction`}
-                    onClick={() => setDef(d => ({ ...d, sort: d.sort.map((x, j) => j === i ? { ...x, direction: x.direction === 'asc' ? 'desc' : 'asc' } : x) }))}>{s.direction === 'asc' ? '↑ Ascending' : '↓ Descending'}</button>
-                  <button type="button" className="linkbtn err" aria-label={`Remove sort ${i + 1}`} onClick={() => setDef(d => ({ ...d, sort: d.sort.filter((_, j) => j !== i) }))}>Remove</button>
+                  <Button variant="secondary" size="sm" type="button" aria-label={`Sort ${fields.find(x => x.key === s.field)?.label}: ${s.direction === 'asc' ? 'ascending' : 'descending'}. Change direction`}
+                    onClick={() => setDef(d => ({ ...d, sort: d.sort.map((x, j) => j === i ? { ...x, direction: x.direction === 'asc' ? 'desc' : 'asc' } : x) }))}>{s.direction === 'asc' ? '↑ Ascending' : '↓ Descending'}</Button>
+                  <Button variant="link" size="sm" className="h-auto p-0 text-destructive" type="button" aria-label={`Remove sort ${i + 1}`} onClick={() => setDef(d => ({ ...d, sort: d.sort.filter((_, j) => j !== i) }))}>Remove</Button>
                 </li>
               ))}
             </ol>
-            {def.sort.length < m.limits.maxSort && <button type="button" className="btn btn-sm" onClick={() => setDef(d => ({ ...d, sort: [...d.sort, { field: sortable.find(x => !d.sort.some(y => y.field === x.key))!.key, direction: 'asc' }] }))}>+ Sort field</button>}
+            {def.sort.length < m.limits.maxSort && <Button variant="secondary" size="sm" type="button" onClick={() => setDef(d => ({ ...d, sort: [...d.sort, { field: sortable.find(x => !d.sort.some(y => y.field === x.key))!.key, direction: 'asc' }] }))}>+ Sort field</Button>}
             <p className="hint">Rows with equal values keep a stable order by Ticket ID, so pages never overlap.</p>
             <SelectInput label="Group by" value={def.groupBy ?? ''} onChange={v => setDef(d => ({ ...d, groupBy: v || null }))} options={fields.filter(x => x.groupable).map(x => ({ value: x.key, label: x.label }))} empty="No grouping" />
             <TimeZoneSelect label="Time zone for dates" value={zone} onChange={setZone} hint="Presets and days are calendar days in this zone; times are shown in it." />
-            <div className="rb-next"><button type="button" className="btn btn-sm btn-primary" onClick={showPreview}>Show the preview</button></div>
+            <div className="rb-next"><Button size="sm" type="button" onClick={showPreview}>Show the preview</Button></div>
           </div>
         </details>
         {/* A105: on narrow screens the preview sits below; this keeps the way to it next to the controls. */}
-        <button type="button" className="btn rb-jump-preview" onClick={showPreview}>Show preview · {p ? `${p.total.toLocaleString()} ticket(s)` : 'loading'}</button>
+        <Button variant="secondary" className="rb-jump-preview hidden max-[1100px]:flex" type="button" onClick={showPreview}>Show preview · {p ? `${p.total.toLocaleString()} ticket(s)` : 'loading'}</Button>
       </div>
 
       <section className="rb-preview" aria-labelledby="rb-preview-title">
@@ -662,13 +663,13 @@ export function CasesBuilder() {
           </div>
           <div className="rb-preview-tools">
             {pending && <span className="hint"><span className="spin" aria-hidden="true" /> Updating…</span>}
-            <button className="btn btn-sm" onClick={() => void preview.refetch()} disabled={preview.isFetching}>Refresh</button>
+            <Button variant="secondary" size="sm" onClick={() => void preview.refetch()} disabled={preview.isFetching}>Refresh</Button>
           </div>
         </div>
         {chips.length > 0 ? (
           <div className="rc-chips rb-chips" aria-label="Filters in force">
             {chips.map(c => <span key={c.key} className="chip rc-chip">{c.text}<button type="button" aria-label={`Remove filter ${c.text}`} onClick={c.remove}>×</button></span>)}
-            <button type="button" className="linkbtn" onClick={() => setF({ datePreset: undefined, dateRange: undefined, clientIds: [], statuses: [], priorities: [], slaStatuses: [], ownerIds: [], unassigned: undefined, teamIds: [], productIds: [], environmentIds: [], types: [], due: undefined, scope: undefined, waiting: undefined, ageMin: undefined, ageMax: undefined, jira: undefined, jiraKey: undefined, q: undefined, conditions: undefined })}>Clear all</button>
+            <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => setF({ datePreset: undefined, dateRange: undefined, clientIds: [], statuses: [], priorities: [], slaStatuses: [], ownerIds: [], unassigned: undefined, teamIds: [], productIds: [], environmentIds: [], types: [], due: undefined, scope: undefined, waiting: undefined, ageMin: undefined, ageMax: undefined, jira: undefined, jiraKey: undefined, q: undefined, conditions: undefined })}>Clear all</Button>
           </div>
         ) : <p className="hint">No filters: every ticket you are authorized to see.</p>}
 
@@ -714,12 +715,12 @@ export function CasesBuilder() {
 
       <div className="rb-footer" role="toolbar" aria-label="Report actions">
         <span className="hint rb-footer-state">{exportReason ?? `${p?.total.toLocaleString()} ticket(s) ready to export · max ${m.limits.maxRows.toLocaleString()} rows · files kept ${m.limits.retentionDays} days`}</span>
-        <button className="btn" onClick={() => dirty ? setConfirmReset(true) : resetAll()} disabled={!dirty}>{saved ? 'Revert changes' : 'Reset'}</button>
-        <button className="btn" onClick={() => setDialog('save')} disabled={!hasRight(permissionUser, 'SavedReports', saved ? 'Maintain' : 'Create') || invalid || (saved !== null && (!saved.isOwner || !dirty))} title={saved && !saved.isOwner ? 'Only the owner can change this report.' : undefined}>Save configuration</button>
-        <button className="btn" onClick={() => setDialog('saveAs')} disabled={invalid}>Save as…</button>
-        {exportAllowed && <button className="btn btn-primary" onClick={() => setDialog('xlsx')} disabled={exportBlocked} title={exportReason}><Icon name="excel" size={14} /> Export Excel</button>}
-        {exportAllowed && <button className="btn btn-primary" onClick={() => setDialog('pdf')} disabled={exportBlocked} title={exportReason}><Icon name="download" size={14} /> Export PDF</button>}
-        <button className="btn" onClick={() => setDialog('schedule')} disabled={!saved || dirty || invalid} title={!saved ? 'Save the report first, then schedule it.' : dirty ? 'Save your changes first.' : undefined}><Icon name="calendar" size={14} /> Schedule</button>
+        <Button variant="secondary" onClick={() => dirty ? setConfirmReset(true) : resetAll()} disabled={!dirty}>{saved ? 'Revert changes' : 'Reset'}</Button>
+        <Button variant="secondary" onClick={() => setDialog('save')} disabled={!hasRight(permissionUser, 'SavedReports', saved ? 'Maintain' : 'Create') || invalid || (saved !== null && (!saved.isOwner || !dirty))} title={saved && !saved.isOwner ? 'Only the owner can change this report.' : undefined}>Save configuration</Button>
+        <Button variant="secondary" onClick={() => setDialog('saveAs')} disabled={invalid}>Save as…</Button>
+        {exportAllowed && <Button onClick={() => setDialog('xlsx')} disabled={exportBlocked} title={exportReason}><Icon name="excel" size={14} /> Export Excel</Button>}
+        {exportAllowed && <Button onClick={() => setDialog('pdf')} disabled={exportBlocked} title={exportReason}><Icon name="download" size={14} /> Export PDF</Button>}
+        <Button variant="secondary" onClick={() => setDialog('schedule')} disabled={!saved || dirty || invalid} title={!saved ? 'Save the report first, then schedule it.' : dirty ? 'Save your changes first.' : undefined}><Icon name="calendar" size={14} /> Schedule</Button>
       </div>
 
       {(dialog === 'save' || dialog === 'saveAs') && <SaveDialog definition={cleaned} saved={saved} asNew={dialog === 'saveAs' || !saved} teams={myTeams} onClose={() => setDialog(null)}
@@ -735,7 +736,7 @@ export function CasesBuilder() {
         onDone={() => { setDialog(null); void qc.invalidateQueries({ queryKey: ['report-schedules'] }); nav('/reporting-center/schedules'); }} />}
       {confirmReset && <Dialog title={saved ? 'Revert changes' : 'Reset the configuration'} onClose={() => setConfirmReset(false)}>
         <p>{saved ? `Discard your changes and return to the saved version of “${saved.name}”?` : 'Discard the filters, columns and sorting you set and start from the default configuration?'}</p>
-        <div className="form-actions"><button className="btn" onClick={() => setConfirmReset(false)}>Cancel</button><button className="btn btn-danger" onClick={resetAll}>{saved ? 'Revert' : 'Reset'}</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={() => setConfirmReset(false)}>Cancel</Button><Button variant="destructive" onClick={resetAll}>{saved ? 'Revert' : 'Reset'}</Button></div>
       </Dialog>}
     </div>
   );

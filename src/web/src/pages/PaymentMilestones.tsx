@@ -4,6 +4,7 @@ import { put } from '../api';
 import { fmtDate, fmtMoney } from '../format';
 import { useForm, useRefresh, useTypes } from '../hooks';
 import { Badge, Dialog, FormError, SelectInput, TextInput, useToast } from '../ui/kit';
+import { Button } from '@vitip/web-framework/ui';
 
 // A124 (owner request, 19 Nov 2026): every contract payment term follows the payment milestone template — milestone, planned invoice date,
 // invoice amount, %, actual invoice date, invoice number, work status, client approval, payment status, amount received, outstanding, notes.
@@ -76,7 +77,7 @@ export function PaymentMilestoneTable({ rows, currency, title, caption, canEdit,
                 <td className="num nowrap">{money(p.received)}</td>
                 <td className="num nowrap">{p.outstanding ? money(p.outstanding) : <span className="hint">-</span>}</td>
                 <td className="pm-notes">{p.notes}</td>
-                {editable && <td className="row-actions"><button className="linkbtn" onClick={() => setEdit(p)} aria-label={`Update milestone ${i + 1}`}>Update</button></td>}
+                {editable && <td className="row-actions"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEdit(p)} aria-label={`Update milestone ${i + 1}`}>Update</Button></td>}
               </tr>
             </Fragment>
           ))}
@@ -151,8 +152,8 @@ export function MilestoneDialog({ row, contractId, currency, onClose }: { row: P
         <TextInput label="Notes" wide multiline value={v.notes} onChange={x => f.set('notes', x)} maxLength={1000} />
       </div>
       <div className="form-actions">
-        <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save milestone'}</button>
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : 'Save milestone'}</Button>
       </div>
     </Dialog>
   );

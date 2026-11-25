@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, get } from '../../api';
 import { useMe } from '../../hooks';
+import { Button } from '@vitip/web-framework/ui';
 
 /* A70: types and helpers shared by the Reporting Center areas (overview, library, builder, saved reports, schedules, history). */
 
@@ -117,9 +118,9 @@ export function MultiPick({ label, options, value, onChange, all = 'All', extra 
             ))}
           </div>
           <div className="mp-foot">
-            <button type="button" className="linkbtn" onClick={() => onChange([])} disabled={value.length === 0}>Clear</button>
+            <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => onChange([])} disabled={value.length === 0}>Clear</Button>
             <span className="hint">{value.length} of {options.length}</span>
-            <button type="button" className="btn btn-sm" onClick={() => { setOpen(false); btn.current?.focus(); }}>Done</button>
+            <Button variant="secondary" size="sm" type="button" onClick={() => { setOpen(false); btn.current?.focus(); }}>Done</Button>
           </div>
         </div>
       )}

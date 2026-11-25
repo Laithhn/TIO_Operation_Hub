@@ -21,6 +21,7 @@ import { AffectedRecordsTab, CommitmentsTab, ImpactTab, JiraReferencesTab, Ticke
 import { SlaSections } from './ticket/TicketSla';
 import type { CaseDto, CaseImpact } from './ticket/model';
 import { SlaPair, TicketTable, type CaseRow } from './ticket/TicketTable';
+import { Button } from '@vitip/web-framework/ui';
 
 /** A61: contractual SLA filters of the case list (also the dashboard drill-downs). */
 export const SLA_FILTERS = [
@@ -91,7 +92,7 @@ export function CaseList() {
   return (
     <>
       <PageHead title="Tickets" sub="Synchronized tickets follow their Jira status. Opened is the Jira creation time of a synchronized ticket, otherwise the hub creation time."
-        actions={<>{canExportReport(me, 'cases') && <button className="btn" onClick={() => exportCsv('cases', exportParams)}>Export CSV</button>}{canEng && <Link className="btn btn-primary" to="/cases/new">+ New Ticket</Link>}</>} />
+        actions={<>{canExportReport(me, 'cases') && <Button variant="secondary" onClick={() => exportCsv('cases', exportParams)}>Export CSV</Button>}{canEng && <Button asChild><Link to="/cases/new">+ New Ticket</Link></Button>}</>} />
       <div className="view-chips" role="group" aria-label="Quick views">
         {views.map(v => <button key={v.key} type="button" aria-pressed={view === v.key} onClick={() => applyFilters(v.filter)}>{v.label}<b>{counts.data?.[v.count] ?? '…'}</b></button>)}
       </div>
@@ -203,7 +204,7 @@ export function CaseForm() {
       <PageHead title={isNew ? 'New ticket' : `Edit ${existing.data?.ref ?? ''}`} crumbs={[{ to: '/cases', label: 'Tickets' }]} />
       <Panel>
         <FormError error={f.error} />
-        {f.error?.isConflict && <button className="btn" style={{ marginBottom: 10 }} onClick={async () => { const r = await existing.refetch(); setVersion(r.data?.version); f.setError(null); }}>Reload latest</button>}
+        {f.error?.isConflict && <Button variant="secondary" style={{ marginBottom: 10 }} onClick={async () => { const r = await existing.refetch(); setVersion(r.data?.version); f.setError(null); }}>Reload latest</Button>}
         <div className="form-grid">
           <TextInput label="Title" required wide value={v.title} onChange={x => f.set('title', x)} error={f.fieldError('title')} maxLength={200} />
           <SelectInput label="Ticket type" required value={v.type} onChange={x => f.set('type', x)} options={T.options('CaseType', v.type)} error={f.fieldError('type')} hint={caseTypeGuidance(T.all('CaseType'))} />
@@ -227,7 +228,7 @@ export function CaseForm() {
           {!isNew && <TextInput label="Change note (kept in the timeline)" wide value={v.changeNote} onChange={x => f.set('changeNote', x)} />}
         </div>
         <p className="hint" style={{ marginTop: 8 }}>Jira tickets are created and updated in Jira by staff; the hub never writes to Jira.{!isNew && ' Change the owner, due date or status with the actions on the ticket page.'}</p>
-        <div className="form-actions"><button className="btn" onClick={() => nav(-1)}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : isNew ? 'Create ticket' : 'Save ticket'}</button></div>
+        <div className="form-actions"><Button variant="secondary" onClick={() => nav(-1)}>Cancel</Button><Button disabled={f.busy} onClick={save}>{f.busy ? 'Saving…' : isNew ? 'Create ticket' : 'Save ticket'}</Button></div>
       </Panel>
     </>
   );
@@ -264,16 +265,16 @@ export function CaseDetail() {
       <PageHead title={`${c.ref} · ${c.title}`} crumbs={[{ to: '/cases', label: 'Tickets' }, ...(c.client ? [{ to: `/clients/${c.client.id}`, label: c.client.code }] : [{ label: 'Internal' }]), { label: c.ref }]}
         sub={<><StatusBadge value={c.statusCode} enumName="CaseStatus" />{c.status === 'Cancelled' && <span className="chip">Cancelled</span>} <StatusBadge value={c.priority} /> {T.name('CaseType', c.type)} · {c.scope === 'Internal' ? 'Internal work' : 'Client-related'} {c.waiting && <Badge tone="warn">Waiting on {label(c.waiting.reason)}</Badge>} {c.overdue && <Badge tone="bad">Overdue</Badge>} {c.ownerDeactivated && <Badge tone="bad">Owner deactivated</Badge>}</>}
         actions={<>
-          {p.canEdit && open && <Link className="btn" to={`/cases/${id}/edit`}>Edit</Link>}
-          {p.canTriage && <button className="btn btn-primary" onClick={() => setDialog('triage')}>Triage</button>}
-          {p.canAssign && open && <button className="btn" onClick={() => setDialog('assign')}>{c.unassigned ? 'Assign' : 'Reassign'}</button>}
-          {p.canStart && <button className="btn btn-primary" onClick={() => setDialog('start')}>Start work</button>}
-          {p.canEdit && open && <button className="btn" onClick={() => setDialog('progress')}>Record progress</button>}
-          {p.canSetWaiting && <button className="btn" onClick={() => setDialog(c.waiting ? 'unwait' : 'wait')}>{c.waiting ? 'End waiting' : 'Set waiting'}</button>}
-          {p.canRequestValidation && <button className="btn" onClick={() => setDialog('validate')}>Request validation</button>}
-          {p.canReturnToWork && <button className="btn" onClick={() => setDialog('resume')}>Return to work</button>}
-          {p.canClose && <button className="btn btn-primary" onClick={() => setDialog('close')}>Close</button>}
-          {p.canReopen && <button className="btn" onClick={() => setDialog('reopen')}>Reopen</button>}
+          {p.canEdit && open && <Button asChild variant="secondary"><Link to={`/cases/${id}/edit`}>Edit</Link></Button>}
+          {p.canTriage && <Button onClick={() => setDialog('triage')}>Triage</Button>}
+          {p.canAssign && open && <Button variant="secondary" onClick={() => setDialog('assign')}>{c.unassigned ? 'Assign' : 'Reassign'}</Button>}
+          {p.canStart && <Button onClick={() => setDialog('start')}>Start work</Button>}
+          {p.canEdit && open && <Button variant="secondary" onClick={() => setDialog('progress')}>Record progress</Button>}
+          {p.canSetWaiting && <Button variant="secondary" onClick={() => setDialog(c.waiting ? 'unwait' : 'wait')}>{c.waiting ? 'End waiting' : 'Set waiting'}</Button>}
+          {p.canRequestValidation && <Button variant="secondary" onClick={() => setDialog('validate')}>Request validation</Button>}
+          {p.canReturnToWork && <Button variant="secondary" onClick={() => setDialog('resume')}>Return to work</Button>}
+          {p.canClose && <Button onClick={() => setDialog('close')}>Close</Button>}
+          {p.canReopen && <Button variant="secondary" onClick={() => setDialog('reopen')}>Reopen</Button>}
           <DeleteAction button path={`/cases/${c.id}`} what={`ticket ${c.ref}`} afterTo={'/cases'} more={[
             { label: 'Change status', onClick: () => setDialog('status'), hidden: !p.canChangeStatus || c.statusOptions.length === 0 },
             { label: 'Change due date', onClick: () => setDialog('due'), hidden: !p.canChangeDue },
@@ -292,7 +293,7 @@ export function CaseDetail() {
             meta: <>{c.team?.name ?? 'No team'}{c.backupOwner ? ` · backup ${c.backupOwner.name}` : ''}</> },
           { label: 'SLA and deadline', value: measured ? <SlaPair response={c.sla.response.status} resolution={c.sla.resolution.status} /> : <span className="muted">Not measured against a contract</span>,
             tone: breached || c.overdue ? 'bad' : undefined,
-            meta: <>{c.dueAt ? <>Due {c.dueLocal} ({c.dueTimeZone})</> : 'No deadline'}{c.scope === 'Client' && p.canEdit && open && !c.statusFromJira && c.contract && !c.sla.response.actualAt && <> · <button className="linkbtn" onClick={() => setDialog('respond')}>Record first response</button></>}</> }
+            meta: <>{c.dueAt ? <>Due {c.dueLocal} ({c.dueTimeZone})</> : 'No deadline'}{c.scope === 'Client' && p.canEdit && open && !c.statusFromJira && c.contract && !c.sla.response.actualAt && <> · <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setDialog('respond')}>Record first response</Button></>}</> }
         ]} />
         {c.jiraSource && <JiraSection s={c.jiraSource} caseId={c.id} canSync={p.canEdit} />}
         <div className="rv-tabs"><Tabs value={tab} onChange={setTab} tabs={[{ key: 'timeline', label: 'Activity' }, { key: 'affected', label: `Affected records (${affectedCount})` }, { key: 'jira', label: `Jira references (${c.jiraReferences.length})` }, { key: 'impact', label: 'Documented impact' }, { key: 'commitments', label: `Commitments (${c.commitments.length})` }, { key: 'escalations', label: 'Escalations' }, { key: 'files', label: 'Attachments' }, { key: 'history', label: 'Field history' }].filter(t => allowedTabs.includes(t.key))} /></div>
@@ -301,7 +302,7 @@ export function CaseDetail() {
         {tab === 'jira' && <JiraReferencesTab c={c} canAdd={p.canEdit && hasRight(me, 'tab.Cases.jira', 'Create')} canRemove={p.canEdit && hasRight(me, 'tab.Cases.jira', 'Delete')} onAdd={() => setDialog('jira')} onRemove={j => setDialog(`unjira-${j}`)} />}
         {tab === 'impact' && <ImpactTab c={c} q={impact} />}
         {tab === 'commitments' && <CommitmentsTab c={c} createTo={canCreateCommitment ? `/commitments/new?caseId=${id}${c.client ? `&clientId=${c.client.id}` : `&teamId=${c.team?.id ?? ''}`}` : undefined} />}
-        {tab === 'escalations' && <TabSection title="Escalations about this ticket" actions={c.client && canCreateEscalation && <Link className="btn" to={`/escalations/new?clientId=${c.client.id}&caseId=${c.id}`}>+ Escalation</Link>}><EscalationTable clientId={c.client?.id} caseId={c.id} compact /></TabSection>}
+        {tab === 'escalations' && <TabSection title="Escalations about this ticket" actions={c.client && canCreateEscalation && <Button asChild variant="secondary"><Link to={`/escalations/new?clientId=${c.client.id}&caseId=${c.id}`}>+ Escalation</Link></Button>}><EscalationTable clientId={c.client?.id} caseId={c.id} compact /></TabSection>}
         {tab === 'files' && <AttachmentsWorkspace recordType="Case" recordId={c.id} />}
         {tab === 'history' && <TicketHistory caseId={c.id} />}
       </>} aside={<>
@@ -425,7 +426,7 @@ function JiraDialog({ caseId, onClose }: { caseId: number; onClose: () => void }
         {reuse.data?.reused && <div className="wide notice warn">This instance and key are already linked to {reuse.data.visible.map(v => <span key={v.id}><Link to={`/cases/${v.id}`}>{v.ref}</Link> </span>)}.</div>}
         <TextInput label="Reason for linking this issue" required wide value={f.values.reuseReason} onChange={v => f.set('reuseReason', v)} error={f.fieldError('reuseReason')} />
       </div>
-      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={f.busy} onClick={save}>Add reference</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Add reference</Button></div>
     </Dialog>
   );
 }
