@@ -32,7 +32,11 @@ if ($LASTEXITCODE -ne 0 -or -not $commit) { $commit = 'unknown' }
 $dirty = [bool](git -C $root status --porcelain)
 
 $node = "$root\.tools\node"
-if (Test-Path "$node\node.exe") { $env:PATH = "$node;$env:PATH" }
+# An older local tool copy must not hide a supported Node installation already on PATH.
+if (Test-Path "$node\node.exe") {
+  $bundledNodeVersion = [version]((& "$node\node.exe" --version).TrimStart('v'))
+  if ($bundledNodeVersion -ge [version]'24.15.0') { $env:PATH = "$node;$env:PATH" }
+}
 if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw 'Node.js 24 is required (install it, or place it in .tools\node).' }
 # VITIP.ONE framework (A128): Node 24.15 or later. HUSKY=0 stops the vendored framework's prepare script from setting
 # core.hooksPath for the whole repository during npm ci.

@@ -1,5 +1,7 @@
 # Test results
 
+2.72.1 build correction: the first package attempt stopped before building because `.tools/node` held Node 22 and hid the supported Node 24.22.1 on PATH. `Build-Release.ps1` now prefers the bundled copy only when it meets the existing 24.15 minimum; the final package build validates that fallback without changing installed tools.
+
 Recorded on 16 October 2026 on a Windows 11 developer machine (SQL Server LocalDB 15.0, .NET SDK 10.0.401, Node 22.23.3, Microsoft Edge).
 Re-run with the commands in the README; results below are from actual runs, not expectations.
 
