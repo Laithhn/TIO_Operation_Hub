@@ -1,6 +1,11 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.72.1', date: '26 November 2026', changes: [
+      'Table headers now line up with their columns, including Payment terms on the Financial dashboard and the Actions column on record lists.'
+    ]
+  },
+  {
     version: '2.72.0', date: '25 November 2026', changes: [
       'A new look: the hub now uses the VITIP.ONE design of the other VITIP applications, in dark mode by default. Switch to light mode in the account menu at the top right.',
       "The menu is at the top and each section's pages are in the rail on the left. + New, search (Ctrl+K), notifications and What's new are in the footer at the bottom.",

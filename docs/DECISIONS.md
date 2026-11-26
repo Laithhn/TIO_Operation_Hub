@@ -1,5 +1,7 @@
 # Assumptions and open decisions
 
+Release 2.72.1 (26 November 2026) packages the A128 table-layout correction: legacy `table.grid` elements retain table layout under Tailwind, and their row-action cells remain table cells so headers align with their columns. This patch reuses existing rights and adds no endpoint, configuration, seed data or migration. All committed Claude interface changes are already present on `main`; the equivalent table fix on the framework worktree requires no additional merge.
+
 ## Implementation assumptions (reversible; made so delivery could proceed)
 
 | # | Assumption | Where | How to change |
