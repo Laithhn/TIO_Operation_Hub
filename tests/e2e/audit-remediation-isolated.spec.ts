@@ -142,7 +142,9 @@ test.describe('TIO-BUG-004 notifications layout', () => {
     const { writes } = await application(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/cases');
-    await page.getByRole('button', { name: /^Notifications/ }).click();
+    // A128: phone footer cells collapse into a menu.
+    await page.getByRole('button', { name: 'TIO Operations Hub footer', exact: true }).click();
+    await page.getByRole('menuitem', { name: /^Notifications/ }).click();
     const pop = page.getByRole('dialog', { name: 'Notifications' });
     await expect(pop).toBeVisible();
     await expect(pop.locator('.ntf').first()).toBeVisible();
