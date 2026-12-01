@@ -1,6 +1,11 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.72.2', date: '1 December 2026', changes: [
+      'The Client Map background loads again where OpenStreetMap had shown "Access blocked" squares.'
+    ]
+  },
+  {
     version: '2.72.1', date: '26 November 2026', changes: [
       'Table headers now line up with their columns, including Payment terms on the Financial dashboard and the Actions column on record lists.'
     ]
