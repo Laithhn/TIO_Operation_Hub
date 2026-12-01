@@ -260,7 +260,9 @@ namespace TioHub.Api
         {
             var h = ctx.Response.Headers;
             h["X-Content-Type-Options"] = "nosniff";
-            h["Referrer-Policy"] = "same-origin";
+            // Cross-origin requests carry only the hub's origin (never a path or record id). OpenStreetMap's tile servers refuse
+            // tile requests without a Referer, so "same-origin" blanked the Client Map (A129).
+            h["Referrer-Policy"] = "strict-origin-when-cross-origin";
             h["X-Frame-Options"] = "DENY";
             h["Content-Security-Policy"] = Csp;
             h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
