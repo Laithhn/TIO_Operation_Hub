@@ -68,7 +68,7 @@ export function routePermissions(pathname: string): string[] {
     if (sub === 'settings') return ['InventorySettings:View'];
     if (sub === 'import' || (sub === 'items' && parts[2] === 'new')) return ['Inventory:View', 'Inventory:Create'];
     if (/^\d+$/.test(sub)) return parts[2] === 'edit' ? ['Inventory:View', 'Inventory:DetailsView', 'Inventory:Maintain'] : ['Inventory:View', 'Inventory:DetailsView'];
-    return ['', 'items', 'hardware', 'software', 'cloud', 'services', 'renewals', 'reports'].includes(sub) ? ['Inventory:View'] : ['unregistered:Denied'];
+    return ['', 'overview', 'items', 'hardware', 'software', 'cloud', 'services', 'renewals', 'reports'].includes(sub) ? ['Inventory:View'] : ['unregistered:Denied'];
   }
   const resource = root === 'versions' ? 'Installations' : root === 'microservices' ? 'Products'
     : root === 'reassignment' ? 'Teams' : resourceForPath(pathname);

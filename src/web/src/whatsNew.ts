@@ -1,6 +1,13 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.73.0', date: '7 December 2026', changes: [
+      'New Inventory section: hardware, software and licences, cloud hosting and other IT services in one register, with who holds each item, where it is, who supports it and what it costs.',
+      'Laptops are assigned, reassigned and returned with their history, and a laptop register can be imported from Excel. Licences show purchased, used and free seats.',
+      'Renewals: reminders 90, 60, 30, 15, 7 and 1 days before a renewal or a cancellation-notice deadline, a Renewals board and 16 inventory reports with Excel export.'
+    ]
+  },
+  {
     version: '2.72.2', date: '1 December 2026', changes: [
       'The Client Map background loads again where OpenStreetMap had shown "Access blocked" squares.'
     ]

@@ -100,7 +100,8 @@ public static class MenuCatalog
         // A130: IT inventory and asset management.
         new("inventory", "Inventory", "monitor-smartphone", "/inventory", m => Biz(m) && m.HasRight(RightKeys.Inventory, RightKeys.View),
         [
-            new("inventory-overview", "Overview", "layout-dashboard", "/inventory"),
+            // Its own address, so the sidebar does not mark Overview active on every /inventory/... page (prefix matching).
+            new("inventory-overview", "Overview", "layout-dashboard", "/inventory/overview"),
             new("inventory-all", "All inventory", "list", "/inventory/items"),
             new("inventory-hardware", "Hardware", "laptop", "/inventory/hardware"),
             new("inventory-software", "Software & licenses", "key-round", "/inventory/software"),

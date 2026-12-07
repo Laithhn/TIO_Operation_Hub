@@ -232,6 +232,7 @@ export const hubRoutes: RouteObject[] = [
       // The Notes workspace fills the page beside the rail, edge to edge, as it did in the old frame.
       { path: 'notes', element: <NotesWorkspace />, handle: { chromeless: true } },
       { path: 'inventory', element: <InventoryOverview /> },
+      { path: 'inventory/overview', element: <InventoryOverview /> },
       { path: 'inventory/items', element: <InventoryItemList /> },
       { path: 'inventory/hardware', element: <InventoryItemList /> },
       { path: 'inventory/software', element: <InventoryItemList /> },
