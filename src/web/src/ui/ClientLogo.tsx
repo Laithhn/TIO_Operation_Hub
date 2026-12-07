@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { get } from '../api';
+import { useApiObjectUrl } from '../app/apiObjectUrl';
 import { useMe } from '../hooks';
 import { hasRight } from '../rights';
 import './ClientLogo.css';
@@ -51,7 +52,9 @@ export function ClientLogo({ clientId, name, code, logoUrl, size = 'sm', decorat
   const known = logoUrl !== undefined;
   const allowed = hasRight(useMe().data, 'ClientStructure', 'View');
   const map = useClientLogos(!known && clientId != null);
-  const url = allowed ? known ? logoUrl : clientId != null ? map.get(clientId) : undefined : undefined;
+  const address = allowed ? known ? logoUrl : clientId != null ? map.get(clientId) : undefined : undefined;
+  // A131: with a Keycloak session the logo is fetched with the token once per address and shown from a blob: copy.
+  const url = useApiObjectUrl(address, { shared: true });
   const [failed, setFailed] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
   const label = name || code || 'client';

@@ -21,9 +21,10 @@ export default defineConfig(({ mode }) => {
     plugins: [vtFramework(), react({ include: /\.(jsx|tsx|js)$/ }), tailwindcss(), frameworkPublicFiles()],
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
-      // Decision D-M1: the hub keeps its own cookie sign-in (Forms/Windows), so the framework never talks to Keycloak. Its
-      // session comes from GET /api/v1/me through AppProviders' staticSession; 'mock' makes the framework's own auth client
-      // inert (its logout only clears local state, which the hub then turns into its own sign-out).
+      // Decision D-M1: with Forms/Windows sign-in the framework never talks to Keycloak. Its session comes from GET /api/v1/me
+      // through AppProviders' staticSession; 'mock' makes the framework's own auth client inert (its logout only clears local
+      // state, which the hub then turns into its own sign-out). A131: Keycloak mode is chosen at run time instead - the server's
+      // /env.js sets AUTH_MODE=keycloak (window.__ENV__ wins over this build-time default), so one package serves every mode.
       'import.meta.env.VITE_AUTH_MODE': JSON.stringify('mock'),
       'import.meta.env.VITE_AUTH_SILENT_SSO': JSON.stringify('false'),
       'import.meta.env.VITE_APP_NAME': JSON.stringify('TIO Operations Hub')
@@ -58,7 +59,15 @@ export default defineConfig(({ mode }) => {
         treeshake: { moduleSideEffects: (id: string) => !/[\/]node_modules[\/](leaflet|react-leaflet|@react-leaflet[\/]core)[\/][^?]*\.js$/.test(id) }
       }
     },
-    server: { port: webPort, strictPort: Boolean(env.TIOHUB_WEB_PORT), proxy: { '/api': apiUrl, '/env.js': apiUrl } },
+    server: {
+      port: webPort, strictPort: Boolean(env.TIOHUB_WEB_PORT),
+      proxy: {
+        '/api': apiUrl, '/env.js': apiUrl,
+        // A131, development only: the framework's auth client sends its background Keycloak calls (token, keys) through
+        // /__keycloak (authClient.ts buildDevMetadata), so a lab realm's self-signed certificate is handled here, not by the browser.
+        '/__keycloak': { target: env.TIOHUB_KEYCLOAK_ORIGIN || 'https://172.30.16.61', changeOrigin: true, secure: false, rewrite: p => p.replace(/^\/__keycloak/, '') }
+      }
+    },
     test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'] }
   }) as never;
 });

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, get } from '../../api';
+import { ApiError, apiFetch, get } from '../../api';
 import { useMe } from '../../hooks';
 import { Button } from '@vitip/web-framework/ui';
 
@@ -42,7 +42,7 @@ export function useReportZone(): [string, (z: string) => void] {
 
 /** Downloads an export through the authorized endpoint; errors (expired, not found) become a message, never a broken page. */
 export async function download(job: Pick<ExportJob, 'id' | 'fileName'>, toast: (t: string, bad?: boolean) => void, onUnavailable?: () => void) {
-  const res = await fetch(`/api/v1/reports/exports/${job.id}/download`, { credentials: 'same-origin' });
+  const res = await apiFetch(`/api/v1/reports/exports/${job.id}/download`);
   if (!res.ok) {
     let msg = `The file could not be downloaded (${res.status}).`;
     try { const p = await res.json(); msg = p.detail || p.title || msg; } catch { /* not JSON */ }

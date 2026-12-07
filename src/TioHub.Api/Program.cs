@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -60,25 +61,40 @@ else if (string.Equals(authMode, "Windows", StringComparison.OrdinalIgnoreCase))
 }
 else if (string.Equals(authMode, "Forms", StringComparison.OrdinalIgnoreCase))
 {
-    // Account name + password held by the hub (Security/AuthEndpoints.cs). Session cookie only: HttpOnly, SameSite=Strict,
-    // Secure on HTTPS, ended by browser close or inactivity, and invalidated when the account's session stamp changes.
-    builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
-    {
-        o.Cookie.Name = "TioHub.Session";
-        o.Cookie.HttpOnly = true;
-        o.Cookie.SameSite = SameSiteMode.Strict;
-        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        o.ExpireTimeSpan = TimeSpan.FromMinutes(Math.Max(5, config.GetValue("Auth:SessionMinutes", 480)));
-        o.SlidingExpiration = true;
-        // The SPA shows its own sign-in page: the API answers 401/403 instead of redirecting.
-        o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
-        o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
-        o.Events.OnValidatePrincipal = AuthEndpoints.ValidateSessionAsync;
-    });
+    builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(HubSessionCookie);
+}
+else if (string.Equals(authMode, "Keycloak", StringComparison.OrdinalIgnoreCase))
+{
+    // A131: the VITIP.ONE browser sign-in. API calls carry a Keycloak access token (Bearer); the only cookie session left is the
+    // reserved owner account's break-glass password sign-in (TioAdmin), for when Keycloak is unavailable.
+    var keycloak = config.GetSection("Auth:Keycloak").Get<KeycloakOptions>() ?? new KeycloakOptions();
+    keycloak.Validate(env.IsDevelopment() || env.IsEnvironment("Testing"));
+    builder.Services.AddAuthentication(KeycloakAuth.PolicyScheme)
+        .AddPolicyScheme(KeycloakAuth.PolicyScheme, "Keycloak token or owner session", o =>
+            o.ForwardDefaultSelector = ctx => KeycloakAuth.HasBearer(ctx.Request) ? JwtBearerDefaults.AuthenticationScheme : CookieAuthenticationDefaults.AuthenticationScheme)
+        .AddJwtBearer(o => KeycloakAuth.Configure(o, keycloak, env.IsDevelopment() || env.IsEnvironment("Testing")))
+        .AddCookie(HubSessionCookie);
 }
 else
 {
-    throw new InvalidOperationException($"Auth:Mode '{authMode}' is not supported. Use Forms or Windows.");
+    throw new InvalidOperationException($"Auth:Mode '{authMode}' is not supported. Use Forms, Windows or Keycloak.");
+}
+
+// Account name + password held by the hub (Security/AuthEndpoints.cs): every account in Forms mode, the owner account only in Keycloak
+// mode. Session cookie only: HttpOnly, SameSite=Strict, Secure on HTTPS, ended by browser close or inactivity, and invalidated when
+// the account's session stamp changes.
+void HubSessionCookie(CookieAuthenticationOptions o)
+{
+    o.Cookie.Name = "TioHub.Session";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    o.ExpireTimeSpan = TimeSpan.FromMinutes(Math.Max(5, config.GetValue("Auth:SessionMinutes", 480)));
+    o.SlidingExpiration = true;
+    // The SPA shows its own sign-in page: the API answers 401/403 instead of redirecting.
+    o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+    o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+    o.Events.OnValidatePrincipal = AuthEndpoints.ValidateSessionAsync;
 }
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -132,11 +148,13 @@ using (var scope = app.Services.CreateScope())
         }
         else await DevelopmentData.SeedAsync(db, seedClock);
     }
-    if (string.Equals(authMode, "Forms", StringComparison.OrdinalIgnoreCase))
+    if (string.Equals(authMode, "Forms", StringComparison.OrdinalIgnoreCase) || string.Equals(authMode, "Keycloak", StringComparison.OrdinalIgnoreCase))
     {
         // Reserved owner account (TioAdmin): seed it without a password, then keep its one-time break-glass claim code current.
+        // Keycloak mode (A131) keeps it as the emergency sign-in; the first administrator comes from Keycloak there, not a setup code.
         await OwnerAccount.EnsureSeededAsync(db, CancellationToken.None);
-        await scope.ServiceProvider.GetRequiredService<SetupCode>().EnsureAsync(db, CancellationToken.None);
+        if (string.Equals(authMode, "Forms", StringComparison.OrdinalIgnoreCase))
+            await scope.ServiceProvider.GetRequiredService<SetupCode>().EnsureAsync(db, CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<OwnerClaimCode>().EnsureAsync(db, CancellationToken.None);
     }
     // A48: the attachment folder and limits saved under Settings override the configuration file.
@@ -189,8 +207,10 @@ app.UseAuthorization();
 app.UseMiddleware<UserContextMiddleware>();
 app.Use(async (ctx, next) =>
 {
-    // Windows credentials are sent automatically by the browser, so every state-changing API call needs the antiforgery header.
-    if (ctx.Request.Path.StartsWithSegments("/api") && !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method))
+    // Windows credentials and session cookies are sent automatically by the browser, so every state-changing API call needs the
+    // antiforgery header. A Keycloak Bearer token is not (the page adds it), so a request authenticated by one is exempt (A131).
+    if (ctx.Request.Path.StartsWithSegments("/api") && !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method)
+        && !ctx.User.HasClaim(KeycloakAuth.SourceClaim, KeycloakAuth.SourceKeycloak))
         await ctx.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(ctx);
     await next(ctx);
 });
@@ -206,10 +226,12 @@ app.MapGet("/api/health/ready", async (HubDbContext db, CancellationToken ct) =>
 // Only the map settings, the same values GET /me returns (App:MapTileUrl when it passes SafeMapTileUrl, App:MapAttribution);
 // 'osm' keeps the framework's maps on the configured tiles (no Mapbox, no GPU requirement). Never cached, so a settings change
 // reaches the next page load.
-app.MapGet("/env.js", (HttpContext ctx, Microsoft.Extensions.Options.IOptions<AppOptions> appOptions) =>
+// A131: in Keycloak mode also the framework's sign-in settings (realm, public client id); there is no secret to hide.
+app.MapGet("/env.js", (HttpContext ctx, Microsoft.Extensions.Options.IOptions<AppOptions> appOptions, Microsoft.Extensions.Options.IOptions<AuthOptions> authOptions) =>
 {
     var o = appOptions.Value;
     var env = new Dictionary<string, string> { ["MAP_BASE_LAYER"] = "osm" };
+    if (authOptions.Value.IsKeycloak) KeycloakAuth.AddRuntimeSettings(env, authOptions.Value.Keycloak);
     if (o.SafeMapTileUrl is { } tiles) env["MAP_TILE_URL"] = tiles;
     if (!string.IsNullOrWhiteSpace(o.MapAttribution)) env["MAP_ATTRIBUTION"] = o.MapAttribution;
     ctx.Response.Headers.CacheControl = "no-store";
@@ -252,9 +274,23 @@ namespace TioHub.Api
             && Uri.TryCreate(t.Replace("{s}", "a").Replace("{z}", "0").Replace("{x}", "0").Replace("{y}", "0"), UriKind.Absolute, out var u) ? u : null;
     }
 
-    public sealed class SecurityHeadersMiddleware(RequestDelegate next, Microsoft.Extensions.Options.IOptions<AppOptions> app)
+    public sealed class SecurityHeadersMiddleware(RequestDelegate next, Microsoft.Extensions.Options.IOptions<AppOptions> app, Microsoft.Extensions.Options.IOptions<Security.AuthOptions> auth)
     {
-        private readonly string Csp = $"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:{(app.Value.MapTileOrigin is { } o ? " " + o : "")}; font-src 'self'; connect-src 'self'{(app.Value.MapTileOrigin is { } c ? " " + c : "")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+        private readonly string Csp = BuildCsp(app.Value, auth.Value);
+
+        /// <summary>
+        /// Keycloak mode (A131) adds the realm's origin to connect-src (token calls) and, with the SSO probe, frame-src; and blob: for
+        /// images, PDF previews and downloads the page fetches with its token (an img/iframe cannot send a Bearer header).
+        /// </summary>
+        public static string BuildCsp(AppOptions app, Security.AuthOptions? auth)
+        {
+            var kc = auth is { IsKeycloak: true } ? auth.Keycloak : null;
+            var tiles = app.MapTileOrigin is { } t ? " " + t : "";
+            var realm = kc?.Origin is { } r ? " " + r : "";
+            var blob = kc is null ? "" : " blob:";
+            var frames = kc is null ? "" : $"frame-src 'self' blob:{(kc.SilentSso ? realm : "")}; ";
+            return $"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:{blob}{tiles}; font-src 'self'; connect-src 'self'{tiles}{realm}; {frames}frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+        }
 
         public Task InvokeAsync(HttpContext ctx)
         {

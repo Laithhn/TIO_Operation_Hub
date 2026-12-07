@@ -15,6 +15,7 @@ function page<M, K extends keyof M & string>(load: () => Promise<M>, name: K) {
 }
 // The sign-in screens are outside the shell and are not needed once signed in (UX-003).
 const LoginPage = page(() => import('./pages/SignIn'), 'LoginPage');
+const OwnerLoginPage = page(() => import('./pages/SignIn'), 'OwnerLoginPage');
 const ChangePasswordPage = page(() => import('./pages/SignIn'), 'ChangePasswordPage');
 const AdminArchived = page(() => import('./pages/Admin'), 'AdminArchived');
 const AdminAudit = page(() => import('./pages/Admin'), 'AdminAudit');
@@ -173,6 +174,8 @@ export const SIGN_IN_PATHS = ['/login', '/account/password'];
 /** The sign-in screens (a factory: a browser router listens to history as soon as it exists). Every other address goes to /login while signed out (the API answers 401 there). */
 export const createSignInRouter = () => createBrowserRouter([
   { path: '/login', element: <Outside><LoginPage /></Outside> },
+  // A131: Keycloak mode's break-glass password sign-in of the reserved owner account (TioAdmin).
+  { path: '/login/owner', element: <Outside><OwnerLoginPage /></Outside> },
   { path: '/account/password', element: <Outside><ChangePasswordPage /></Outside> },
   { path: '*', element: <Navigate to="/login" replace /> }
 ]);

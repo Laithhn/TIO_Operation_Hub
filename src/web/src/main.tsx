@@ -19,6 +19,7 @@ import { ApiError } from './api';
 import { createSignInRouter, SIGN_IN_PATHS } from './App';
 import { appNamespaceLoaders } from './app/i18n';
 import { FrameworkApp } from './app/FrameworkApp';
+import { startSession } from './app/keycloakSession';
 import { ToastProvider } from './ui/kit';
 import { createVtStore } from './vt/store';
 
@@ -38,10 +39,13 @@ const queryClient = new QueryClient({
 
 // Decision D-M1: the hub's own sign-in screens run outside the framework (there is no session yet); everything else runs in
 // the VITIP.ONE shell once GET /me has answered. Sign-in and sign-out are full page loads, so the choice is made once here.
-const signingIn = SIGN_IN_PATHS.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
+// A131: in Keycloak mode the session is settled first (callback, existing session, or off to Keycloak, which renders nothing).
+const signInScreen = SIGN_IN_PATHS.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
 
 // The legacy VtWebGuiFramework store (i18n, storage, viewport) must be ready before its components render (until M8).
-createVtStore().then(vtStore => {
+Promise.all([startSession(signInScreen), createVtStore()]).then(([start, vtStore]) => {
+  if (start === 'redirecting') return;
+  const signingIn = start === 'sign-in-screens';
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Provider store={vtStore}>

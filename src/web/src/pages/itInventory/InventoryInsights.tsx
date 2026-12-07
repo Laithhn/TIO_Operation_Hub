@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { get, qs } from '../../api';
+import { apiLinkClick, get, qs } from '../../api';
 import { fmtDate, fmtDateTime, fmtMoney } from '../../format';
 import { useRight, useTypes, useUrlState } from '../../hooks';
 import { CAT, Donut, HBars, Kpi, VizPanel, type Bar } from '../../ui/charts';
@@ -146,7 +146,7 @@ export function InventoryRenewals() {
     <>
       <PageHead title="Renewals" crumbs={[{ to: '/inventory', label: 'Inventory' }, { label: 'Renewals' }]}
         sub="Licenses, subscriptions, cloud services, IT services and warranties that need a renewal decision. When a cancellation notice period is recorded, the act-by date is the notice deadline."
-        actions={canExport && <Button variant="secondary" asChild><a href={`${BASE}/inventory/reports/upcoming-renewals/export${qs(f)}`}>Export</a></Button>} />
+        actions={canExport && <Button variant="secondary" asChild><a href={`${BASE}/inventory/reports/upcoming-renewals/export${qs(f)}`} onClick={apiLinkClick(`${BASE}/inventory/reports/upcoming-renewals/export${qs(f)}`)}>Export</a></Button>} />
       {bar}
       <QueryState q={q}>{d && <>
         {section('Overdue', d.overdue, 'bad', 'Nothing overdue.')}
@@ -217,8 +217,8 @@ export function InventoryReports() {
           <TextInput label="Search" value={f.q} onChange={v => set({ q: v })} placeholder="ID, name, serial, holder…" />
         </div>
         <QueryState q={q}>{r && <Panel title={r.title} pad={false} actions={canExport && <>
-          <Button size="sm" variant="secondary" asChild><a href={`${BASE}/inventory/reports/${r.key}/export${qs({ ...params, format: 'xlsx' })}`}>Excel</a></Button>{' '}
-          <Button size="sm" variant="secondary" asChild><a href={`${BASE}/inventory/reports/${r.key}/export${qs({ ...params, format: 'csv' })}`}>CSV</a></Button></>}>
+          <Button size="sm" variant="secondary" asChild><a href={`${BASE}/inventory/reports/${r.key}/export${qs({ ...params, format: 'xlsx' })}`} onClick={apiLinkClick(`${BASE}/inventory/reports/${r.key}/export${qs({ ...params, format: 'xlsx' })}`)}>Excel</a></Button>{' '}
+          <Button size="sm" variant="secondary" asChild><a href={`${BASE}/inventory/reports/${r.key}/export${qs({ ...params, format: 'csv' })}`} onClick={apiLinkClick(`${BASE}/inventory/reports/${r.key}/export${qs({ ...params, format: 'csv' })}`)}>CSV</a></Button></>}>
           {r.rows.length === 0 ? <StateMessage kind="none">No records match.</StateMessage>
             : <DataTable rowKey={row => r.rows.indexOf(row)} rows={r.rows} exportName={`inventory-${r.key}`} empty="none"
               columns={r.columns.map((c, i) => ({ key: String(i), header: c, render: (row: (string | number | null)[]) => row[i] === null || row[i] === undefined ? '' : String(row[i]) }))} />}

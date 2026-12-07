@@ -191,15 +191,23 @@ Apply OptionalOrganizationGraph before deploying the matching application. It cr
 2. IIS Authentication depends on the sign-in mode:
    - **Forms (default):** Anonymous Authentication **enabled**, Windows Authentication **disabled** — the hub shows its own sign-in page. HTTPS is mandatory (the session cookie is marked Secure on HTTPS). Give the app-pool identity modify rights on `app\App_Data` and restrict that folder to server administrators (it holds the one-time setup code).
    - **Windows:** Windows Authentication enabled, Anonymous disabled. `web.config` (published) forwards Windows auth to the app.
+   - **Keycloak (A131):** Anonymous Authentication **enabled**, Windows Authentication **disabled**; HTTPS only. Users sign in at the organization's Keycloak realm (the same way as VITIP.ONE) and the browser sends a Bearer token. Publish Keycloak on the hub's own site under `/keycloak` with an IIS reverse proxy (URL Rewrite + ARR, preserve the Host header, `X-Forwarded-Proto: https`), as VITIP.ONE does on `:9443`, so the realm address is `https://<hub>/keycloak/realms/ViTIP`. In the realm, import `docs/keycloak/tio-hub-client.json` and replace its localhost redirect URIs and web origins with `https://<hub>/auth/callback`, `https://<hub>/silent-callback.html`, post-logout `https://<hub>/login` and web origin `https://<hub>`. Give people the client roles `TioHub.User` / `TioHub.Admin` (directly or through AD groups) and map those role names to hub roles under **Administration → Keycloak role mappings**. The owner account `TioAdmin` keeps its password for emergencies at `https://<hub>/login/owner`.
 3. Configure with environment variables on the app pool or `appsettings.Production.json` (template: `deploy/appsettings.Production.example.json`):
 
 | Key | Value |
 |---|---|
 | `ConnectionStrings__TioHub` | `Server=<sql>;Database=TioHub;Integrated Security=True;Encrypt=True;TrustServerCertificate=False` |
-| `Auth__Mode` | `Forms` (default: account name + password held by the hub) or `Windows`. The app refuses to start with `Development` outside Development/Testing. |
+| `Auth__Mode` | `Forms` (default: account name + password held by the hub), `Windows` or `Keycloak` (A131: organization Keycloak realm; see the `Auth__Keycloak__*` keys). The app refuses to start with `Development` outside Development/Testing. |
 | `Auth__SessionMinutes` | Forms: session lifetime, renewed while active (default 480). Sessions also end when the browser closes. |
 | `Auth__LockoutAttempts` / `Auth__LockoutMinutes` | Forms: failed sign-ins before a temporary lock (default 5) and its duration (default 15). |
 | `Auth__SetupCodeFile` | Forms: where the one-time first-administrator setup code is written (default `App_Data/setup-code.txt`). |
+| `Auth__Keycloak__Authority` | Keycloak mode: the realm as browsers reach it and as tokens name it in `iss`, e.g. `https://<hub>/keycloak/realms/ViTIP`. https only. |
+| `Auth__Keycloak__MetadataAddress` | Optional: the realm's `.well-known/openid-configuration` address the server uses to fetch signing keys, when it cannot reach the public one. The server must trust the Keycloak certificate. |
+| `Auth__Keycloak__ClientId` / `Auth__Keycloak__Audience` | Keycloak mode: the hub's client and required token audience (default `tio-hub` for both). |
+| `Auth__Keycloak__AccountPrefix` | Keycloak mode: put before the Keycloak user name to form the hub account name, e.g. `VITRONIC\` so `lhamdan` becomes `VITRONIC\lhamdan` and matches existing domain accounts. Decide this before the first sign-in; changing it later creates new accounts. |
+| `Auth__Keycloak__IncludeRealmRoles` | Keycloak mode: also treat realm roles as groups for role mappings (default `true`; the client roles of `tio-hub` always count). |
+| `Auth__Keycloak__SilentSso` | Keycloak mode: check for an existing Keycloak session in a hidden frame on page load (default `false`; needs Keycloak to allow framing by the hub). |
+| `Auth__Keycloak__AllowUntrustedCertificate` | Development only (refused elsewhere). Never set on servers. |
 | `Auth__BootstrapAdministrators__0` | Windows mode only: first administrator account, e.g. `DOMAIN\jdoe`. Gets the administrator role only (no business data). Remove after setup. |
 | `App__MapTileUrl` | Map tiles for the Executive overview, loaded by users' browsers. Default: OpenStreetMap (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`). Point to an internal/hosted tile server if browsers cannot reach the internet or for heavier use; empty = no base map (the Leaflet map shows the bundled country shapes only; nothing is fetched). Only `https` templates with `{z}/{x}/{y}` are accepted. Tile requests send the hub's origin as `Referer` (`Referrer-Policy: strict-origin-when-cross-origin`, A129); OpenStreetMap blocks requests without one. |
 | `App__MapAttribution` | Attribution text shown on the map (keep `© OpenStreetMap contributors` for OSM-based tiles). |
@@ -254,6 +262,7 @@ Latest automated drill: backup + restore 0.3 s on development data; sign-in, sco
 | Application defect, no schema change in the release | Stop the site, replace the `app` folder with the previous release zip, start. |
 | Release included a migration | Migrations in this project are additive. Roll back the application files first; the older version ignores new columns. If a migration must be reversed, restore the pre-deployment backup into an isolated database, verify, and switch the connection string (data entered since the backup is lost — reconcile from Jira and approved channels as in the BRD continuity section). |
 | Configuration error | Revert the app-pool variables / `appsettings.Production.json` from the backup copy. |
+| Keycloak sign-in fails after switching to Keycloak mode | Set `Auth__Mode` back to `Forms` (or `Windows`) and restart; user records, roles and mappings are kept. The owner can also still sign in at `/login/owner`. |
 
 Always take a full backup immediately before applying `01-schema.sql` for a new release.
 

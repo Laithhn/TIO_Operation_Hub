@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ApiError, del, get, qs } from '../../api';
+import { ApiError, del, downloadFailed, downloadFromApi, get, qs } from '../../api';
+import { usesBearer } from '../../app/keycloakSession';
 import { fmtDate, fmtDateTime } from '../../format';
 import { useMe, useRefresh } from '../../hooks';
 import { hasRight, resourceForRecord } from '../../rights';
@@ -244,6 +245,8 @@ function AuthorizedAttachmentsWorkspace({ recordType, recordId, scopeAllowed = t
   useEffect(() => { if (headCheck.current) headCheck.current.indeterminate = someOnPage && !allOnPage; }, [someOnPage, allOnPage]);
 
   const download = (a: Attachment) => {
+    // A131: with a Keycloak session the file is fetched with the token (a plain link sends none).
+    if (usesBearer()) { downloadFromApi(downloadUrl(a), a.fileName).catch(downloadFailed); return; }
     const link = document.createElement('a');
     link.href = downloadUrl(a); link.download = a.fileName;
     document.body.appendChild(link); link.click(); link.remove();

@@ -272,7 +272,8 @@ public class MapTileTests
         // OpenStreetMap refuses tile requests without a Referer (A129); the policy sends the origin only, cross-origin.
         var ctx = new Microsoft.AspNetCore.Http.DefaultHttpContext();
         var mw = new TioHub.Api.SecurityHeadersMiddleware(_ => Task.CompletedTask,
-            Microsoft.Extensions.Options.Options.Create(new TioHub.Api.AppOptions { MapTileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png" }));
+            Microsoft.Extensions.Options.Options.Create(new TioHub.Api.AppOptions { MapTileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png" }),
+            Microsoft.Extensions.Options.Options.Create(new TioHub.Api.Security.AuthOptions()));
         await mw.InvokeAsync(ctx);
         Assert.Equal("strict-origin-when-cross-origin", ctx.Response.Headers["Referrer-Policy"].ToString());
         Assert.Contains("img-src 'self' data: https://tile.openstreetmap.org", ctx.Response.Headers["Content-Security-Policy"].ToString());

@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router';
-import { get, qs } from '../api';
+import { apiLinkClick, get, qs } from '../api';
 import { fmtDate, fmtDateTime, fmtMoney } from '../format';
 import { useMe, useTypes, useUrlState } from '../hooks';
 import { APPROVAL_LIST, MilestoneMark, WORK_LIST, type PaymentMilestone } from './PaymentMilestones';
@@ -1220,7 +1220,7 @@ export function PaymentsDashboard() {
         actions={<>
           <Button variant="secondary" onClick={refresh} disabled={q.isFetching}>{q.isFetching ? <><span className="spin" /> Refreshing…</> : 'Refresh'}</Button>
           <Button asChild variant="secondary"><Link to="/contracts">Contract register</Link></Button>
-          {mayExport && <Button asChild><a href={`/api/v1/dashboard/payments/export${qs(params)}`} download>Export to Excel</a></Button>}
+          {mayExport && <Button asChild><a href={`/api/v1/dashboard/payments/export${qs(params)}`} download onClick={apiLinkClick(`/api/v1/dashboard/payments/export${qs(params)}`)}>Export to Excel</a></Button>}
         </>} />
       <div className="toolbar ad-filters pay-filters">
         {p ? <YearPicker period={p} value={f.years} onChange={v => set({ years: v })} /> : <div className="field c360-years"><span className="label">Years</span><span className="c360-years-btn">This year</span></div>}

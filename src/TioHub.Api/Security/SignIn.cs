@@ -22,10 +22,22 @@ public sealed class AuthOptions
     public string? DirectoryUpnSuffix { get; set; }
 
     /// <summary>
-    /// "Forms" (account name + password held by the hub), "Windows" (Negotiate through IIS) or "Development" (Development/Testing only).
+    /// "Forms" (account name + password held by the hub), "Windows" (Negotiate through IIS), "Keycloak" (the VITIP.ONE browser
+    /// sign-in: Keycloak access tokens, A131) or "Development" (Development/Testing only).
     /// </summary>
     public string Mode { get; set; } = "Windows";
     public bool IsForms => string.Equals(Mode, "Forms", StringComparison.OrdinalIgnoreCase);
+    public bool IsKeycloak => string.Equals(Mode, "Keycloak", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Keycloak mode (A131): the realm, the hub's client and how a token becomes a hub account. See <see cref="KeycloakOptions"/>.</summary>
+    public KeycloakOptions Keycloak { get; set; } = new();
+    /// <summary>
+    /// The hub's own password sign-in for this account: every account in Forms mode; in Keycloak mode only the reserved owner
+    /// account (TioAdmin, A125), the break-glass entry while Keycloak is unavailable (A131).
+    /// </summary>
+    public bool PasswordSignInFor(string? account) =>
+        IsForms || (IsKeycloak && string.Equals(account?.Trim(), OwnerClaimCode.AccountName, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Modes that seed the reserved owner account and keep its one-time claim code (password sign-in exists for it).</summary>
+    public bool HasOwnerPasswordSignIn => IsForms || IsKeycloak;
     /// <summary>Forms: session lifetime, renewed while the user is active.</summary>
     public int SessionMinutes { get; set; } = 480;
     /// <summary>Forms: failed attempts before a temporary lock, and the lock duration.</summary>
@@ -105,6 +117,7 @@ public sealed class UserResolver(HubDbContext db, IMemoryCache cache, IOptions<A
     {
         "WINDOWS" => "\0v4:w:",
         "DEVELOPMENT" => "\0v4:d:",
+        "KEYCLOAK" => "\0v4:k:",
         _ => null
     };
 
@@ -191,7 +204,7 @@ public sealed class UserResolver(HubDbContext db, IMemoryCache cache, IOptions<A
                 return null;
             }
             var zone = await db.Settings.Where(s => s.Key == Modules.Admin.SettingKeys.DefaultTimeZone).Select(s => s.Value).FirstOrDefaultAsync(ct);
-            user = new User { AccountName = account, DisplayName = DisplayNameOf(account), IsActive = true, LastSignInAt = now, WorkingTimeZone = Zones.Find(zone) is not null ? zone! : "UTC" };
+            user = new User { AccountName = account, DisplayName = TokenDisplayName(principal) ?? DisplayNameOf(account), Email = TokenEmail(principal), IsActive = true, LastSignInAt = now, WorkingTimeZone = Zones.Find(zone) is not null ? zone! : "UTC" };
             if (isBootstrap)
             {
                 user.AllClients = true;
@@ -218,6 +231,23 @@ public sealed class UserResolver(HubDbContext db, IMemoryCache cache, IOptions<A
                 if (u.LastSignInAt is not null && now - u.LastSignInAt <= TimeSpan.FromMinutes(30)) return false;
                 u.LastSignInAt = now;
                 return true;
+            }, ct);
+        }
+
+        // A131: Keycloak carries the person's name; replace only the name derived from the account at provisioning, never one an
+        // administrator set, and fill a missing e-mail address.
+        var tokenName = TokenDisplayName(principal);
+        var tokenEmail = TokenEmail(principal);
+        if (tokenName is not null || tokenEmail is not null)
+        {
+            var derived = DisplayNameOf(account);
+            var (name, email) = (tokenName, tokenEmail);
+            await RecordSignInAsync(user, u =>
+            {
+                var changed = false;
+                if (name is not null && u.DisplayName == derived && name != derived) { u.DisplayName = name; changed = true; }
+                if (email is not null && string.IsNullOrWhiteSpace(u.Email)) { u.Email = email; changed = true; }
+                return changed;
             }, ct);
         }
 
@@ -289,7 +319,7 @@ public sealed class UserResolver(HubDbContext db, IMemoryCache cache, IOptions<A
         return TryGroups(stored, out _) ? new(DirectoryEvidence.LastObserved, lastSignIn) : new(DirectoryEvidence.Unavailable, null);
     }
 
-    /// <summary>Directory groups of the signed-in principal (Windows groups, or test/development group claims).</summary>
+    /// <summary>Directory groups of the signed-in principal (Windows groups, Keycloak roles, or test/development group claims).</summary>
     public static HashSet<string> GroupNames(ClaimsPrincipal principal)
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -303,6 +333,25 @@ public sealed class UserResolver(HubDbContext db, IMemoryCache cache, IOptions<A
             }
         }
         return names;
+    }
+
+    /// <summary>The person's name from a Keycloak token ("name", else given + family name); null for other sign-ins.</summary>
+    public static string? TokenDisplayName(ClaimsPrincipal principal)
+    {
+        if (principal.FindFirst(KeycloakAuth.SourceClaim)?.Value != KeycloakAuth.SourceKeycloak) return null;
+        var name = principal.FindFirst("name")?.Value;
+        if (string.IsNullOrWhiteSpace(name))
+            name = string.Join(' ', new[] { principal.FindFirst("given_name")?.Value, principal.FindFirst("family_name")?.Value }.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!.Trim()));
+        name = name?.Trim();
+        return string.IsNullOrEmpty(name) || name.Length > 150 || name.Any(char.IsControl) ? null : name;
+    }
+
+    /// <summary>The e-mail address from a Keycloak token when it looks like one; null for other sign-ins.</summary>
+    public static string? TokenEmail(ClaimsPrincipal principal)
+    {
+        if (principal.FindFirst(KeycloakAuth.SourceClaim)?.Value != KeycloakAuth.SourceKeycloak) return null;
+        var email = principal.FindFirst("email")?.Value?.Trim();
+        return email is { Length: > 2 and <= 254 } && email.Contains('@') && !email.Any(c => char.IsControl(c) || char.IsWhiteSpace(c)) ? email : null;
     }
 
     private static string DisplayNameOf(string account)

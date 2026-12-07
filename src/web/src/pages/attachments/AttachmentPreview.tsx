@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { apiFetch, apiLinkClick } from '../../api';
+import { openApiFileInNewTab, useApiObjectUrl } from '../../app/apiObjectUrl';
 import { fmtDateTime } from '../../format';
 import { Icon } from '../../ui/Icon';
 import { DL, Person, StateMessage, Tabs } from '../../ui/kit';
@@ -16,7 +18,7 @@ function TextPreview({ a }: { a: Attachment }) {
   const q = useQuery({
     queryKey: ['attachment-text', a.id], staleTime: 5 * 60_000,
     queryFn: async ({ signal }) => {
-      const res = await fetch(downloadUrl(a), { credentials: 'same-origin', signal, headers: TEXT_LIMIT < a.sizeBytes ? { Range: `bytes=0-${TEXT_LIMIT - 1}` } : undefined });
+      const res = await apiFetch(downloadUrl(a), { signal, headers: TEXT_LIMIT < a.sizeBytes ? { Range: `bytes=0-${TEXT_LIMIT - 1}` } : undefined });
       if (!res.ok) throw new Error(res.status === 404 ? 'The file is missing from the storage folder.' : `The file could not be read (${res.status}).`);
       return res.text();
     }
@@ -33,17 +35,20 @@ function PreviewBody({ a }: { a: Attachment }) {
   const kind = previewKind(a.fileName);
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [a.id]);
-  if (kind === 'pdf') return <iframe key={a.id} className="att-pv-frame" src={previewUrl(a)} title={`Preview of ${a.fileName}`} />;
+  // A131: in Keycloak mode the preview is fetched with the token and shown from a blob: copy (frames and images send no token).
+  const src = useApiObjectUrl(kind === 'pdf' || kind === 'image' ? previewUrl(a) : null);
+  if ((kind === 'pdf' || kind === 'image') && !src) return <StateMessage kind="loading" />;
+  if (kind === 'pdf') return <iframe key={a.id} className="att-pv-frame" src={src} title={`Preview of ${a.fileName}`} />;
   if (kind === 'image') return broken
     ? <StateMessage kind="error">The image could not be shown. Download it to open it.</StateMessage>
-    : <div className="att-pv-image"><img key={a.id} src={previewUrl(a)} alt={a.description || a.fileName} onError={() => setBroken(true)} /></div>;
+    : <div className="att-pv-image"><img key={a.id} src={src} alt={a.description || a.fileName} onError={() => setBroken(true)} /></div>;
   if (kind === 'text') return <TextPreview a={a} />;
   return (
     <div className="att-pv-none">
       <span className={`att-ficon big cat-${categoryOf(a.fileName).key}`} aria-hidden="true"><Icon name={categoryOf(a.fileName).icon} size={40} /></span>
       <p><b>No preview for {typeOf(a.fileName)} files.</b></p>
       <p className="muted">The hub shows PDFs, images and text files. Download the file to open it in its application.</p>
-      <Button asChild><a href={downloadUrl(a)} download={a.fileName}>Download</a></Button>
+      <Button asChild><a href={downloadUrl(a)} download={a.fileName} onClick={apiLinkClick(downloadUrl(a), a.fileName)}>Download</a></Button>
     </div>
   );
 }
@@ -91,8 +96,9 @@ export function AttachmentPreview({ a, canDelete, onDelete, onClose, drawer }: {
           {tab === 'versions' && <StateMessage kind="unknown">Version history is not kept for attachments: each upload is a separate file. To replace a document, upload the new file and delete the old one; the record's change history keeps both.</StateMessage>}
         </div>
         <footer className="att-pv-foot">
-          <Button asChild><a href={downloadUrl(a)} download={a.fileName}><Icon name="download" size={16} /> Download</a></Button>
-          {(kind === 'pdf' || kind === 'image') && <Button asChild variant="secondary"><a href={previewUrl(a)} target="_blank" rel="noopener noreferrer"><Icon name="OPEN" size={16} /> Open in new tab</a></Button>}
+          <Button asChild><a href={downloadUrl(a)} download={a.fileName} onClick={apiLinkClick(downloadUrl(a), a.fileName)}><Icon name="download" size={16} /> Download</a></Button>
+          {(kind === 'pdf' || kind === 'image') && <Button asChild variant="secondary"><a href={previewUrl(a)} target="_blank" rel="noopener noreferrer"
+            onClick={e => { e.preventDefault(); openApiFileInNewTab(previewUrl(a)); }}><Icon name="OPEN" size={16} /> Open in new tab</a></Button>}
           {canDelete && <Button variant="outline" className="border-destructive text-destructive" type="button" onClick={onDelete}><Icon name="delete" size={16} /> Delete</Button>}
         </footer>
       </aside>

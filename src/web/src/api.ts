@@ -1,5 +1,6 @@
-// Thin client for the hub API: same-origin cookies (organization sign-in), antiforgery header on changes,
-// If-Match for edits, and Problem Details turned into ApiError with field errors.
+// Thin client for the hub API: same-origin cookies (organization sign-in) or, in Keycloak mode (A131), the Keycloak access token as a
+// Bearer header; antiforgery header on changes, If-Match for edits, and Problem Details turned into ApiError with field errors.
+import { afterUnauthorized, authHeaders, keycloakMode, markOwnerSession, OWNER_SIGN_IN, signOutOfKeycloak, usesBearer } from './app/keycloakSession';
 
 export class ApiError extends Error {
   status: number;
@@ -43,7 +44,7 @@ type Options = { method?: string; body?: unknown; version?: string; retried?: bo
 
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const method = opts.method ?? 'GET';
-  const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
+  const headers: Record<string, string> = { Accept: 'application/json', ...authHeaders(), ...opts.headers };
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET') { const t = xsrf(); if (t) headers['X-XSRF-TOKEN'] = t; }
   if (opts.version) headers['If-Match'] = `"${opts.version}"`;
@@ -58,8 +59,12 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
       if (!me.ok) await fetch(BASE + '/auth/config', { credentials: 'same-origin' });
       return api<T>(path, { ...opts, retried: true });
     }
+    // Keycloak mode: renew the token once and repeat the call, else sign in again (A131).
+    if (res.status === 401 && keycloakMode() && !opts.retried && !location.pathname.startsWith('/login')) {
+      if (await afterUnauthorized() === 'retry') return api<T>(path, { ...opts, retried: true });
+    }
     // Forms sign-in: an ended session goes to the sign-in page; a temporary password must be changed first.
-    if (res.status === 401 && !path.startsWith('/auth/') && !location.pathname.startsWith('/login')) {
+    else if (res.status === 401 && !path.startsWith('/auth/') && !location.pathname.startsWith('/login')) {
       location.assign(`/login?returnUrl=${encodeURIComponent(location.pathname + location.search)}`);
     }
     if (res.status === 403 && (data as { title?: string })?.title === 'Password change required' && location.pathname !== '/account/password') {
@@ -81,14 +86,18 @@ export const post = <T = unknown>(path: string, body?: unknown, version?: string
 export const put = <T = unknown>(path: string, body: unknown, version?: string) => api<T>(path, { method: 'PUT', body, version });
 export const del = <T = unknown>(path: string, version?: string, body?: unknown) => api<T>(path, { method: 'DELETE', version, body });
 
-/** Forms sign-out (header button and the password page); here rather than in pages/SignIn so the shell does not load the sign-in screens. */
+/** Sign-out (header button and the password page); here rather than in pages/SignIn so the shell does not load the sign-in screens. */
 export async function signOut() {
-  try { await post('/auth/logout'); } finally { location.assign('/login?signedOut=1'); }
+  // A131: Keycloak ends its own session and returns to /login; the owner's break-glass session ends here like a forms one.
+  if (usesBearer()) { await signOutOfKeycloak(); return; }
+  const owner = keycloakMode();
+  markOwnerSession(false);
+  try { await post('/auth/logout'); } finally { location.assign(owner ? `${OWNER_SIGN_IN}?signedOut=1` : '/login?signedOut=1'); }
 }
 
 /** A46: multipart upload (the browser sets the boundary); same antiforgery header and error handling as the JSON calls. A71: PUT for the client logo. */
 export async function upload<T = unknown>(path: string, form: FormData, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...authHeaders() };
   const t = xsrf(); if (t) headers['X-XSRF-TOKEN'] = t;
   const res = await fetch(BASE + path, { method, headers, credentials: 'same-origin', body: form });
   const text = await res.text();
@@ -106,6 +115,7 @@ export function uploadWithProgress<T = unknown>(path: string, form: FormData, on
     x.open('POST', BASE + path);
     x.withCredentials = true;
     x.setRequestHeader('Accept', 'application/json');
+    for (const [k, v] of Object.entries(authHeaders())) x.setRequestHeader(k, v);
     const t = xsrf(); if (t) x.setRequestHeader('X-XSRF-TOKEN', t);
     x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
     x.onerror = () => reject(new Error('The upload failed. Check your connection.'));
@@ -135,7 +145,65 @@ export function qs(params: Params): string {
 
 /** CSV download with the screen's filters. The server checks the Export grant and scope, and audits the export. */
 export function exportCsv(report: string, params: Params = {}) {
-  window.location.href = `${BASE}/export/${report}${qs(params)}`;
+  const url = `${BASE}/export/${report}${qs(params)}`;
+  if (usesBearer()) downloadFromApi(url).catch(downloadFailed);
+  else window.location.href = url;
+}
+
+/**
+ * A131: a GET of an API address (file, image, export) with the session's credentials: the cookie, or in Keycloak mode the Bearer
+ * token, renewed once on a 401. An <a href>, <img src> or <iframe src> cannot send a Bearer token, so those fetch through here.
+ */
+export async function apiFetch(url: string, init: RequestInit = {}, retried = false): Promise<Response> {
+  const res = await fetch(url, { ...init, credentials: 'same-origin', headers: { ...authHeaders(), ...(init.headers as Record<string, string> | undefined) } });
+  if (res.status === 401 && keycloakMode() && !retried && await afterUnauthorized() === 'retry') return apiFetch(url, init, true);
+  return res;
+}
+
+/** The file name the server gave (Content-Disposition), else the fallback. */
+function fileNameOf(res: Response, fallback: string): string {
+  const cd = res.headers.get('Content-Disposition') ?? '';
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+  if (star) { try { return decodeURIComponent(star[1].trim()); } catch { /* fall through */ } }
+  const plain = /filename="?([^";]+)"?/i.exec(cd);
+  return plain?.[1]?.trim() || fallback;
+}
+
+/** Saves an API file through apiFetch (Keycloak mode); errors become an ApiError with the server's explanation. */
+export async function downloadFromApi(url: string, fileName?: string): Promise<void> {
+  const res = await apiFetch(url);
+  if (!res.ok) {
+    let body: object = { title: `The file could not be downloaded (${res.status}).` };
+    try { body = await res.json(); } catch { /* not JSON */ }
+    throw new ApiError(res.status, body);
+  }
+  const href = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = fileName ?? fileNameOf(res, url.split('?')[0].split('/').pop() || 'download');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 60_000);
+}
+
+/**
+ * onClick for an <a href> to an API file: with a cookie session the link works as it is; with a Bearer session the click fetches
+ * the file instead (the link stays for keyboard, screen readers and "copy link").
+ */
+export function apiLinkClick(url: string, fileName?: string) {
+  return (e: { preventDefault: () => void }) => {
+    if (!usesBearer()) return;
+    e.preventDefault();
+    downloadFromApi(url, fileName).catch(downloadFailed);
+  };
+}
+
+/** A failed download as a toast with the server's explanation (expired export, no right, missing file). */
+export function downloadFailed(err: unknown) {
+  // Loaded on use: the toast module brings the framework's UI kit, which api.ts (imported nearly everywhere) must not.
+  const text = err instanceof ApiError ? err.summary : 'The file could not be downloaded.';
+  void import('./shared/ui/toast').then(m => m.notify(text, true));
 }
 
 export type Paged<T> = { items: T[]; page: number; pageSize: number; totalCount: number };

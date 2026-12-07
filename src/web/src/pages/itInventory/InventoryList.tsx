@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
-import { get, qs, type Paged } from '../../api';
+import { apiLinkClick, get, qs, type Paged } from '../../api';
 import { fmtDate, fmtMoney } from '../../format';
 import { useRight, useTypes, useUrlState } from '../../hooks';
 import { Badge, DataTable, PageHead, Pager, SelectInput, TextInput } from '../../ui/kit';
@@ -47,7 +47,7 @@ export function InventoryList() {
       <PageHead title={title} crumbs={[{ to: '/inventory', label: 'Inventory' }, { label: title }]}
         sub="Hardware, software and licenses, cloud services and other IT services: who bought them, who uses them, who supports them and when they renew."
         actions={<>
-          {canExport && <Button variant="secondary" asChild><a href={exportUrl}>Export register</a></Button>}
+          {canExport && <Button variant="secondary" asChild><a href={exportUrl} onClick={apiLinkClick(exportUrl)}>Export register</a></Button>}
           {canCreate && <Button asChild><Link to={`/inventory/items/new${kind ? `?kind=${kind}` : ''}`}>+ New item</Link></Button>}
         </>} />
       <div className="toolbar">

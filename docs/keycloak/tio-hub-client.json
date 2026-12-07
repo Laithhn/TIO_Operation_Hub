@@ -1,0 +1,91 @@
+{
+  "clientId": "tio-hub",
+  "name": "TIO Operations Hub",
+  "description": "TIO Operations Hub browser sign-in (public client, PKCE). Development redirect URIs only; see docs/KEYCLOAK-SIGN-IN-PLAN.md.",
+  "enabled": true,
+  "protocol": "openid-connect",
+  "publicClient": true,
+  "standardFlowEnabled": true,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": false,
+  "bearerOnly": false,
+  "consentRequired": false,
+  "frontchannelLogout": true,
+  "fullScopeAllowed": false,
+  "rootUrl": "",
+  "baseUrl": "",
+  "redirectUris": [
+    "http://localhost:5173/auth/callback",
+    "http://localhost:5173/silent-callback.html",
+    "http://localhost:5174/auth/callback",
+    "http://localhost:5174/silent-callback.html",
+    "http://127.0.0.1:5174/auth/callback",
+    "http://127.0.0.1:5174/silent-callback.html",
+    "http://localhost:5175/auth/callback",
+    "http://localhost:5175/silent-callback.html",
+    "http://127.0.0.1:5175/auth/callback",
+    "http://127.0.0.1:5175/silent-callback.html",
+    "http://localhost:5200/auth/callback",
+    "http://localhost:5200/silent-callback.html"
+  ],
+  "webOrigins": [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+    "http://localhost:5175",
+    "http://127.0.0.1:5175",
+    "http://localhost:5200"
+  ],
+  "attributes": {
+    "pkce.code.challenge.method": "S256",
+    "access.token.lifespan": "300",
+    "post.logout.redirect.uris": "http://localhost:5173/login##http://localhost:5174/login##http://127.0.0.1:5174/login##http://localhost:5175/login##http://127.0.0.1:5175/login##http://localhost:5200/login",
+    "backchannel.logout.session.required": "true",
+    "backchannel.logout.revoke.offline.tokens": "false",
+    "oauth2.device.authorization.grant.enabled": "false",
+    "oidc.ciba.grant.enabled": "false"
+  },
+  "protocolMappers": [
+    {
+      "name": "tio-hub audience",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "consentRequired": false,
+      "config": {
+        "included.client.audience": "tio-hub",
+        "access.token.claim": "true",
+        "id.token.claim": "false",
+        "introspection.token.claim": "true"
+      }
+    },
+    {
+      "name": "groups",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-group-membership-mapper",
+      "consentRequired": false,
+      "config": {
+        "claim.name": "groups",
+        "full.path": "false",
+        "access.token.claim": "true",
+        "id.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    }
+  ],
+  "roles": {
+    "client": {
+      "tio-hub": [
+        {
+          "name": "TioHub.Admin",
+          "description": "TIO Operations Hub administrator. The hub maps this role to a hub role; rights are decided in the hub."
+        },
+        {
+          "name": "TioHub.User",
+          "description": "TIO Operations Hub user. The hub maps this role to a hub role; rights are decided in the hub."
+        }
+      ]
+    }
+  }
+}

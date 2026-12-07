@@ -48,7 +48,7 @@ public static partial class AuthEndpoints
             {
                 mode = o.Value.Mode,
                 setupRequired = o.Value.IsForms && await SetupCode.RequiredAsync(db, ct),
-                ownerClaimRequired = o.Value.IsForms && await OwnerClaimCode.RequiredAsync(db, ct),
+                ownerClaimRequired = o.Value.HasOwnerPasswordSignIn && await OwnerClaimCode.RequiredAsync(db, ct),
                 ownerAccount = OwnerClaimCode.AccountName,
                 passwordRule = PasswordPolicy.Description,
             });
@@ -56,11 +56,12 @@ public static partial class AuthEndpoints
 
         g.MapPost("/login", async (SignInInput input, HttpContext ctx, HubDbContext db, IOptions<AuthOptions> o, IAntiforgery af, TimeProvider clock, ILogger<SignInInput> log, CancellationToken ct) =>
         {
-            RequireForms(o.Value);
+            RequirePasswordSignIn(o.Value);
             var account = (input.AccountName ?? "").Trim();
             var password = input.Password ?? "";
             var now = clock.GetUtcNow();
-            var user = account.Length == 0 ? null : await db.Users.FirstOrDefaultAsync(u => u.AccountName == account, ct);
+            // Keycloak mode (A131): only the reserved owner account signs in here; any other name fails like an unknown account.
+            var user = account.Length == 0 || !o.Value.PasswordSignInFor(account) ? null : await db.Users.FirstOrDefaultAsync(u => u.AccountName == account, ct);
             var cred = user is null ? null : await db.UserCredentials.FirstOrDefaultAsync(c => c.UserId == user.Id, ct);
             var locked = cred?.LockedUntil > now;
             // The hash is always derived, also for unknown accounts and locked ones, so response time reveals nothing.
@@ -92,7 +93,7 @@ public static partial class AuthEndpoints
 
         g.MapPost("/logout", async (HttpContext ctx, IOptions<AuthOptions> o) =>
         {
-            if (o.Value.IsForms) await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            if (o.Value.HasOwnerPasswordSignIn) await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();
         }).AllowAnonymous();
 
@@ -152,7 +153,7 @@ public static partial class AuthEndpoints
         // usable password; validated by a server-local one-time code. It only ever sets a first password, never resets one.
         g.MapPost("/claim-owner", async (ClaimOwnerInput input, HttpContext ctx, HubDbContext db, OwnerClaimCode claim, IOptions<AuthOptions> o, IAntiforgery af, IMemoryCache cache, TimeProvider clock, CancellationToken ct) =>
         {
-            RequireForms(o.Value);
+            RequirePasswordSignIn(o.Value);
             // Serialize with setup and authorization administration so the one-time code cannot be consumed twice on stale state.
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.Database.ExecuteSqlRawAsync("UPDATE [iam].[AuthorizationVersion] WITH (UPDLOCK,HOLDLOCK) SET [Version]=[Version] WHERE [Id]=1", ct);
@@ -177,8 +178,10 @@ public static partial class AuthEndpoints
 
         g.MapPost("/password", async (ChangePasswordInput input, HttpContext ctx, HubDbContext db, UserContext me, IOptions<AuthOptions> o, IAntiforgery af, TimeProvider clock, CancellationToken ct) =>
         {
-            RequireForms(o.Value);
+            RequirePasswordSignIn(o.Value);
             var user = await db.Users.FirstAsync(u => u.Id == me.UserId, ct);
+            // Keycloak mode: a Keycloak account's password lives in Keycloak or the directory, never here.
+            if (!o.Value.PasswordSignInFor(user.AccountName) || ctx.User.HasClaim(KeycloakAuth.SourceClaim, KeycloakAuth.SourceKeycloak)) throw new NotFoundException("Password sign-in");
             var cred = await db.UserCredentials.FirstOrDefaultAsync(c => c.UserId == user.Id, ct) ?? throw new ForbiddenException("This account has no password. Ask an administrator.");
             var check = new Check();
             if (!PasswordHasher.Verify(input.CurrentPassword ?? "", cred.PasswordHash)) check.Add("currentPassword", "The current password is not correct.");
@@ -312,12 +315,20 @@ public static partial class AuthEndpoints
         if (!o.IsForms) throw new NotFoundException("Password sign-in");
     }
 
+    /// <summary>Forms mode, or Keycloak mode's owner-only break-glass sign-in (A131).</summary>
+    private static void RequirePasswordSignIn(AuthOptions o)
+    {
+        if (!o.HasOwnerPasswordSignIn) throw new NotFoundException("Password sign-in");
+    }
+
     /// <summary>Cookie validation: a session ends as soon as its stamp no longer matches (password changed or reset, account deactivated).</summary>
     public static async Task ValidateSessionAsync(CookieValidatePrincipalContext ctx)
     {
         var account = ctx.Principal?.Identity?.Name;
         var stamp = ctx.Principal?.FindFirst(StampClaim)?.Value;
         var db = ctx.HttpContext.RequestServices.GetRequiredService<HubDbContext>();
+        // Keycloak mode (A131): a session cookie is only ever the owner account's break-glass sign-in.
+        if (!ctx.HttpContext.RequestServices.GetRequiredService<IOptions<AuthOptions>>().Value.PasswordSignInFor(account)) account = null;
         var current = account is null ? null : await db.Users.AsNoTracking().Where(u => u.AccountName == account && u.IsActive && u.LoginEnabled)
             .Join(db.UserCredentials.AsNoTracking(), u => u.Id, c => c.UserId, (u, c) => (Guid?)c.SessionStamp).FirstOrDefaultAsync(ctx.HttpContext.RequestAborted);
         if (current is null || current.ToString() != stamp)

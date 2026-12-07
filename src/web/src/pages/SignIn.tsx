@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ApiError, get, post, signOut } from '../api';
+import { keycloakMode, markOwnerSession, signInWithKeycloak } from '../app/keycloakSession';
 import { useForm } from '../hooks';
 import { Logo, Icon } from '../ui/Icon';
 import { FormError, StateMessage, TextInput } from '../ui/kit';
@@ -9,7 +10,8 @@ import { computerZone } from '../ui/pickers';
 import { cx, frameCss } from '../vt/frame';
 import { Button } from '@vitip/web-framework/ui';
 
-// Forms sign-in screens (Security/AuthEndpoints.cs). They render outside the application shell.
+// Forms sign-in screens (Security/AuthEndpoints.cs). They render outside the application shell. In Keycloak mode (A131) /login only
+// offers the Keycloak sign-in, and /login/owner is the reserved owner account's break-glass password sign-in.
 
 type AuthConfig = { mode: string; setupRequired: boolean; ownerClaimRequired: boolean; ownerAccount: string; passwordRule: string };
 
@@ -35,32 +37,56 @@ function AuthFrame({ title, sub, children }: { title: string; sub?: ReactNode; c
   );
 }
 
-export function LoginPage() {
+/** A131: /login/owner, Keycloak mode's break-glass password sign-in for the reserved owner account. */
+export function OwnerLoginPage() {
+  return <LoginPage owner />;
+}
+
+export function LoginPage({ owner = false }: { owner?: boolean }) {
   const cfg = useQuery({ queryKey: ['auth-config'], queryFn: () => get<AuthConfig>('/auth/config') });
   const [claiming, setClaiming] = useState(false);
+  if (keycloakMode() && !owner) return <KeycloakSignIn />;
   if (cfg.isLoading) return <AuthFrame title="Sign in"><StateMessage kind="loading" /></AuthFrame>;
-  if (cfg.data && cfg.data.mode.toLowerCase() !== 'forms') {
+  if (owner && cfg.data?.mode.toLowerCase() !== 'keycloak') return <AuthFrame title="Sign in"><Button asChild><Link to="/login">Go to the sign-in page</Link></Button></AuthFrame>;
+  if (cfg.data && cfg.data.mode.toLowerCase() !== 'forms' && !owner) {
     return <AuthFrame title="Sign in" sub="This installation uses Windows sign-in. Open the hub again; your organization account is used automatically."><Button asChild><Link to="/">Open the hub</Link></Button></AuthFrame>;
   }
   if (cfg.data?.setupRequired) return <SetupForm rule={cfg.data.passwordRule} />;
   if (claiming && cfg.data?.ownerClaimRequired)
     return <ClaimOwnerForm rule={cfg.data.passwordRule} account={cfg.data.ownerAccount} onCancel={() => setClaiming(false)} />;
-  return <SignInForm ownerClaim={cfg.data?.ownerClaimRequired ? { account: cfg.data.ownerAccount, start: () => setClaiming(true) } : undefined} />;
+  return <SignInForm owner={owner ? cfg.data?.ownerAccount ?? 'TioAdmin' : undefined}
+    ownerClaim={cfg.data?.ownerClaimRequired ? { account: cfg.data.ownerAccount, start: () => setClaiming(true) } : undefined} />;
 }
 
-function SignInForm({ ownerClaim }: { ownerClaim?: { account: string; start: () => void } }) {
+/** A131: Keycloak mode's sign-in page (after signing out, or opened directly): one button to the organization's Keycloak sign-in. */
+function KeycloakSignIn() {
   const [sp] = useSearchParams();
-  const f = useForm({ accountName: '', password: '' });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { document.title = 'Sign in · TIO Operations Hub'; }, []);
+  return (
+    <AuthFrame title="Sign in" sub="The hub uses your organization account (VITIP.ONE sign-in).">
+      <Button className="auth-submit" disabled={busy} autoFocus onClick={() => { setBusy(true); void signInWithKeycloak(sp.get('returnUrl') ?? '/'); }}>
+        <Icon name="lock" size={14} /> Sign in
+      </Button>
+    </AuthFrame>
+  );
+}
+
+function SignInForm({ ownerClaim, owner }: { ownerClaim?: { account: string; start: () => void }; owner?: string }) {
+  const [sp] = useSearchParams();
+  const f = useForm({ accountName: owner ?? '', password: '' });
   const account = useRef<HTMLInputElement>(null);
   useEffect(() => { document.title = 'Sign in · TIO Operations Hub'; account.current?.focus(); }, []);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const r = await f.submit(v => post<{ mustChangePassword: boolean }>('/auth/login', v));
+    if (r && owner) markOwnerSession(true);
     if (r) location.assign(r.mustChangePassword ? '/account/password' : safeReturn(sp.get('returnUrl')));
     else f.set('password', '');
   };
   return (
-    <AuthFrame title="Sign in" sub={sp.get('signedOut') ? 'You have signed out.' : undefined}>
+    <AuthFrame title={owner ? 'Owner emergency sign-in' : 'Sign in'}
+      sub={sp.get('signedOut') ? 'You have signed out.' : owner ? <>Only the reserved owner account <code>{owner}</code> signs in here, for when the organization sign-in (Keycloak) is unavailable. Everyone else <Link to="/login">signs in with their organization account</Link>.</> : undefined}>
       <form onSubmit={submit} noValidate>
         {f.error && <div className="notice bad" role="alert">{f.error.status === 401 ? f.error.detail : f.error.summary}</div>}
         <div className="auth-fields">
@@ -68,7 +94,8 @@ function SignInForm({ ownerClaim }: { ownerClaim?: { account: string; start: () 
           <AuthInput label="Password" type="password" autoComplete="current-password" value={f.values.password} onChange={v => f.set('password', v)} />
         </div>
         <Button className="auth-submit" disabled={f.busy || !f.values.accountName || !f.values.password}><Icon name="lock" size={14} /> Sign in</Button>
-        <p className="hint">Forgot your password? Ask the System Administrator to issue a temporary one.</p>
+        {/* A131: in Keycloak mode nobody can issue the owner a temporary password (password resets are off), so do not suggest it. */}
+        <p className="hint">{owner ? 'Keep this password safe: in this sign-in mode nobody can reset it from the hub. Recovery steps are in the operations guide (owner account).' : 'Forgot your password? Ask the System Administrator to issue a temporary one.'}</p>
       </form>
       {ownerClaim && (
         <div className="auth-links">
@@ -87,6 +114,7 @@ function ClaimOwnerForm({ rule, account, onCancel }: { rule: string; account: st
     if (f.values.password !== f.values.confirm) { setMismatch(true); return; }
     setMismatch(false);
     const r = await f.submit(() => post('/auth/claim-owner', { code: f.values.code, password: f.values.password }));
+    if (r && keycloakMode()) markOwnerSession(true);
     if (r) location.assign('/');
   };
   return (

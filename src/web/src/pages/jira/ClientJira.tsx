@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ApiError, get, post, put, type Paged } from '../../api';
+import { ApiError, apiLinkClick, get, post, put, type Paged } from '../../api';
 import { fmtDateTime, label } from '../../format';
 import { useEnum, useForm, useMe, useRefresh, useTypes } from '../../hooks';
 import { ActionDialog } from '../../ui/pickers';
@@ -87,7 +87,7 @@ export function ClientJiraIntegration({ clientId }: { clientId: number }) {
       {adding && <AddSpacePanel clientId={clientId} d={d} onClose={() => setAdding(false)} />}
       <Panel title="Synchronization history" pad={false} actions={<>
         <Button variant="secondary" onClick={() => setDialog('history')}>Open full history</Button>
-        {canExport(me) && <Button asChild variant="secondary"><a href={`/api/v1/clients/${clientId}/jira/runs.csv`}>Download CSV</a></Button>}</>}>
+        {canExport(me) && <Button asChild variant="secondary"><a href={`/api/v1/clients/${clientId}/jira/runs.csv`} onClick={apiLinkClick(`/api/v1/clients/${clientId}/jira/runs.csv`)}>Download CSV</a></Button>}</>}>
         <RunsTable runs={d.runs} />
       </Panel>
       <div className="jira-client-grid">

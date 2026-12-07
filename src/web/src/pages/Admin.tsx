@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { del, get, post, put, qs, type Paged } from '../api';
+import { keycloakMode } from '../app/keycloakSession';
 import { fmtDateTime, fromLocalInput, label } from '../format';
 import { useForm, useMe, useRight, useRefresh, useUrlState } from '../hooks';
 import { ActionDialog, computerZone, TimeZoneSelect, timeZoneOptions } from '../ui/pickers';
@@ -250,9 +251,13 @@ export function AdminGroups() {
   const [edit, setEdit] = useState<Mapping | 'new' | null>(null);
   return (
     <AdminOnly>
-      <PageHead title="Directory group mappings" sub="Members of a mapped group are admitted at sign-in and inherit these roles and this data scope." actions={canCreate && <Button onClick={() => setEdit('new')}>+ New mapping</Button>} />
+      {/* A131: in Keycloak mode a mapping's name is a Keycloak role (a tio-hub client role or a realm role) instead of a Windows group. */}
+      <PageHead title={keycloakMode() ? 'Keycloak role mappings' : 'Directory group mappings'}
+        sub={keycloakMode() ? 'People holding a mapped Keycloak role (for example TioHub.User) are admitted at sign-in and inherit these roles and this data scope. Keycloak administrators assign the Keycloak roles.'
+          : 'Members of a mapped group are admitted at sign-in and inherit these roles and this data scope.'}
+        actions={canCreate && <Button onClick={() => setEdit('new')}>+ New mapping</Button>} />
       <DataTable<Mapping> rowKey={m => m.id} rows={q.data} loading={q.isLoading} error={q.error} columns={[
-        { key: 'g', header: 'Group', render: m => canMaintain ? <Button variant="link" size="sm" className="h-auto p-0 mono" onClick={() => setEdit(m)}>{m.groupName}</Button> : <span className="mono">{m.groupName}</span> },
+        { key: 'g', header: keycloakMode() ? 'Keycloak role' : 'Group', render: m => canMaintain ? <Button variant="link" size="sm" className="h-auto p-0 mono" onClick={() => setEdit(m)}>{m.groupName}</Button> : <span className="mono">{m.groupName}</span> },
         { key: 'r', header: 'Roles', render: m => m.roles.length ? m.roles.map(r => <span key={r} className="chip">{r}</span>) : <span className="muted">None</span> },
         { key: 's', header: 'Scope', render: m => [m.allClients && 'All clients', m.allInternal && 'All internal', m.scopes.length && `${m.scopes.length} scope(s)`].filter(Boolean).join(', ') || 'None' }
       ]} />
@@ -272,10 +277,10 @@ function MappingDialog({ mapping, targets, onClose }: { mapping: Mapping | null;
     const ok = await f.submit(async () => { if (mapping) await put(`/admin/group-mappings/${mapping.id}`, body, mapping.version); else await post('/admin/group-mappings', body); return true; });
     if (ok) { toast('Mapping saved; it applies to members at their next request.'); refresh(); onClose(); }
   };
-  return <Dialog title={mapping ? `Mapping ${mapping.groupName}` : 'New group mapping'} onClose={onClose}>
+  return <Dialog title={mapping ? `Mapping ${mapping.groupName}` : (keycloakMode() ? 'New role mapping' : 'New group mapping')} onClose={onClose}>
     <FormError error={f.error} fields={['groupName', 'roleIds', 'scopes', 'allClients', 'allInternal']} />
     <div className="form-grid">
-      <TextInput label="Group (DOMAIN\Group)" required value={f.values.groupName} onChange={v => f.set('groupName', v)} error={f.fieldError('groupName')} />
+      <TextInput label={keycloakMode() ? 'Keycloak role (for example TioHub.User)' : 'Group (DOMAIN\\Group)'} required value={f.values.groupName} onChange={v => f.set('groupName', v)} error={f.fieldError('groupName')} />
       <fieldset className="field wide">
         <legend>Roles</legend>
         <div className="hint">Members inherit these roles in addition to any they hold directly.</div>
