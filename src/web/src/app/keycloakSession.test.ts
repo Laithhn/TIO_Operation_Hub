@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apiLinkClick } from '../api';
-import { authHeaders, keycloakMode, safeReturnPath, startSession, usesBearer } from './keycloakSession';
+import { authHeaders, keycloakMode, routeLogoutToHub, safeReturnPath, startSession, usesBearer } from './keycloakSession';
 
 describe('Keycloak session (A131)', () => {
   it('follows only same-site paths after sign-in, never back into a sign-in or callback page', () => {
@@ -21,5 +21,16 @@ describe('Keycloak session (A131)', () => {
     let prevented = false;
     apiLinkClick('/api/v1/export/cases')({ preventDefault: () => { prevented = true; } });
     expect(prevented).toBe(false);
+  });
+
+  it('A133: during the owner session the framework\'s Log out ends the hub session, not Keycloak\'s, and never returns', async () => {
+    let keycloakSignOuts = 0, hubSignOuts = 0, returned = false;
+    const client = { signoutRedirect: async () => { keycloakSignOuts++; } };
+    routeLogoutToHub(client, async () => { hubSignOuts++; });
+    void client.signoutRedirect().then(() => { returned = true; });
+    await new Promise(r => setTimeout(r, 10));
+    expect(hubSignOuts).toBe(1);
+    expect(keycloakSignOuts).toBe(0);
+    expect(returned).toBe(false);
   });
 });

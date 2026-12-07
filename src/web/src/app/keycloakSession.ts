@@ -68,12 +68,28 @@ export async function startSession(signInScreen: boolean): Promise<Start> {
     return 'app';
   }
   if (signInScreen) return 'sign-in-screens';
-  if (ownerSession()) return 'app'; // the owner's cookie session; a 401 sends it back to /login/owner
+  if (ownerSession()) { // the owner's cookie session; a 401 sends it back to /login/owner
+    routeLogoutToHub(authClient, async () => (await import('../api')).signOut());
+    return 'app';
+  }
   const session = (await authClient.getUser()) ?? (env.silentSso ? await authClient.trySilentSsoSignin() : null);
   if (!session) { await signInWithKeycloak(); return 'redirecting'; }
   setToken(session.accessToken);
   bearer = true;
   return 'app';
+}
+
+/**
+ * A133: the framework's account menu "Log out" calls its auth client's signoutRedirect (a Keycloak sign-out) and then only moves to
+ * /login. During the owner's cookie session there is no Keycloak session to end, so the hub session stayed open on the server.
+ * Here the call ends the hub session instead (POST /auth/logout, then the owner page) and never resolves, so the framework's own
+ * navigation does not run.
+ */
+export function routeLogoutToHub(client: { signoutRedirect(): Promise<void> }, endHubSession: () => Promise<void>) {
+  client.signoutRedirect = async () => {
+    await endHubSession();
+    await new Promise<never>(() => { /* the page is leaving */ });
+  };
 }
 
 /** Authorization header for API calls (empty outside Keycloak's Bearer session). */
