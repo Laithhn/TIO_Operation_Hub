@@ -31,6 +31,39 @@ public static class ReferenceData
         [LookupLists.ConditionLabel] = [("Unknown", null), ("Healthy", null), ("Degraded", null), ("Unavailable", null)]
     };
 
+    /// <summary>
+    /// A130: IT inventory lists. Each list is filled only while it is empty, so administrators' later changes (renames, retirements,
+    /// removals) are never undone. Codes are fixed; labels are what people see. Country labels match the client country names.
+    /// </summary>
+    public static readonly Dictionary<string, (string Code, string Label, string? Category)[]> InventoryLists = new()
+    {
+        [LookupLists.InventoryType] = [
+            ("Hardware", "Hardware", nameof(Modules.ItInventory.InventoryKind.Hardware)), ("Software", "Software & Licenses", nameof(Modules.ItInventory.InventoryKind.Software)),
+            ("Cloud", "Cloud Hosting & Infrastructure", nameof(Modules.ItInventory.InventoryKind.Cloud)), ("Service", "Other IT Services", nameof(Modules.ItInventory.InventoryKind.Service))],
+        [LookupLists.InventoryCategory] = [
+            .. Cat("Hardware", "Laptop", "Desktop", "Monitor", "Printer", "Physical server", "Network device", "Firewall", "Storage device", "Mobile device", "Accessories"),
+            .. Cat("Software", "Jira licenses", "Microsoft 365 licenses", "SQL Server licenses", "Windows licenses", "Antivirus licenses", "Development tools", "SaaS subscriptions"),
+            .. Cat("Cloud", "Cloud virtual machine", "Windows server", "Linux server", "Managed database", "Cloud storage", "Backup service", "Cloud networking service"),
+            .. Cat("Service", "Internet lines", "Mobile lines and SIMs", "Domain names", "SSL certificates", "Support contracts", "Maintenance contracts", "Monitoring subscriptions", "Third-party IT services")],
+        // Codes are the ISO country codes, which the subsidiary column of the owner's laptop register uses (AE, SA, MA, RW, AE-Iraq).
+        [LookupLists.InventoryCountry] = [("AE", "United Arab Emirates", null), ("SA", "Saudi Arabia", null), ("JO", "Jordan", null), ("EG", "Egypt", null),
+            ("MA", "Morocco", null), ("RW", "Rwanda", null), ("IQ", "Iraq", null), ("Other", "Other", null)],
+        [LookupLists.InventoryBranch] = [("AE", "UAE Branch", null), ("SA", "KSA Branch", null), ("JO", "Jordan Branch", null), ("EG", "Egypt Branch", null),
+            ("MA", "Morocco Branch", null), ("RW", "Rwanda Branch", null), ("HeadOffice", "Head Office", null), ("Remote", "Remote", null), ("Other", "Other", null)],
+        [LookupLists.Department] = [("SoftwareOperations", "Software Operations", null), ("ServiceDepartment", "Service Department", null), ("IT", "IT", null), ("Finance", "Finance", null), ("Other", "Other", null)],
+        [LookupLists.Currency] = [("AED", "AED", null), ("SAR", "SAR", null), ("USD", "USD", null), ("EUR", "EUR", null), ("GBP", "GBP", null), ("JOD", "JOD", null), ("EGP", "EGP", null)],
+        [LookupLists.InventoryCriticality] = [("Low", "Low", null), ("Medium", "Medium", null), ("High", "High", null), ("Critical", "Critical", null)],
+        [LookupLists.InventoryEnvironment] = [("Production", "Production", null), ("UAT", "UAT", null), ("Development", "Development", null), ("Testing", "Testing", null),
+            ("DisasterRecovery", "Disaster Recovery", null), ("Other", "Other", null)],
+        [LookupLists.LicenseModel] = [("PerUser", "Per user", null), ("PerDevice", "Per device", null), ("Concurrent", "Concurrent", null), ("Enterprise", "Enterprise", null),
+            ("Subscription", "Subscription", null), ("Perpetual", "Perpetual", null), ("Other", "Other", null)],
+        [LookupLists.SetupStep] = [("ExoMigration", "EXO Migration", null), ("O365", "O365", null), ("BarracudaVpn", "Barracuda VPN", null), ("Partition", "Partition", null),
+            ("Driver", "Driver", null), ("Teams", "Teams", null), ("SoftwareCenter", "Software Center", null), ("MFA", "MFA", null), ("AX", "AX", null)]
+    };
+
+    private static IEnumerable<(string Code, string Label, string? Category)> Cat(string kind, params string[] labels) =>
+        labels.Select(l => (string.Concat(l.Split(' ', '&').Select(w => w.Length == 0 ? "" : char.ToUpperInvariant(w[0]) + w[1..])), l, (string?)kind));
+
     /// <summary>A124: typed lists (each value has a built-in category) of the payment milestone template.</summary>
     public static readonly Dictionary<string, (string Code, string Label, string Category)[]> MilestoneLists = new()
     {
@@ -54,7 +87,8 @@ public static class ReferenceData
         (SettingKeys.SlaComplianceTargetPercent, "90", "Compliance objective in percent that the SLA and client dashboards compare measured rates with (50–100). An internal objective, not a contract term."),
         (SettingKeys.ClientStatusMaxAgeDays, "14", "A recorded client status older than this many days is shown as needing review (1–90)."),
         (SettingKeys.DependencyWarningDays, "2", "A commitment is at risk when its dependencies leave less than this many calendar days of buffer (0–30)."),
-        (SettingKeys.ExternalReminderDays, "5", "Days before an External commitment is due that its follow-up owner is reminded (1–30).")
+        (SettingKeys.ExternalReminderDays, "5", "Days before an External commitment is due that its follow-up owner is reminded (1–30)."),
+        (SettingKeys.InventoryReminderDays, "90,60,30,15,7,1,0", "Days before an inventory renewal or expiration date that its renewal and technical owners are reminded, comma-separated (0 = on the date; 0–365).")
     ];
 
     /// <summary>A126: settings of removed features; their rows are deleted from existing databases so they no longer show under Settings.</summary>
@@ -84,6 +118,11 @@ public static class ReferenceData
                 db.LookupValues.Add(new LookupValue { ListName = LookupLists.CaseStatusLabel, Code = s.Code, Label = s.Label, Category = s.Behavior.ToString(), SortOrder = (i + 1) * 10 });
         // A124: payment milestone work status and client approval; only an empty list is filled, so administrators' changes stay.
         foreach (var (list, values) in MilestoneLists)
+            if (!have.Any(x => x.ListName == list))
+                foreach (var (v, i) in values.Select((v, i) => (v, i)))
+                    db.LookupValues.Add(new LookupValue { ListName = list, Code = v.Code, Label = v.Label, Category = v.Category, SortOrder = (i + 1) * 10 });
+        // A130: inventory lists; only an empty list is filled, so administrators' changes stay.
+        foreach (var (list, values) in InventoryLists)
             if (!have.Any(x => x.ListName == list))
                 foreach (var (v, i) in values.Select((v, i) => (v, i)))
                     db.LookupValues.Add(new LookupValue { ListName = list, Code = v.Code, Label = v.Label, Category = v.Category, SortOrder = (i + 1) * 10 });

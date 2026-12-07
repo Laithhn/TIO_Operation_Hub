@@ -126,7 +126,8 @@ public sealed class RightsModelUpgradeTests
         Assert.Contains("Platform:Administration", await RoleRights(db, "Administrators"));
         Assert.Equal(["Cases:View", "Platform:Export"], await RoleRights(db, "Switched off"));
         // A120: TIO Manager is an ordinary role that stores every right it held (a retired key may also be stored; it grants nothing).
-        Assert.Empty(RightsCatalog.AllKeys.Except(await RoleRights(db, "TIO Manager")));
+        // A127 stored those rights explicitly, so rights added afterwards (A130 inventory) are not granted to it automatically.
+        Assert.Empty(RightsCatalog.AllKeys.Except(RightsCatalog.All.Where(r => r.Module == "Inventory").Select(r => r.Key)).Except(await RoleRights(db, "TIO Manager")));
     });
 
     [ApprovedOverrideSqlFact]

@@ -9,6 +9,11 @@ type ListCategory = { value: string; label: string; hint: string };
 /** A configurable lookup list (server LookupLists) with its own page at /admin/config/{slug}. */
 export type ConfigList = { slug: string; list: string; title: string; group: string; about: string; usedBy: string; categories?: ListCategory[]; labelOnly?: boolean };
 
+const KINDS: ListCategory[] = [
+      { value: 'Hardware', label: 'Hardware', hint: 'Laptops, servers, network and other devices' }, { value: 'Software', label: 'Software & licenses', hint: 'Licenses and subscriptions with seats' },
+      { value: 'Cloud', label: 'Cloud & hosting', hint: 'Cloud servers, hosting, domains, certificates' }, { value: 'Service', label: 'Other IT services', hint: 'Internet lines, SIMs, support contracts' }
+    ];
+
 export const CONFIG_LISTS: ConfigList[] = [
   { slug: 'reported-conditions', list: 'ConditionLabel', group: 'Clients & environments', title: 'Reported conditions', usedBy: 'condition reports', labelOnly: true,
     about: 'Change the display labels of the built-in reported conditions. Their codes, order and operational meaning stay fixed.' },
@@ -76,10 +81,31 @@ export const CONFIG_LISTS: ConfigList[] = [
   { slug: 'team-member-roles', list: 'TeamMemberRole', group: 'Teams', title: 'Team member roles', usedBy: 'team members',
     about: 'Roles offered when adding or editing a member of an internal team (Teams), for example Team lead or Support engineer.' },
   { slug: 'priority-guidance', list: 'PriorityGuidance', group: 'Contracts & tickets', title: 'Priority guidance', usedBy: 'the ticket form (guidance text)',
-    about: 'The explanation shown for each ticket priority. Rename or reword it to match your service levels.' }
+    about: 'The explanation shown for each ticket priority. Rename or reword it to match your service levels.' },
+  // A130: IT inventory.
+  { slug: 'inventory-types', list: 'InventoryType', group: 'Inventory', title: 'Inventory types', usedBy: 'inventory items',
+    about: 'The top-level types of inventory. Each type belongs to a kind, which decides the fields, statuses and assignment rules of its items.', categories: KINDS },
+  { slug: 'inventory-categories', list: 'InventoryCategory', group: 'Inventory', title: 'Inventory categories', usedBy: 'inventory items',
+    about: 'Categories such as Laptop, Server, Microsoft 365, VPS or Internet line. A category is offered only for items of its kind.', categories: KINDS },
+  { slug: 'inventory-countries', list: 'InventoryCountry', group: 'Inventory', title: 'Inventory countries', usedBy: 'inventory items and imports',
+    about: 'Countries where inventory is located. The code (for example AE or SA) is matched when importing a sheet.' },
+  { slug: 'inventory-branches', list: 'InventoryBranch', group: 'Inventory', title: 'Inventory branches', usedBy: 'inventory items and imports',
+    about: 'Branches and offices. A branch code that is also a country code (AE, SA…) sets both when importing a subsidiary column.' },
+  { slug: 'departments', list: 'Department', group: 'Inventory', title: 'Departments', usedBy: 'inventory items (purchasing, business owner and beneficiary departments)',
+    about: 'Departments that buy, own or benefit from IT assets and services.' },
+  { slug: 'currencies', list: 'Currency', group: 'Inventory', title: 'Currencies', usedBy: 'inventory cost and price',
+    about: 'Currencies of inventory cost and price. Amounts in different currencies are never added together.' },
+  { slug: 'inventory-criticality', list: 'InventoryCriticality', group: 'Inventory', title: 'Inventory criticality', usedBy: 'inventory items',
+    about: 'How critical an asset or service is to the business.' },
+  { slug: 'inventory-environments', list: 'InventoryEnvironment', group: 'Inventory', title: 'Cloud environments', usedBy: 'cloud and hosting items',
+    about: 'Production, UAT, development and other environments of cloud and hosting items.' },
+  { slug: 'license-models', list: 'LicenseModel', group: 'Inventory', title: 'License models', usedBy: 'software and license items',
+    about: 'How a license is counted. The Enterprise code has no seat limit.' },
+  { slug: 'setup-steps', list: 'SetupStep', group: 'Inventory', title: 'Device setup steps', usedBy: 'the hardware setup checklist and imports',
+    about: 'Steps done when preparing a device, such as EXO migration, Office 365, VPN or MFA. A sheet column with the same name or code is read on import.' }
 ];
 
-export type ConfigCategoryId = 'clients-environments' | 'servers' | 'products-installations' | 'contracts-cases' | 'teams' | 'system';
+export type ConfigCategoryId = 'clients-environments' | 'servers' | 'products-installations' | 'contracts-cases' | 'teams' | 'inventory' | 'system';
 export type ConfigCategory = { id: ConfigCategoryId; name: string; icon: string; description: string; order: number };
 /** editable: values can be added, renamed and retired · labels: fixed workflow values, only display labels change · system: an application setting page. */
 export type ConfigKind = 'editable' | 'labels' | 'system';
@@ -100,7 +126,8 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
   { id: 'products-installations', name: 'Products & Installations', icon: 'app', order: 3, description: 'Roles of the components of an installation.' },
   { id: 'contracts-cases', name: 'Contracts & Tickets', icon: 'case', order: 4, description: 'Contract and ticket types, statuses, escalation channels, priorities and payment milestone values.' },
   { id: 'teams', name: 'Teams', icon: 'team', order: 5, description: 'Roles of the members of internal teams.' },
-  { id: 'system', name: 'System', icon: 'admin', order: 6, description: 'Review policies, Jira instances and application settings.' }
+  { id: 'inventory', name: 'Inventory', icon: 'server', order: 6, description: 'Inventory types, categories, locations, departments, currencies, license models and setup steps.' },
+  { id: 'system', name: 'System', icon: 'admin', order: 7, description: 'Review policies, Jira instances and application settings.' }
 ];
 
 const admin = (m: Me) => isAdministrator(m);
@@ -125,7 +152,17 @@ const LIST_PLACES: Record<string, { category: ConfigCategoryId; order: number; d
   'case-statuses': { category: 'contracts-cases', order: 3, description: 'Display labels of the built-in case statuses.' },
   'escalation-channels': { category: 'contracts-cases', order: 4, description: 'How escalations arrive and how replies go out.' },
   'priority-guidance': { category: 'contracts-cases', order: 5, description: 'Guidance text shown for each ticket priority.' },
-  'team-member-roles': { category: 'teams', order: 1, description: 'Roles of the members of internal teams.' }
+  'team-member-roles': { category: 'teams', order: 1, description: 'Roles of the members of internal teams.' },
+  'inventory-types': { category: 'inventory', order: 1, description: 'Top-level inventory types, each of one kind.' },
+  'inventory-categories': { category: 'inventory', order: 2, description: 'Categories such as Laptop, Server or Microsoft 365.' },
+  'inventory-countries': { category: 'inventory', order: 3, description: 'Countries where inventory is located.' },
+  'inventory-branches': { category: 'inventory', order: 4, description: 'Branches and offices.' },
+  'departments': { category: 'inventory', order: 5, description: 'Purchasing, owning and beneficiary departments.' },
+  'currencies': { category: 'inventory', order: 6, description: 'Currencies of inventory cost and price.' },
+  'inventory-criticality': { category: 'inventory', order: 7, description: 'Business criticality of assets and services.' },
+  'inventory-environments': { category: 'inventory', order: 8, description: 'Environments of cloud and hosting items.' },
+  'license-models': { category: 'inventory', order: 9, description: 'How licenses are counted.' },
+  'setup-steps': { category: 'inventory', order: 10, description: 'Device setup checklist steps.' }
 };
 
 export const CONFIG_PAGES: ConfigPage[] = [

@@ -14,6 +14,7 @@ using TioHub.Api.Modules.Contracts;
 using TioHub.Api.Modules.Environments;
 using TioHub.Api.Modules.Inventory;
 using TioHub.Api.Modules.Firewall;
+using TioHub.Api.Modules.ItInventory;
 using TioHub.Api.Modules.Quality;
 using TioHub.Api.Modules.Teams;
 using TioHub.Api.Modules.Work;
@@ -119,6 +120,12 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options, UserCon
     public DbSet<CommitmentDependency> CommitmentDependencies => Set<CommitmentDependency>();
     public DbSet<Escalation> Escalations => Set<Escalation>();
     public DbSet<EscalationEvent> EscalationEvents => Set<EscalationEvent>();
+    // A130: IT inventory and asset management (schema itam)
+    public DbSet<Modules.ItInventory.InventoryItem> InventoryItems => Set<Modules.ItInventory.InventoryItem>();
+    public DbSet<Modules.ItInventory.InventoryBeneficiary> InventoryBeneficiaries => Set<Modules.ItInventory.InventoryBeneficiary>();
+    public DbSet<Modules.ItInventory.InventoryAssignment> InventoryAssignments => Set<Modules.ItInventory.InventoryAssignment>();
+    public DbSet<Modules.ItInventory.InventoryRenewal> InventoryRenewals => Set<Modules.ItInventory.InventoryRenewal>();
+    public DbSet<Modules.ItInventory.InventoryVendor> InventoryVendors => Set<Modules.ItInventory.InventoryVendor>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<Handover> Handovers => Set<Handover>();
@@ -161,6 +168,7 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options, UserCon
         m.HasSequence<int>("EscalationNumbers", "work").StartsAt(1001);
         m.HasSequence<int>("HandoverNumbers", "teams").StartsAt(101);
         m.HasSequence<int>("ContractNumbers", "contracts").StartsAt(1001);
+        m.HasSequence<int>("InventoryNumbers", "itam").StartsAt(1001);
 
         // ---- iam ----
         m.Entity<User>(e =>
@@ -919,6 +927,9 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options, UserCon
             e.HasOne(x => x.By).WithMany().HasForeignKey(x => x.ById).OnDelete(DeleteBehavior.Restrict);
         });
 
+        // ---- IT inventory and asset management (A130) ----
+        m.ConfigureItInventory();
+
         // ---- teams ----
         m.Entity<Team>(e =>
         {
@@ -1250,6 +1261,7 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options, UserCon
             }
         }
         m.Entity<Client>().HasQueryFilter(ArchiveFilter, x => x.ArchivedAt == null);
+        m.Entity<Modules.ItInventory.InventoryItem>().HasQueryFilter(ArchiveFilter, x => x.ArchivedAt == null);
         m.Entity<Region>().HasQueryFilter(ArchiveFilter, x => x.ArchivedAt == null);
         m.Entity<Project>().HasQueryFilter(ArchiveFilter, x => x.ArchivedAt == null);
         m.Entity<Contract>().HasQueryFilter(ArchiveFilter, x => x.ArchivedAt == null);
@@ -1794,7 +1806,10 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options, UserCon
     public static readonly HashSet<string> GlobalAuditTypes = new(StringComparer.Ordinal)
     {
         nameof(Product), nameof(ProductModule), nameof(ProductFeature), nameof(ProductMicroservice), nameof(ProductVersion),
-        nameof(MicroserviceVersion), nameof(ProductDeveloper), nameof(LookupValue), nameof(ReviewPolicy)
+        nameof(MicroserviceVersion), nameof(ProductDeveloper), nameof(LookupValue), nameof(ReviewPolicy),
+        // A130: the IT inventory is organization-wide, not client data.
+        nameof(Modules.ItInventory.InventoryItem), nameof(Modules.ItInventory.InventoryBeneficiary), nameof(Modules.ItInventory.InventoryAssignment),
+        nameof(Modules.ItInventory.InventoryRenewal), nameof(Modules.ItInventory.InventoryVendor)
     };
 
     private static long? TeamOf(object entity) => entity switch

@@ -332,7 +332,7 @@ public sealed class GranularAuthorizationUpgradeTests
                 Assert.True(readKeys.IsSubsetOf(role.Rights.Select(p => p.RightKey)), role.Name + " lost existing visibility.");
 
             // These are the file-capable resources that existed before Projects became independent.
-            var resources = RightsCatalog.All.Where(p => p.Action == RightKeys.AttachmentsUpload && p.Feature != RightKeys.Projects).Select(p => p.Feature).ToArray();
+            var resources = RightsCatalog.All.Where(p => p.Action == RightKeys.AttachmentsUpload && p.Feature is not (RightKeys.Projects or RightKeys.Inventory)).Select(p => p.Feature).ToArray();
             var reader = roles.Single(r => r.Name == "Upgrade reader");
             Assert.DoesNotContain(reader.Rights, p => p.RightKey.Split(':')[1] is "AttachmentsUpload" or "AttachmentsDeleteOwn" or "AttachmentsDelete" or "Export");
             var uploader = roles.Single(r => r.Name == "Upgrade upload owner");

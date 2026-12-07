@@ -117,6 +117,19 @@ All record screens also depend on data scope (client, project or team). A record
 | `/admin/settings` | Settings and attachment storage | `AdminSettings:View`, `:Maintain` |  |
 | `/admin/integrations/jira, /review, /conflicts, /monitoring` | Jira connections, import review, conflicts, monitoring | `AdminIntegrations:View`, `:Create`, `:Maintain` | Reassign a space also `ClientStructure:Coordinate`; resolve an issue also `Cases:Coordinate` |
 
+## IT inventory
+
+| Screen or address | What it is | Browser needs | Controls and server |
+|---|---|---|---|
+| `/inventory` | Inventory overview (A130) | `Inventory:View` | Cost section only with `Inventory:FinancialView` (server omits it otherwise) |
+| `/inventory/items`, `/inventory/hardware`, `/inventory/software`, `/inventory/cloud`, `/inventory/services` | Register and one list per kind | `Inventory:View` | **New item** needs `Inventory:Create`; **Export** needs `Inventory:Export`; cost column only with FinancialView |
+| `/inventory/items/new`, `/inventory/:id/edit` | Item form | `Inventory:Create` / `Inventory:Maintain` | Cost and price fields only with FinancialView; saving without it keeps the amounts |
+| `/inventory/:id` | Item detail | `Inventory:DetailsView` | Buttons come from the server's `permissions`: Edit and Change status (`Maintain`), Assign / Reassign / Return (`Coordinate`), Renew and Renewal decision (`Renew`), Archive / Restore (`ArchiveRestore`); Activity tab (`HistoryView`); Documents tab uses the `Inventory:Attachments*` rights |
+| `/inventory/renewals` | Renewals board | `Inventory:View` | Links to items |
+| `/inventory/reports` | 16 inventory reports | `Inventory:View` | **Export** needs `Inventory:Export` (audited) |
+| `/inventory/import` | Laptop register import | `Inventory:Create` | Import with holders also needs `Inventory:Coordinate` (server) |
+| `/inventory/settings` | Vendors and links to the inventory lists | `InventorySettings:View` | Add / edit vendors needs `InventorySettings:Maintain`; list links need `AdminConfig:View` |
+
 ## Background work
 
 | Work | Identity | How rights apply |
@@ -147,6 +160,9 @@ Generated from the source on 3 November 2026, to check that nothing above was mi
 | `pages/Escalations.tsx` | `OtherOperations:Coordinate`, `OtherOperations:Create` |
 | `pages/Firewall.tsx` | `OtherOperations:Create`, `OtherOperations:Maintain`, `Platform:TechnicalDetail` |
 | `pages/Inventory.tsx` | `Environments:Create`, `Installations:ArchiveRestore`, `Installations:Create`, `Installations:Maintain`, `Platform:Administration`, `Platform:TechnicalDetail`, `Servers:ArchiveRestore`, `Servers:Create`, `Servers:Maintain` |
+| `pages/itInventory/InventoryAdmin.tsx` | `AdminConfig:View`, `InventorySettings:Maintain` |
+| `pages/itInventory/InventoryInsights.tsx` | `Inventory:Export` |
+| `pages/itInventory/InventoryList.tsx` | `Inventory:Create`, `Inventory:Export` |
 | `pages/Notes.tsx` | `PersonalNotes:Create`, `PersonalNotes:Delete`, `PersonalNotes:Maintain` |
 | `pages/Notifications.tsx` | `Notifications:Delete`, `Notifications:Maintain` |
 | `pages/OrganizationStructure.tsx` | `ClientStructure:Coordinate`, `tab.ClientStructure.organizations:Create`, `tab.ClientStructure.organizations:Maintain` |

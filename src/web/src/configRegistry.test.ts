@@ -7,7 +7,9 @@ const engineer = { rights: [] } as unknown as Me;
 // Server LookupLists.All (src/TioHub.Api/Modules/Admin/AdminEntities.cs): every list must have a page.
 const SERVER_LISTS = ['ComponentRole', 'AssetRole', 'NetworkZone', 'ProjectPhase', 'BoundaryArea', 'OsFamily', 'PriorityGuidance', 'EnvironmentType', 'AssetType',
   'ContractType', 'CaseType', 'TeamRole', 'EscalationChannel', 'TeamMemberRole', 'ConditionLabel', 'CaseStatusLabel', 'OrganizationRelationshipType',
-  'PaymentWorkStatus', 'PaymentClientApproval'];
+  'PaymentWorkStatus', 'PaymentClientApproval',
+  // A130: IT inventory.
+  'InventoryType', 'InventoryCategory', 'InventoryCountry', 'InventoryBranch', 'Department', 'Currency', 'InventoryCriticality', 'InventoryEnvironment', 'LicenseModel', 'SetupStep'];
 
 describe('configuration registry', () => {
   it('gives every server lookup list a page', () => {
@@ -15,7 +17,7 @@ describe('configuration registry', () => {
     for (const l of SERVER_LISTS) expect(CONFIG_PAGES.some(p => p.list === l)).toBe(true);
   });
 
-  it('places the pages in the six categories in the agreed order', () => {
+  it('places the pages in the seven categories in the agreed order', () => {
     const tree = configTree(admin).map(g => [g.name, g.pages.map(p => p.name)]);
     expect(tree).toEqual([
       ['Clients & Environments', ['Reported conditions', 'Organization relationship types', 'Environment types', 'Responsibility areas', 'Project team roles']],
@@ -23,6 +25,7 @@ describe('configuration registry', () => {
       ['Products & Installations', ['Component roles']],
       ['Contracts & Tickets', ['Contract types', 'Ticket types', 'Ticket statuses', 'Escalation channels', 'Priority guidance', 'Payment milestone work statuses', 'Payment milestone client approvals']],
       ['Teams', ['Team member roles']],
+      ['Inventory', ['Inventory types', 'Inventory categories', 'Inventory countries', 'Inventory branches', 'Departments', 'Currencies', 'Inventory criticality', 'Cloud environments', 'License models', 'Device setup steps']],
       ['System', ['Review policies', 'Jira instances', 'Settings']]
     ]);
   });

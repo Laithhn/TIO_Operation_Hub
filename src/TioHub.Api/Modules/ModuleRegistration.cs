@@ -7,6 +7,7 @@ using TioHub.Api.Modules.Contracts;
 using TioHub.Api.Modules.Environments;
 using TioHub.Api.Modules.Escalations;
 using TioHub.Api.Modules.Inventory;
+using TioHub.Api.Modules.ItInventory;
 using TioHub.Api.Modules.Firewall;
 using TioHub.Api.Modules.Notifications;
 using TioHub.Api.Modules.Quality;
@@ -92,6 +93,9 @@ public static class ModuleRegistration
         api.MapCommitmentEndpoints();
         api.MapCommitmentDependencyEndpoints();
         api.MapEscalationEndpoints();
+        api.MapItInventoryEndpoints();
+        api.MapItInventoryInsightEndpoints();
+        api.MapItInventoryImportEndpoints();
         api.MapContractEndpoints();
         api.MapPaymentEndpoints();
         api.MapPaymentMilestoneEndpoints();

@@ -11112,3 +11112,580 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    IF SCHEMA_ID(N'itam') IS NULL EXEC(N'CREATE SCHEMA [itam];');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE SEQUENCE [itam].[InventoryNumbers] AS int START WITH 1001 INCREMENT BY 1 NO CYCLE;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE TABLE [itam].[Vendor] (
+        [Id] bigint NOT NULL IDENTITY,
+        [Name] nvarchar(150) NOT NULL,
+        [ContactPerson] nvarchar(150) NULL,
+        [Email] nvarchar(254) NULL,
+        [Phone] nvarchar(30) NULL,
+        [Website] nvarchar(500) NULL,
+        [SupportPortal] nvarchar(500) NULL,
+        [Notes] nvarchar(2000) NULL,
+        [IsActive] bit NOT NULL DEFAULT CAST(1 AS bit),
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedById] bigint NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [UpdatedById] bigint NULL,
+        [RowVersion] rowversion NOT NULL,
+        CONSTRAINT [PK_Vendor] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Vendor_User_CreatedById] FOREIGN KEY ([CreatedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_Vendor_User_UpdatedById] FOREIGN KEY ([UpdatedById]) REFERENCES [iam].[User] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE TABLE [itam].[InventoryItem] (
+        [Id] bigint NOT NULL IDENTITY,
+        [Ref] nvarchar(20) NOT NULL DEFAULT (CONCAT('INV-', NEXT VALUE FOR [itam].[InventoryNumbers])),
+        [Name] nvarchar(200) NOT NULL,
+        [Kind] nvarchar(40) NOT NULL,
+        [TypeCode] nvarchar(40) NOT NULL,
+        [CategoryCode] nvarchar(100) NULL,
+        [Description] nvarchar(4000) NULL,
+        [VendorId] bigint NULL,
+        [Status] nvarchar(40) NOT NULL,
+        [CriticalityCode] nvarchar(100) NULL,
+        [Quantity] int NOT NULL,
+        [IsSerialized] bit NOT NULL,
+        [PurchaseDate] date NULL,
+        [ActivationDate] date NULL,
+        [ExpirationDate] date NULL,
+        [CountryCode] nvarchar(100) NULL,
+        [BranchCode] nvarchar(100) NULL,
+        [LocationDetails] nvarchar(500) NULL,
+        [PurchasedByUserId] bigint NULL,
+        [PurchasingDepartmentCode] nvarchar(100) NULL,
+        [BusinessOwnerUserId] bigint NULL,
+        [BusinessOwnerDepartmentCode] nvarchar(100) NULL,
+        [BeneficiaryDepartmentCode] nvarchar(100) NULL,
+        [BeneficiaryClientId] bigint NULL,
+        [AssignedUserId] bigint NULL,
+        [AssignedHolderName] nvarchar(150) NULL,
+        [TechnicalOwnerUserId] bigint NULL,
+        [TechnicalTeamId] bigint NULL,
+        [RenewalOwnerUserId] bigint NULL,
+        [ProductId] bigint NULL,
+        [ProjectId] bigint NULL,
+        [RelatedService] nvarchar(200) NULL,
+        [Cost] decimal(18,2) NULL,
+        [Price] decimal(18,2) NULL,
+        [CurrencyCode] nvarchar(100) NULL,
+        [BillingFrequency] nvarchar(40) NULL,
+        [RenewalRequired] bit NOT NULL,
+        [NextRenewalDate] date NULL,
+        [RenewalFrequency] nvarchar(40) NULL,
+        [AutoRenew] bit NOT NULL,
+        [NoticeDays] int NULL,
+        [RenewalStatus] nvarchar(40) NOT NULL,
+        [RenewalNotes] nvarchar(2000) NULL,
+        [Manufacturer] nvarchar(400) NULL,
+        [Model] nvarchar(400) NULL,
+        [SerialNumber] nvarchar(100) NULL,
+        [AssetTag] nvarchar(100) NULL,
+        [Specifications] nvarchar(2000) NULL,
+        [Processor] nvarchar(400) NULL,
+        [Memory] nvarchar(400) NULL,
+        [StorageCapacity] nvarchar(400) NULL,
+        [StorageType] nvarchar(50) NULL,
+        [OperatingSystem] nvarchar(400) NULL,
+        [PhysicalCondition] nvarchar(400) NULL,
+        [WarrantyExpiry] date NULL,
+        [SetupSteps] nvarchar(1000) NULL,
+        [Publisher] nvarchar(400) NULL,
+        [LicenseModelCode] nvarchar(100) NULL,
+        [LicenseEdition] nvarchar(400) NULL,
+        [SubscriptionReference] nvarchar(400) NULL,
+        [PurchasedSeats] int NULL,
+        [UnnamedSeatsInUse] int NULL,
+        [PortalUrl] nvarchar(500) NULL,
+        [ServiceType] nvarchar(400) NULL,
+        [AccountReference] nvarchar(400) NULL,
+        [ServerName] nvarchar(400) NULL,
+        [Hostname] nvarchar(400) NULL,
+        [VirtualCpu] nvarchar(400) NULL,
+        [PublicIp] nvarchar(64) NULL,
+        [PrivateIp] nvarchar(64) NULL,
+        [HostingRegion] nvarchar(400) NULL,
+        [EnvironmentCode] nvarchar(100) NULL,
+        [BackupStatus] nvarchar(400) NULL,
+        [MonitoringStatus] nvarchar(400) NULL,
+        [SupportReference] nvarchar(400) NULL,
+        [ServiceReference] nvarchar(400) NULL,
+        [ContractReference] nvarchar(400) NULL,
+        [ServiceUrl] nvarchar(500) NULL,
+        [SupportContact] nvarchar(400) NULL,
+        [Notes] nvarchar(4000) NULL,
+        [ArchivedAt] datetimeoffset NULL,
+        [ArchivedById] bigint NULL,
+        [ArchiveReason] nvarchar(1000) NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedById] bigint NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [UpdatedById] bigint NULL,
+        [RowVersion] rowversion NOT NULL,
+        CONSTRAINT [PK_InventoryItem] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_InventoryItem_Client_BeneficiaryClientId] FOREIGN KEY ([BeneficiaryClientId]) REFERENCES [clients].[Client] ([Id]),
+        CONSTRAINT [FK_InventoryItem_Product_ProductId] FOREIGN KEY ([ProductId]) REFERENCES [catalogue].[Product] ([Id]),
+        CONSTRAINT [FK_InventoryItem_Project_ProjectId] FOREIGN KEY ([ProjectId]) REFERENCES [clients].[Project] ([Id]),
+        CONSTRAINT [FK_InventoryItem_Team_TechnicalTeamId] FOREIGN KEY ([TechnicalTeamId]) REFERENCES [teams].[Team] ([Id]),
+        CONSTRAINT [FK_InventoryItem_User_ArchivedById] FOREIGN KEY ([ArchivedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryItem_User_AssignedUserId] FOREIGN KEY ([AssignedUserId]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryItem_User_BusinessOwnerUserId] FOREIGN KEY ([BusinessOwnerUserId]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryItem_User_CreatedById] FOREIGN KEY ([CreatedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryItem_User_PurchasedByUserId] FOREIGN KEY ([PurchasedByUserId]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryItem_User_RenewalOwnerUserId] FOREIGN KEY ([RenewalOwnerUserId]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryItem_User_TechnicalOwnerUserId] FOREIGN KEY ([TechnicalOwnerUserId]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryItem_User_UpdatedById] FOREIGN KEY ([UpdatedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryItem_Vendor_VendorId] FOREIGN KEY ([VendorId]) REFERENCES [itam].[Vendor] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE TABLE [itam].[InventoryAssignment] (
+        [Id] bigint NOT NULL IDENTITY,
+        [ItemId] bigint NOT NULL,
+        [UserId] bigint NULL,
+        [HolderName] nvarchar(150) NULL,
+        [AssignedOn] date NOT NULL,
+        [AssignedById] bigint NULL,
+        [ReturnedOn] date NULL,
+        [ReturnedById] bigint NULL,
+        [ConditionOnReturn] nvarchar(200) NULL,
+        [Notes] nvarchar(1000) NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedById] bigint NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [UpdatedById] bigint NULL,
+        [RowVersion] rowversion NOT NULL,
+        CONSTRAINT [PK_InventoryAssignment] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_InventoryAssignment_Holder] CHECK (([UserId] IS NULL AND [HolderName] IS NOT NULL) OR ([UserId] IS NOT NULL AND [HolderName] IS NULL)),
+        CONSTRAINT [FK_InventoryAssignment_InventoryItem_ItemId] FOREIGN KEY ([ItemId]) REFERENCES [itam].[InventoryItem] ([Id]),
+        CONSTRAINT [FK_InventoryAssignment_User_AssignedById] FOREIGN KEY ([AssignedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryAssignment_User_CreatedById] FOREIGN KEY ([CreatedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryAssignment_User_ReturnedById] FOREIGN KEY ([ReturnedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryAssignment_User_UpdatedById] FOREIGN KEY ([UpdatedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryAssignment_User_UserId] FOREIGN KEY ([UserId]) REFERENCES [iam].[User] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE TABLE [itam].[InventoryBeneficiary] (
+        [Id] bigint NOT NULL IDENTITY,
+        [ItemId] bigint NOT NULL,
+        [DepartmentCode] nvarchar(100) NULL,
+        [ClientId] bigint NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedById] bigint NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [UpdatedById] bigint NULL,
+        [RowVersion] rowversion NOT NULL,
+        CONSTRAINT [PK_InventoryBeneficiary] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_InventoryBeneficiary_OneTarget] CHECK (([DepartmentCode] IS NULL AND [ClientId] IS NOT NULL) OR ([DepartmentCode] IS NOT NULL AND [ClientId] IS NULL)),
+        CONSTRAINT [FK_InventoryBeneficiary_Client_ClientId] FOREIGN KEY ([ClientId]) REFERENCES [clients].[Client] ([Id]),
+        CONSTRAINT [FK_InventoryBeneficiary_InventoryItem_ItemId] FOREIGN KEY ([ItemId]) REFERENCES [itam].[InventoryItem] ([Id]),
+        CONSTRAINT [FK_InventoryBeneficiary_User_CreatedById] FOREIGN KEY ([CreatedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryBeneficiary_User_UpdatedById] FOREIGN KEY ([UpdatedById]) REFERENCES [iam].[User] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE TABLE [itam].[InventoryRenewal] (
+        [Id] bigint NOT NULL IDENTITY,
+        [ItemId] bigint NOT NULL,
+        [RenewedAt] datetimeoffset NOT NULL,
+        [RenewedById] bigint NULL,
+        [PreviousStart] date NULL,
+        [PreviousExpiration] date NULL,
+        [PreviousNextRenewal] date NULL,
+        [PreviousCost] decimal(18,2) NULL,
+        [PreviousPrice] decimal(18,2) NULL,
+        [NewStart] date NULL,
+        [NewExpiration] date NULL,
+        [NewNextRenewal] date NULL,
+        [NewCost] decimal(18,2) NULL,
+        [NewPrice] decimal(18,2) NULL,
+        [CurrencyCode] nvarchar(100) NULL,
+        [Notes] nvarchar(2000) NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedById] bigint NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [UpdatedById] bigint NULL,
+        [RowVersion] rowversion NOT NULL,
+        CONSTRAINT [PK_InventoryRenewal] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_InventoryRenewal_InventoryItem_ItemId] FOREIGN KEY ([ItemId]) REFERENCES [itam].[InventoryItem] ([Id]),
+        CONSTRAINT [FK_InventoryRenewal_User_CreatedById] FOREIGN KEY ([CreatedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryRenewal_User_RenewedById] FOREIGN KEY ([RenewedById]) REFERENCES [iam].[User] ([Id]),
+        CONSTRAINT [FK_InventoryRenewal_User_UpdatedById] FOREIGN KEY ([UpdatedById]) REFERENCES [iam].[User] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryAssignment_AssignedById] ON [itam].[InventoryAssignment] ([AssignedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryAssignment_CreatedById] ON [itam].[InventoryAssignment] ([CreatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_InventoryAssignment_ItemId_UserId] ON [itam].[InventoryAssignment] ([ItemId], [UserId]) WHERE [ReturnedOn] IS NULL AND [UserId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryAssignment_ReturnedById] ON [itam].[InventoryAssignment] ([ReturnedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryAssignment_UpdatedById] ON [itam].[InventoryAssignment] ([UpdatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryAssignment_UserId_ReturnedOn] ON [itam].[InventoryAssignment] ([UserId], [ReturnedOn]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryBeneficiary_ClientId] ON [itam].[InventoryBeneficiary] ([ClientId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryBeneficiary_CreatedById] ON [itam].[InventoryBeneficiary] ([CreatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_InventoryBeneficiary_ItemId_ClientId] ON [itam].[InventoryBeneficiary] ([ItemId], [ClientId]) WHERE [ClientId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_InventoryBeneficiary_ItemId_DepartmentCode] ON [itam].[InventoryBeneficiary] ([ItemId], [DepartmentCode]) WHERE [DepartmentCode] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryBeneficiary_UpdatedById] ON [itam].[InventoryBeneficiary] ([UpdatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_ArchivedById] ON [itam].[InventoryItem] ([ArchivedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_InventoryItem_AssetTag] ON [itam].[InventoryItem] ([AssetTag]) WHERE [AssetTag] IS NOT NULL AND [ArchivedAt] IS NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_AssignedUserId] ON [itam].[InventoryItem] ([AssignedUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_BeneficiaryClientId] ON [itam].[InventoryItem] ([BeneficiaryClientId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_BeneficiaryDepartmentCode] ON [itam].[InventoryItem] ([BeneficiaryDepartmentCode]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_BranchCode] ON [itam].[InventoryItem] ([BranchCode]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_BusinessOwnerUserId] ON [itam].[InventoryItem] ([BusinessOwnerUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_CountryCode] ON [itam].[InventoryItem] ([CountryCode]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_CreatedById] ON [itam].[InventoryItem] ([CreatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_ExpirationDate] ON [itam].[InventoryItem] ([ExpirationDate]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_Kind_Status] ON [itam].[InventoryItem] ([Kind], [Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_NextRenewalDate] ON [itam].[InventoryItem] ([NextRenewalDate]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_ProductId] ON [itam].[InventoryItem] ([ProductId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_ProjectId] ON [itam].[InventoryItem] ([ProjectId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_PurchasedByUserId] ON [itam].[InventoryItem] ([PurchasedByUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_InventoryItem_Ref] ON [itam].[InventoryItem] ([Ref]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_RenewalOwnerUserId] ON [itam].[InventoryItem] ([RenewalOwnerUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_InventoryItem_SerialNumber] ON [itam].[InventoryItem] ([SerialNumber]) WHERE [SerialNumber] IS NOT NULL AND [ArchivedAt] IS NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_TechnicalOwnerUserId] ON [itam].[InventoryItem] ([TechnicalOwnerUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_TechnicalTeamId] ON [itam].[InventoryItem] ([TechnicalTeamId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_UpdatedById] ON [itam].[InventoryItem] ([UpdatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryItem_VendorId] ON [itam].[InventoryItem] ([VendorId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryRenewal_CreatedById] ON [itam].[InventoryRenewal] ([CreatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryRenewal_ItemId_RenewedAt] ON [itam].[InventoryRenewal] ([ItemId], [RenewedAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryRenewal_RenewedById] ON [itam].[InventoryRenewal] ([RenewedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_InventoryRenewal_UpdatedById] ON [itam].[InventoryRenewal] ([UpdatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_Vendor_CreatedById] ON [itam].[Vendor] ([CreatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Vendor_Name] ON [itam].[Vendor] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    CREATE INDEX [IX_Vendor_UpdatedById] ON [itam].[Vendor] ([UpdatedById]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [admin].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207063434_ItInventory'
+)
+BEGIN
+    INSERT INTO [admin].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261207063434_ItInventory', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

@@ -67,6 +67,7 @@ public static class NotificationSeverity
         _ when link.StartsWith("/cases/") => "Case",
         _ when link.StartsWith("/commitments/") => "Commitment",
         _ when link.StartsWith("/escalations/") => "Escalation",
+        _ when link.StartsWith("/inventory/") => "Inventory item",
         _ when link.StartsWith("/contracts/") => "Contract",
         _ when link.StartsWith("/clients/") => "Client",
         _ when link.StartsWith("/projects/") => "Project",
@@ -272,13 +273,43 @@ public sealed class NotificationScanner(IServiceScopeFactory scopes, IConfigurat
                     $"payment-{(overdue ? "overdue" : "due")}:{p.Id}:{p.DueDate:yyyyMMdd}");
         }
 
+        // A130: inventory renewals at the configured thresholds (Inventory.ReminderDays, default 90/60/30/15/7/1/0 days before the action date:
+        // the cancellation-notice deadline when a notice period is recorded, otherwise the renewal or expiry date), and once overdue.
+        // One notice per item, action date and threshold, so each threshold reminds once; a renewal moves the date and resolves the old notice.
+        var thresholds = ItInventory.InventoryRules.ParseReminderDays(await db.Settings.AsNoTracking().Where(s => s.Key == SettingKeys.InventoryReminderDays).Select(s => s.Value).FirstOrDefaultAsync(ct));
+        var furthest = today.AddDays(thresholds.DefaultIfEmpty(0).Max());
+        var inventory = await db.InventoryItems.AsNoTracking().Where(ItInventory.InventoryRules.TracksRenewalExpr)
+            .Select(x => new { x.Id, x.Ref, x.Name, x.Kind, x.Status, x.RenewalRequired, x.RenewalStatus, x.NextRenewalDate, x.ExpirationDate, x.WarrantyExpiry, x.NoticeDays,
+                x.RenewalOwnerUserId, x.TechnicalOwnerUserId,
+                lead = db.Teams.Where(t => t.Id == x.TechnicalTeamId).Select(t => t.LeadUserId).FirstOrDefault(),
+                manager = db.Teams.Where(t => t.Id == x.TechnicalTeamId).Select(t => t.ManagerUserId).FirstOrDefault() })
+            .ToListAsync(ct);
+        foreach (var x in inventory)
+        {
+            var probe = new ItInventory.InventoryItem { Kind = x.Kind, Status = x.Status, RenewalRequired = x.RenewalRequired, RenewalStatus = x.RenewalStatus, NextRenewalDate = x.NextRenewalDate,
+                ExpirationDate = x.ExpirationDate, WarrantyExpiry = x.WarrantyExpiry, NoticeDays = x.NoticeDays };
+            if (ItInventory.InventoryRules.ActionDate(probe) is not { } action || action > furthest) continue;
+            var left = action.DayNumber - today.DayNumber;
+            var step = ItInventory.InventoryRules.Threshold(left, thresholds);
+            if (left >= 0 && step is null) continue;
+            var notice = ItInventory.InventoryRules.NoticeDeadline(probe) is not null;
+            var what = notice ? "cancellation notice deadline" : "renewal";
+            var title = left < 0 ? $"Inventory {x.Ref}: {what} overdue" : left == 0 ? $"Inventory {x.Ref}: {what} is today" : $"Inventory {x.Ref}: {what} in {left} day{(left == 1 ? "" : "s")}";
+            var body = $"{x.Name} · {(notice ? "notice by" : "due")} {action:dd MMM yyyy}";
+            var people = new[] { x.RenewalOwnerUserId, x.TechnicalOwnerUserId }.Concat(x.TechnicalOwnerUserId is null ? [x.lead, x.manager] : []).OfType<long>().Distinct();
+            foreach (var u in people)
+                Add(u, left < 0 ? NotificationKinds.Overdue : NotificationKinds.Renewal, title, body, $"/inventory/{x.Id}",
+                    $"inventory-renewal:{x.Id}:{action:yyyyMMdd}:{(left < 0 ? "overdue" : step!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))}");
+        }
+
         var current = found.GroupBy(f => (f.UserId, f.Key)).Select(g => g.First()).ToDictionary(f => (f.UserId, f.Key));
         var keys = current.Keys.Select(x => x.Key).Distinct().ToList();
         var recurring = db.Notifications.Where(n =>
             n.Key.StartsWith("case-due:") || n.Key.StartsWith("case-overdue:") ||
             n.Key.StartsWith("commitment-due:") || n.Key.StartsWith("commitment-overdue:") || n.Key.StartsWith("commitment-risk:") ||
             n.Key.StartsWith("escalation-due:") || n.Key.StartsWith("escalation-overdue:") ||
-            n.Key.StartsWith("contract-") || n.Key.StartsWith("payment-due:") || n.Key.StartsWith("payment-overdue:"));
+            n.Key.StartsWith("contract-") || n.Key.StartsWith("payment-due:") || n.Key.StartsWith("payment-overdue:") ||
+            n.Key.StartsWith("inventory-renewal:"));
         var existingAlerts = await recurring.Where(n => n.ResolvedAt == null || keys.Contains(n.Key)).ToListAsync(ct);
         var existingByPair = existingAlerts.ToDictionary(n => (n.UserId, n.Key));
         var remindBefore = now.AddHours(-Math.Max(0, remindAfterHours));
@@ -323,6 +354,7 @@ public static class NotificationEndpoints
         var servers = me.HasRight(RightKeys.Servers, RightKeys.View);
         var teams = me.HasRight(RightKeys.Teams, RightKeys.View);
         var other = me.HasRight(RightKeys.Other, RightKeys.View);
+        var inventory = me.HasRight(RightKeys.Inventory, RightKeys.DetailsView);
         var projects = me.HasRight(RightKeys.Projects, RightKeys.View);
         var reports = RightChecks.ReadableReports(me);
         var allClients = me.AllClients;
@@ -342,6 +374,7 @@ public static class NotificationEndpoints
             || teams && db.Teams.Any(t => (allTeams || teamIds.Contains(t.Id)) && n.Link == "/teams/" + t.Id.ToString())
             || teams && n.Link == "/handovers" && db.Handovers.Any(h => n.Key.StartsWith("handover:" + h.Id.ToString() + ":"))
             || other && db.Escalations.Any(e => n.Link == "/escalations/" + e.Id.ToString())
+            || inventory && db.InventoryItems.Any(i => n.Link == "/inventory/" + i.Id.ToString())
             || (n.Link.StartsWith("/reporting-center") || n.Link.StartsWith("/reports"))
                 && db.ExportJobs.Any(j => j.UserId == me.UserId && reports.Contains(j.Report)
                     && ((j.AccessFingerprint == fingerprint && (j.Source != "Schedule" || j.Status == Modules.Reporting.ExportStatus.Completed))

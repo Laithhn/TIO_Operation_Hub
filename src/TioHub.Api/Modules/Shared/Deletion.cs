@@ -280,6 +280,7 @@ public static class LookupUsage
             LookupLists.EscalationChannel => (await escalations.Select(x => x.Channel)
                     .Concat(db.EscalationEvents.Where(x => x.Channel != null && x.Type == Escalations.EscalationEventType.Communication && escalations.Any(e => e.Id == x.EscalationId)).Select(x => x.Channel!)).ToListAsync(ct))
                 .GroupBy(x => x).Select(x => new { code = x.Key, n = x.Count() }).ToList(),
+            _ when ItInventory.InventoryUsage.Lists.Contains(list) => (await ItInventory.InventoryUsage.CountsAsync(db, list, ct)).Select(x => new { code = x.Key, n = x.Value }).ToList(),
             _ => []
         };
         return rows.ToDictionary(x => x.code, x => x.n);

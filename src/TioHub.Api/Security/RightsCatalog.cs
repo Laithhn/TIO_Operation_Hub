@@ -24,6 +24,11 @@ public static class RightKeys
     public const string Reporting = "Reporting";
     public const string PersonalNotes = "PersonalNotes";
     public const string Notifications = "Notifications";
+    /// <summary>A130: the IT inventory (organization assets, licences, cloud services). Not client-scoped.</summary>
+    public const string Inventory = "Inventory";
+    public const string InventorySettings = "InventorySettings";
+    public const string Renew = "Renew";
+    public const string FinancialView = "FinancialView";
 
     public const string View = "View";
     public const string DetailsView = "DetailsView";
@@ -59,6 +64,7 @@ public static class RightKeys
         RecordTypes.Asset or RecordTypes.Component or RecordTypes.Volume or "SharedStorage" => Servers,
         RecordTypes.Installation => Installations,
         "Product" or "ProductModule" or "ProductFeature" or "ProductVersion" or "ProductMicroservice" or "MicroserviceVersion" or "ProductDeveloper" => Products,
+        "InventoryItem" or "InventoryAssignment" or "InventoryRenewal" or "InventoryBeneficiary" or "InventoryVendor" => Inventory,
         RecordTypes.Case => Cases,
         RecordTypes.Commitment => Commitments,
         "Team" or RecordTypes.Handover => Teams,
@@ -93,7 +99,11 @@ public static class RightsCatalog
         (RightKeys.Dashboard, "Operations dashboard", "Dashboard", [RightKeys.View]),
         (RightKeys.Notifications, "Notifications", "Dashboard", [RightKeys.View, RightKeys.Maintain, RightKeys.Delete]),
         (RightKeys.Reporting, "Reporting center", "Reporting Center", [RightKeys.View]),
-        (RightKeys.PersonalNotes, "Personal notes", "Notes", [RightKeys.View, RightKeys.Create, RightKeys.Maintain, RightKeys.Delete, "Download"])
+        (RightKeys.PersonalNotes, "Personal notes", "Notes", [RightKeys.View, RightKeys.Create, RightKeys.Maintain, RightKeys.Delete, "Download"]),
+        // A130: archive only, never permanent deletion; Coordinate = assignments; Renew and FinancialView (cost and price) are their own rights.
+        (RightKeys.Inventory, "IT inventory", "Inventory", [RightKeys.View, RightKeys.DetailsView, RightKeys.Create, RightKeys.Maintain, RightKeys.Coordinate, RightKeys.Renew,
+            RightKeys.ArchiveRestore, RightKeys.FinancialView, RightKeys.HistoryView, RightKeys.AttachmentsView, RightKeys.AttachmentsUpload, RightKeys.AttachmentsDeleteOwn,
+            RightKeys.AttachmentsDelete, RightKeys.Export])
     ];
 
     private static string[] StandardActions => [RightKeys.View, RightKeys.Create, RightKeys.Maintain, RightKeys.Coordinate, RightKeys.ArchiveRestore, RightKeys.Delete,
@@ -169,6 +179,7 @@ public static class RightsCatalog
         ("ReportSchedules", "Reporting Center", "Scheduled reports", RightKeys.KeyOf(RightKeys.Reporting, RightKeys.View), [RightKeys.View, RightKeys.Create, RightKeys.Maintain, RightKeys.Delete]),
         ("ReportHistory", "Reporting Center", "Export history", RightKeys.KeyOf(RightKeys.Reporting, RightKeys.View), [RightKeys.View, RightKeys.Create, RightKeys.Maintain, "Download"]),
         ("ReportTemplates", "Reporting Center", "Templates", RightKeys.KeyOf(RightKeys.Reporting, RightKeys.View), [RightKeys.View]),
+        (RightKeys.InventorySettings, "Inventory", "Inventory settings", RightKeys.KeyOf(RightKeys.Inventory, RightKeys.View), [RightKeys.View, RightKeys.Maintain]),
         ("AdminUsers", "Administration", "Users", RightKeys.Administration, [RightKeys.View, RightKeys.Create, RightKeys.Maintain, RightKeys.Delete]),
         ("AdminRoles", "Administration", "Roles and rights", RightKeys.Administration, [RightKeys.View, RightKeys.Create, RightKeys.Maintain, RightKeys.Delete]),
         ("AdminGroups", "Administration", "Directory group mappings", RightKeys.Administration, [RightKeys.View, RightKeys.Create, RightKeys.Maintain]),
@@ -210,7 +221,7 @@ public static class RightsCatalog
             foreach (var action in r.Actions)
             {
                 var risk = action is RightKeys.Delete or RightKeys.AttachmentsDelete or RightKeys.Export ? "High" : "Normal";
-                var scope = r.Resource is not (RightKeys.Dashboard or RightKeys.Reporting or RightKeys.PersonalNotes or RightKeys.Notifications);
+                var scope = r.Resource is not (RightKeys.Dashboard or RightKeys.Reporting or RightKeys.PersonalNotes or RightKeys.Notifications or RightKeys.Inventory);
                 Add(RightKeys.KeyOf(r.Resource, action), ActionLabel(action), Description(r.Resource, r.Label, action), r.Module, r.Resource, r.Label, action, risk, scope, ResourceRequires(r.Resource, action));
             }
         }
@@ -257,6 +268,7 @@ public static class RightsCatalog
             RightKeys.HistoryView => [details, RightKeys.Audit],
             RightKeys.Export => [view, RightKeys.PlatformExport],
             RightKeys.DetailsView or RightKeys.Create or RightKeys.Maintain or RightKeys.Coordinate or RightKeys.ArchiveRestore or RightKeys.Delete or "Download" => [view],
+            RightKeys.Renew or RightKeys.FinancialView => [view],
             // These screens combine rows from several independent resources: fail closed unless the caller can read all of them.
             RightKeys.View when resource == RightKeys.Dashboard => BusinessViewKeysStatic,
             RightKeys.View when resource == RightKeys.Structure => [RightKeys.ClientsAccess],
@@ -298,7 +310,9 @@ public static class RightsCatalog
     }
 
     /// <summary>Default grants of a freshly created Operation Engineer role. Existing roles are never touched by this list.</summary>
+    /// <remarks>A130 (owner decision, 7 Dec 2026): no inventory right by default; administrators grant them.</remarks>
     public static string[] EngineerDefault => All.Where(r => r.Module != "Administration" || r.Key is RightKeys.PlatformExport or RightKeys.TechnicalDetail or RightKeys.Audit or "AdminAudit:View")
+        .Where(r => r.Module != "Inventory")
         .Where(r => !(BusinessResources.Contains(r.Feature) && !r.Key.StartsWith("tab.", StringComparison.Ordinal)
             && r.Action is RightKeys.Coordinate or RightKeys.ArchiveRestore or RightKeys.Delete or RightKeys.AttachmentsDelete))
         .Where(r => r.Key is not ("ClientStructure:Create" or "Teams:Create" or "Teams:Maintain" or "Handovers:Create" or "Handovers:Maintain"))
@@ -320,6 +334,8 @@ public static class RightsCatalog
         RightKeys.Coordinate => "Coordinate workflow and assignment",
         RightKeys.ArchiveRestore => "Archive and restore",
         RightKeys.Delete => "Permanently delete unused records",
+        RightKeys.Renew => "Renew and set renewal status",
+        RightKeys.FinancialView => "See cost and price",
         _ => action
     };
 
@@ -350,6 +366,9 @@ public static class RightsCatalog
             RightKeys.Coordinate when resource == RightKeys.Cases => "Triage tickets, assign owners, change contracts and coordinate ticket workflow.",
             RightKeys.Coordinate when resource == RightKeys.Commitments => "Revise, complete, cancel and reopen commitments.",
             RightKeys.Coordinate when resource == RightKeys.Teams => "Manage teams, membership, coverage, handovers and reassignment.",
+            RightKeys.Coordinate when resource == RightKeys.Inventory => "Assign, reassign and return hardware and licence seats.",
+            RightKeys.Renew => "Renew inventory items (new period, cost and price), set the renewal status and see renewal history.",
+            RightKeys.FinancialView => "See the recorded cost and price of inventory items in lists, details, the overview, reports and exports. Without it these amounts are hidden.",
             RightKeys.Coordinate => $"Coordinate {lower} workflow.",
             RightKeys.ArchiveRestore => $"Archive and restore {lower}.",
             RightKeys.Delete => $"Permanently delete unused {lower} records.",

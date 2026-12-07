@@ -75,6 +75,10 @@ See `AUTHORIZATION-HIERARCHY-2.44.md` and `AUTHORIZATION-HIERARCHY-MATRIX.md` fo
 
 The access-control changes add the `PreserveLegacyEffectiveScopes`, `UserPermissionOverrides` and `ExportAccessFingerprint` migrations. Review `ACCESS-CONTROL-IMPLEMENTATION.md` and `AUTHORIZATION-DATA-SCOPE-UPGRADE.md`, including the compatibility grants to existing role-backed directory mappings and the requirement to regenerate older export files. These migrations have not been applied or verified against a database as part of this change. Validate the complete generated script and recovery procedure on an approved isolated copy before any DBA deployment; do not enable production startup migrations.
 
+### IT inventory (A130)
+
+Migration `ItInventory` creates the new schema **`itam`** (tables for items, vendors, assignments, renewals, beneficiaries, setup steps and the `itam.InventoryNumbers` sequence) and changes no existing table. Apply the regenerated `database/01-schema.sql` **before** deploying the application files; check that the application identity can read and write the new `itam` schema as it does the existing schemas. On start-up the hub seeds, only where missing, the inventory configuration lists (types, categories, the 5 countries, branches, departments, currencies, criticality, environments, licence models, setup steps) and the setting `Inventory.ReminderDays` (90,60,30,15,7,1,0); administrator changes are never overwritten. The new rights `Inventory:*` and `InventorySettings:*` go to all-rights roles only; grant them to other roles under Administration → Roles. Renewal reminders are created by the existing notification scan, so no new job is needed. Going back needs the database backup (the Down migration drops the `itam` tables and their data).
+
 ### Built-in System Administrator role (A127)
 
 Migration `SystemAdministratorRole` adds the column `iam.AppRole.IsBuiltIn` and runs a **one-time data change**, so the regenerated `database/01-schema.sql` **must be applied before** deploying the application files (the application identity needs no new permission). It:

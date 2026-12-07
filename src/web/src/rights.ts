@@ -30,7 +30,8 @@ const records: Record<string, string> = {
   ClientEnvironment: 'Environments', Contract: 'Contracts', Environment: 'Environments', Asset: 'Servers', Volume: 'Servers', SharedStorage: 'Servers', Component: 'Servers',
   Installation: 'Installations', Product: 'Products', Module: 'Products', Feature: 'Products', Microservice: 'Products',
   Case: 'Cases', Commitment: 'Commitments', Team: 'Teams', Handover: 'Teams',
-  Contact: 'OtherOperations', ResponsibilityBoundary: 'OtherOperations', Boundary: 'OtherOperations', FirewallRule: 'OtherOperations', Escalation: 'OtherOperations', LookupValue: 'OtherOperations'
+  Contact: 'OtherOperations', ResponsibilityBoundary: 'OtherOperations', Boundary: 'OtherOperations', FirewallRule: 'OtherOperations', Escalation: 'OtherOperations', LookupValue: 'OtherOperations',
+  InventoryItem: 'Inventory', InventoryAssignment: 'Inventory', InventoryRenewal: 'Inventory', InventoryBeneficiary: 'Inventory', InventoryVendor: 'Inventory'
 };
 export const resourceForRecord = (recordType: string) => records[recordType];
 const paths: Record<string, string> = {
@@ -61,6 +62,14 @@ export function routePermissions(pathname: string): string[] {
   if (root === 'cases' && parts[1] === 'dashboard') return ['TicketDashboard:View'];
   if (root === 'notes') return ['PersonalNotes:View'];
   if (root === 'reporting-center' || root === 'reports') return ['Reporting:View'];
+  // A130: IT inventory. /inventory/{id} is an item; the other second segments are pages of the module.
+  if (root === 'inventory') {
+    const sub = parts[1] ?? '';
+    if (sub === 'settings') return ['InventorySettings:View'];
+    if (sub === 'import' || (sub === 'items' && parts[2] === 'new')) return ['Inventory:View', 'Inventory:Create'];
+    if (/^\d+$/.test(sub)) return parts[2] === 'edit' ? ['Inventory:View', 'Inventory:DetailsView', 'Inventory:Maintain'] : ['Inventory:View', 'Inventory:DetailsView'];
+    return ['', 'items', 'hardware', 'software', 'cloud', 'services', 'renewals', 'reports'].includes(sub) ? ['Inventory:View'] : ['unregistered:Denied'];
+  }
   const resource = root === 'versions' ? 'Installations' : root === 'microservices' ? 'Products'
     : root === 'reassignment' ? 'Teams' : resourceForPath(pathname);
   if (!resource) return ['unregistered:Denied'];

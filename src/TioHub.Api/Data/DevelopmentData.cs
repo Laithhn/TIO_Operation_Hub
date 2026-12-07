@@ -36,6 +36,7 @@ public static class DevelopmentData
         {
             // Already seeded: add the contracts introduced later, once.
             if (!await db.Contracts.IgnoreQueryFilters().AnyAsync(ct)) await SeedContractsAsync(db, now, ct);
+            await DevelopmentInventoryData.SeedAsync(db, now, ct);
             return;
         }
 
@@ -323,6 +324,9 @@ public static class DevelopmentData
         nta.CreatedAt = hcp.CreatedAt = now.AddDays(-150);
         onb.CreatedAt = now.AddDays(-3);
         await db.SaveChangesAsync(ct);
+
+        // A130: IT inventory demonstration records.
+        await DevelopmentInventoryData.SeedAsync(db, now, ct);
     }
 
     private static async Task SetAsync(HubDbContext db, string key, string value, CancellationToken ct)

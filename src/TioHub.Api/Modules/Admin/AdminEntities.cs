@@ -46,17 +46,30 @@ public static class LookupLists
     /// <summary>A124: work status and client approval of a contract payment milestone.</summary>
     public const string PaymentWorkStatus = "PaymentWorkStatus";
     public const string PaymentClientApproval = "PaymentClientApproval";
+    /// <summary>A130: IT inventory lists. Type and category values carry the inventory kind (Hardware, Software, Cloud, Service) as their category.</summary>
+    public const string InventoryType = "InventoryType";
+    public const string InventoryCategory = "InventoryCategory";
+    public const string InventoryCountry = "InventoryCountry";
+    public const string InventoryBranch = "InventoryBranch";
+    public const string Department = "Department";
+    public const string Currency = "Currency";
+    public const string InventoryCriticality = "InventoryCriticality";
+    public const string InventoryEnvironment = "InventoryEnvironment";
+    public const string LicenseModel = "LicenseModel";
+    /// <summary>A130 (owner request): setup steps ticked per hardware item, such as O365 or MFA.</summary>
+    public const string SetupStep = "SetupStep";
     public static bool IsFixedWorkflowLabel(string? list) => list is ConditionLabel;
 
     public static readonly string[] All = [ComponentRole, AssetRole, NetworkZone, ProjectPhase, BoundaryArea, OsFamily, PriorityGuidance, EnvironmentType, AssetType, ContractType, CaseType, TeamRole, EscalationChannel, TeamMemberRole, ConditionLabel, CaseStatusLabel, OrganizationRelationshipType,
-        PaymentWorkStatus, PaymentClientApproval];
+        PaymentWorkStatus, PaymentClientApproval, InventoryType, InventoryCategory, InventoryCountry, InventoryBranch, Department, Currency, InventoryCriticality, InventoryEnvironment, LicenseModel, SetupStep];
 
     /// <summary>The category enum of each type list.</summary>
     public static readonly Dictionary<string, Type> Categories = new()
     {
         [EnvironmentType] = typeof(Common.EnvironmentType), [AssetType] = typeof(Common.AssetType),
         [ContractType] = typeof(Common.ContractType), [CaseType] = typeof(Common.CaseType), [CaseStatusLabel] = typeof(Common.CaseStatusBehavior),
-        [PaymentWorkStatus] = typeof(Common.MilestoneWorkState), [PaymentClientApproval] = typeof(Common.ClientApprovalState)
+        [PaymentWorkStatus] = typeof(Common.MilestoneWorkState), [PaymentClientApproval] = typeof(Common.ClientApprovalState),
+        [InventoryType] = typeof(ItInventory.InventoryKind), [InventoryCategory] = typeof(ItInventory.InventoryKind)
     };
 }
 
@@ -91,6 +104,8 @@ public static class SettingKeys
     public const string DependencyWarningDays = "Commitments.DependencyWarningDays";
     /// <summary>A114: how many days ahead the follow-up owner of an External commitment is reminded of its due date.</summary>
     public const string ExternalReminderDays = "Commitments.ExternalReminderDays";
+    /// <summary>A130: days before an inventory renewal or expiration date that its renewal and technical owners are reminded (0 = on the date).</summary>
+    public const string InventoryReminderDays = "Inventory.ReminderDays";
 }
 
 /// <summary>Append-only audit (NFR-03). The application login has no UPDATE/DELETE permission on this table in production.</summary>

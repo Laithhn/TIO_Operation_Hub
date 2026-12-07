@@ -47,6 +47,14 @@ const ExternalReliability = page(() => import('./pages/Commitments'), 'ExternalR
 const EscalationDetail = page(() => import('./pages/Escalations'), 'EscalationDetail');
 const EscalationForm = page(() => import('./pages/Escalations'), 'EscalationForm');
 const EscalationList = page(() => import('./pages/Escalations'), 'EscalationList');
+const InventoryOverview = page(() => import('./pages/itInventory/InventoryInsights'), 'InventoryOverview');
+const InventoryRenewals = page(() => import('./pages/itInventory/InventoryInsights'), 'InventoryRenewals');
+const InventoryReports = page(() => import('./pages/itInventory/InventoryInsights'), 'InventoryReports');
+const InventoryItemList = page(() => import('./pages/itInventory/InventoryList'), 'InventoryList');
+const InventoryItemForm = page(() => import('./pages/itInventory/InventoryForm'), 'InventoryForm');
+const InventoryItemDetail = page(() => import('./pages/itInventory/InventoryDetail'), 'InventoryDetail');
+const InventoryImport = page(() => import('./pages/itInventory/InventoryAdmin'), 'InventoryImport');
+const InventorySettings = page(() => import('./pages/itInventory/InventoryAdmin'), 'InventorySettings');
 const NotesWorkspace = page(() => import('./pages/Notes'), 'NotesWorkspace');
 const ConfigHome = page(() => import('./pages/Configuration'), 'ConfigHome');
 const ConfigListPage = page(() => import('./pages/Configuration'), 'ConfigListPage');
@@ -223,6 +231,19 @@ export const hubRoutes: RouteObject[] = [
       { path: 'commitments/:id', element: <CommitmentDetail /> },
       // The Notes workspace fills the page beside the rail, edge to edge, as it did in the old frame.
       { path: 'notes', element: <NotesWorkspace />, handle: { chromeless: true } },
+      { path: 'inventory', element: <InventoryOverview /> },
+      { path: 'inventory/items', element: <InventoryItemList /> },
+      { path: 'inventory/hardware', element: <InventoryItemList /> },
+      { path: 'inventory/software', element: <InventoryItemList /> },
+      { path: 'inventory/cloud', element: <InventoryItemList /> },
+      { path: 'inventory/services', element: <InventoryItemList /> },
+      { path: 'inventory/items/new', element: <InventoryItemForm /> },
+      { path: 'inventory/renewals', element: <InventoryRenewals /> },
+      { path: 'inventory/reports', element: <InventoryReports /> },
+      { path: 'inventory/import', element: <InventoryImport /> },
+      { path: 'inventory/settings', element: <InventorySettings /> },
+      { path: 'inventory/:id', element: <InventoryItemDetail /> },
+      { path: 'inventory/:id/edit', element: <InventoryItemForm /> },
       { path: 'escalations', element: <EscalationList /> },
       { path: 'escalations/new', element: <EscalationForm /> },
       { path: 'escalations/:id', element: <EscalationDetail /> },

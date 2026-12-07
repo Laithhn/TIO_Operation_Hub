@@ -159,7 +159,7 @@ public static partial class AttachmentEndpoints
 
     /// <summary>Record types that take attachments, read through the scope filters (an invisible record is "not found").</summary>
     public static readonly string[] Types = [RecordTypes.Client, RecordTypes.Region, RecordTypes.Project, RecordTypes.Contract, RecordTypes.Environment, RecordTypes.Asset,
-        RecordTypes.Installation, RecordTypes.Component, RecordTypes.Case, RecordTypes.Commitment, RecordTypes.Escalation, "Product", "Team"];
+        RecordTypes.Installation, RecordTypes.Component, RecordTypes.Case, RecordTypes.Commitment, RecordTypes.Escalation, "Product", "Team", "InventoryItem"];
 
     public static bool CanReadTarget(UserContext me, Target target) => target.Type switch
     {
@@ -192,6 +192,8 @@ public static partial class AttachmentEndpoints
         RecordTypes.Escalation => await db.Escalations.Where(x => x.Id == id).Select(x => new Target(type, x.Id, x.ClientId, null, x.Ref)).FirstOrDefaultAsync(ct),
         "Product" => await db.Products.Where(x => x.Id == id).Select(x => new Target(type, x.Id, null, null, x.Code)).FirstOrDefaultAsync(ct),
         "Team" => await db.Teams.Where(x => x.Id == id).Select(x => new Target(type, x.Id, null, x.Id, x.Code)).FirstOrDefaultAsync(ct),
+        // A130: inventory records are not client-scoped; their own right (Inventory) governs the files.
+        "InventoryItem" => await db.InventoryItems.Where(x => x.Id == id).Select(x => new Target(type, x.Id, null, null, x.Ref)).FirstOrDefaultAsync(ct),
             _ => null
         };
         return target is not null && CanReadTarget(me, target) ? target : null;

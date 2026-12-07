@@ -377,6 +377,13 @@ public static class AdminEndpoints
             if (s.Key == SettingKeys.ClientStatusMaxAgeDays && (!int.TryParse(value, out var sd) || sd < 1 || sd > 90)) throw new ValidationException("value", "Enter a number of days between 1 and 90.");
             if (s.Key == SettingKeys.DependencyWarningDays && (!int.TryParse(value, out var dw) || dw < 0 || dw > 30)) throw new ValidationException("value", "Enter a number of days between 0 and 30.");
             if (s.Key == SettingKeys.ExternalReminderDays && (!int.TryParse(value, out var er) || er < 1 || er > 30)) throw new ValidationException("value", "Enter a number of days between 1 and 30.");
+            if (s.Key == SettingKeys.InventoryReminderDays)
+            {
+                var parts = value.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 0 || parts.Any(p => !int.TryParse(p, out var d) || d < 0 || d > 365))
+                    throw new ValidationException("value", "Enter whole numbers of days between 0 and 365, separated by commas (for example 90,60,30,15,7,1,0).");
+                value = string.Join(",", parts.Select(int.Parse).Distinct().OrderByDescending(d => d));
+            }
             s.Value = value;
             await db.SaveChangesAsync(ct);
             settings.Invalidate();
@@ -439,10 +446,12 @@ public static class AdminEndpoints
             if (!string.IsNullOrWhiteSpace(user)) { var who = user.Trim(); q = q.Where(a => a.UserName != null && a.UserName.Contains(who)); }
             var paged = await q.OrderByDescending(a => a.Id).ToPagedAsync(PageQuery.From(page, pageSize), ct);
             var tech = me.SeesTechnical;
+            // A130: inventory cost and price only for holders of Inventory:FinancialView.
+            var inventoryFin = me.HasRight(RightKeys.Inventory, RightKeys.FinancialView);
             return Results.Ok(new Paged<object>(paged.Items.Select(a => (object)new
             {
                 a.Id, a.At, a.UserName, a.Action, a.Category, a.EntityType, a.EntityId, a.EntityLabel, a.ClientId, a.Reason,
-                changes = MaskChanges(a.EntityType, a.Changes, tech)
+                changes = a.EntityType.StartsWith("Inventory") ? ItInventory.InventoryEndpoints.MaskFinancial(a.Changes, inventoryFin) : MaskChanges(a.EntityType, a.Changes, tech)
             }).ToList(), paged.Page, paged.PageSize, paged.TotalCount));
         });
         g.MapGet("/exports", async (int? page, int? pageSize, HubDbContext db, UserContext me, CancellationToken ct) =>

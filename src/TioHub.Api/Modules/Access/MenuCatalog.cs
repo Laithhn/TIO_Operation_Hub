@@ -97,6 +97,21 @@ public static class MenuCatalog
             new("escalations-new", "New escalation", "plus", "/escalations/new", Can(RightKeys.Other, RightKeys.Create)),
             new("escalation-channels", "Escalation channels", "list", "/admin/config/escalation-channels", Admin)
         ]),
+        // A130: IT inventory and asset management.
+        new("inventory", "Inventory", "monitor-smartphone", "/inventory", m => Biz(m) && m.HasRight(RightKeys.Inventory, RightKeys.View),
+        [
+            new("inventory-overview", "Overview", "layout-dashboard", "/inventory"),
+            new("inventory-all", "All inventory", "list", "/inventory/items"),
+            new("inventory-hardware", "Hardware", "laptop", "/inventory/hardware"),
+            new("inventory-software", "Software & licenses", "key-round", "/inventory/software"),
+            new("inventory-cloud", "Cloud & hosting", "cloud", "/inventory/cloud"),
+            new("inventory-services", "Other IT services", "wrench", "/inventory/services"),
+            new("inventory-renewals", "Renewals", "calendar-clock", "/inventory/renewals"),
+            new("inventory-reports", "Reports", "file-chart-column", "/inventory/reports"),
+            new("inventory-new", "New item", "plus", "/inventory/items/new", Can(RightKeys.Inventory, RightKeys.Create)),
+            new("inventory-import", "Import", "upload", "/inventory/import", Can(RightKeys.Inventory, RightKeys.Create)),
+            new("inventory-settings", "Settings", "settings", "/inventory/settings", Can(RightKeys.InventorySettings, RightKeys.View))
+        ]),
         new("teams", "Teams", "users", "/teams", Biz,
         [
             new("teams-all", "Teams & coverage", "users", "/teams"),
