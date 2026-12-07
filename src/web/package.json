@@ -1,7 +1,7 @@
 {
   "name": "tio-hub-web",
   "private": true,
-  "version": "2.74.2",
+  "version": "2.74.3",
   "type": "module",
   "engines": {
     "node": ">=24.15.0"

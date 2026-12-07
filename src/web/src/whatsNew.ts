@@ -1,6 +1,11 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.74.3', date: '7 December 2026', changes: [
+      'Company Keycloak sign-in is now built in, so it stays on after every update.'
+    ]
+  },
+  {
     version: '2.74.2', date: '7 December 2026', changes: [
       'Log out from the owner emergency account now ends its session completely.'
     ]
