@@ -1,6 +1,12 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.74.0', date: '7 December 2026', changes: [
+      'The hub can now use the company Keycloak sign-in, the same one as VITIP.ONE: you sign in with your domain account and your Keycloak roles decide what you can open. Your administrator switches it on.',
+      'Your name and e-mail address are taken from your Keycloak account the first time you sign in.'
+    ]
+  },
+  {
     version: '2.73.0', date: '7 December 2026', changes: [
       'New Inventory section: hardware, software and licences, cloud hosting and other IT services in one register, with who holds each item, where it is, who supports it and what it costs.',
       'Laptops are assigned, reassigned and returned with their history, and a laptop register can be imported from Excel. Licences show purchased, used and free seats.',
