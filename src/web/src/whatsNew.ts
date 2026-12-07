@@ -1,6 +1,11 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.74.1', date: '7 December 2026', changes: [
+      'Keycloak sign-in also works with the company Keycloak server\'s own certificate. Before your first sign-in, open the Keycloak address your administrator gives you once and accept its certificate.'
+    ]
+  },
+  {
     version: '2.74.0', date: '7 December 2026', changes: [
       'The hub can now use the company Keycloak sign-in, the same one as VITIP.ONE: you sign in with your domain account and your Keycloak roles decide what you can open. Your administrator switches it on.',
       'Your name and e-mail address are taken from your Keycloak account the first time you sign in.'
