@@ -37,7 +37,8 @@ param(
   # gMSA ('DOMAIN\svc-tiohub$') or a domain service account. Empty = the built-in pool identity 'IIS APPPOOL\<SiteName>' (single-server SQL only).
   [string]$AppPoolIdentity = '',
   [string]$AttachmentsPath = '',
-  [ValidateSet('Forms', 'Windows')][string]$AuthMode = 'Forms',
+  # A134: Keycloak (the organization sign-in, settings shipped in appsettings.json) is the default; Forms or Windows for a server that cannot use it.
+  [ValidateSet('Keycloak', 'Forms', 'Windows')][string]$AuthMode = 'Keycloak',
   [string]$EnvironmentName = 'Production',
   [string]$MapTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   [switch]$CreateDatabase,
@@ -145,6 +146,7 @@ if ($PSCmdlet.ShouldProcess($appDir, 'copy application files and write appsettin
   $settings = [ordered]@{
     ConnectionStrings = [ordered]@{ TioHub = "Server=$SqlServer;Database=$Database;Integrated Security=True;Encrypt=True;TrustServerCertificate=False;Application Name=TIO Operations Hub" }
     App = [ordered]@{ EnvironmentName = $EnvironmentName; MapTileUrl = $MapTileUrl }
+    # A134: Keycloak's realm, client and certificate pin come from the shipped appsettings.json, so upgrades need no change here.
     Auth = [ordered]@{ Mode = $AuthMode; SessionMinutes = 480; LockoutAttempts = 5; LockoutMinutes = 15; SetupCodeFile = 'App_Data/setup-code.txt' }
     Attachments = [ordered]@{ Path = $AttachmentsPath }
     Database = [ordered]@{ ApplyMigrationsOnStartup = $false; SeedReferenceData = $true; SeedDevelopmentData = $false }
@@ -173,7 +175,7 @@ if ($PSCmdlet.ShouldProcess($SiteName, 'create IIS application pool and site')) 
     $binding = Get-WebBinding -Name $SiteName -Protocol https
     $binding.AddSslCertificate($CertificateThumbprint, 'My')
   }
-  $anon = $AuthMode -eq 'Forms'
+  $anon = $AuthMode -ne 'Windows' # Forms and Keycloak: anonymous IIS access, the hub signs people in
   Set-WebConfigurationProperty -PSPath 'IIS:\' -Location $SiteName -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value $anon
   if (Get-WebConfiguration -PSPath 'IIS:\' -Filter 'system.webServer/security/authentication/windowsAuthentication' -ErrorAction SilentlyContinue) {
     Set-WebConfigurationProperty -PSPath 'IIS:\' -Location $SiteName -Filter 'system.webServer/security/authentication/windowsAuthentication' -Name enabled -Value (-not $anon)

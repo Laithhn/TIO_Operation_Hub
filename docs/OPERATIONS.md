@@ -197,7 +197,7 @@ Apply OptionalOrganizationGraph before deploying the matching application. It cr
 | Key | Value |
 |---|---|
 | `ConnectionStrings__TioHub` | `Server=<sql>;Database=TioHub;Integrated Security=True;Encrypt=True;TrustServerCertificate=False` |
-| `Auth__Mode` | `Forms` (default: account name + password held by the hub), `Windows` or `Keycloak` (A131: organization Keycloak realm; see the `Auth__Keycloak__*` keys). The app refuses to start with `Development` outside Development/Testing. |
+| `Auth__Mode` | `Keycloak` (default since 2.74.3, A134: the organization Keycloak; realm `https://172.30.16.61/realms/ViTIP`, client `tio-hub`, empty account prefix and the certificate pin are shipped in `appsettings.json`, so an upgrade needs no settings change), `Forms` (account name + password held by the hub; set it on a test server or restored copy that cannot use the organization Keycloak) or `Windows`. The app refuses to start with `Development` outside Development/Testing. |
 | `Auth__SessionMinutes` | Forms: session lifetime, renewed while active (default 480). Sessions also end when the browser closes. |
 | `Auth__LockoutAttempts` / `Auth__LockoutMinutes` | Forms: failed sign-ins before a temporary lock (default 5) and its duration (default 15). |
 | `Auth__SetupCodeFile` | Forms: where the one-time first-administrator setup code is written (default `App_Data/setup-code.txt`). |

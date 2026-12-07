@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -109,6 +110,23 @@ public class KeycloakRuleTests
         Assert.Throws<InvalidOperationException>(() => new KeycloakOptions { Authority = TestKeycloak.Issuer, CertificateThumbprint = "AB:CD" }.Validate(false));
         Assert.Throws<InvalidOperationException>(() => new KeycloakOptions { Authority = TestKeycloak.Issuer, CertificateThumbprint = new string('G', 64) }.Validate(false));
         new KeycloakOptions { Authority = TestKeycloak.Issuer, CertificateThumbprint = string.Join(':', Enumerable.Repeat("ab", 32)) }.Validate(false);
+    }
+
+    [Fact]
+    public void A134_the_shipped_settings_sign_in_with_the_production_Keycloak_and_start_in_production()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Directory.Build.props"))) dir = dir.Parent;
+        var shipped = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(dir!.FullName, "src", "TioHub.Api", "appsettings.json")).Build();
+        Assert.Equal("Keycloak", shipped["Auth:Mode"]);
+        var kc = new KeycloakOptions();
+        shipped.GetSection("Auth:Keycloak").Bind(kc);
+        kc.Validate(development: false);
+        Assert.Equal("https://172.30.16.61/realms/ViTIP", kc.Issuer);
+        Assert.Equal("", kc.AccountPrefix); // production accounts are plain user names (A133)
+        Assert.Equal(64, kc.PinnedThumbprint!.Length);
+        Assert.False(kc.AllowUntrustedCertificate);
     }
 
     [Fact]

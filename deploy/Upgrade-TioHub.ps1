@@ -76,6 +76,12 @@ if ($PSCmdlet.ShouldProcess($appDir, "replace application files (keeping $($keep
   Get-ChildItem $appDir -Force | Where-Object { $_.Name -notin $keep } | Remove-Item -Recurse -Force
   Get-ChildItem $appSource -Force | Where-Object { $_.Name -ne 'appsettings.Production.json' } | Copy-Item -Destination $appDir -Recurse -Force
   Ok "Version $version copied"
+  # A134: the package's appsettings.json signs in with the organization Keycloak; say so when this server's own file overrides it.
+  $serverSettings = Join-Path $appDir 'appsettings.Production.json'
+  if (Test-Path $serverSettings) {
+    try { $serverMode = (Get-Content $serverSettings -Raw | ConvertFrom-Json).Auth.Mode } catch { $serverMode = $null }
+    if ($serverMode -and $serverMode -ne 'Keycloak') { Write-Host "  [note] appsettings.Production.json keeps Auth:Mode=$serverMode on this server (the package default is Keycloak)." -ForegroundColor Yellow }
+  }
   # A85: the keys that protect stored Jira tokens and sign-in sessions stay outside the application folder.
   $pool = Get-Item "IIS:\AppPools\$SiteName"
   $poolIdentity = if ($pool.processModel.identityType -eq 'SpecificUser') { $pool.processModel.userName } elseif ($pool.processModel.identityType -eq 'ApplicationPoolIdentity') { "IIS APPPOOL\$SiteName" } else { "NT AUTHORITY\$($pool.processModel.identityType)" }
