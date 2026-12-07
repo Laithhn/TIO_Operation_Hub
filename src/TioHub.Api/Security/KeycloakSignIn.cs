@@ -1,4 +1,8 @@
+using System.Net.Security;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -34,6 +38,25 @@ public sealed class KeycloakOptions
     /// self-signed certificate). Tokens are still checked against the realm's signing keys. Refused outside Development and Testing.
     /// </summary>
     public bool AllowUntrustedCertificate { get; set; }
+    /// <summary>
+    /// Optional SHA-256 fingerprint (hex; colons and spaces ignored) of the realm's TLS certificate. When the server fetches the
+    /// realm's discovery document and signing keys it accepts a certificate that normal validation refuses (self-signed, or not
+    /// naming the address) only if it is exactly this one. Allowed in production; update it when Keycloak's certificate is renewed.
+    /// </summary>
+    public string? CertificateThumbprint { get; set; }
+
+    /// <summary>The fingerprint in upper-case hex without separators, or null when none is set.</summary>
+    public string? PinnedThumbprint => string.IsNullOrWhiteSpace(CertificateThumbprint) ? null
+        : new string(CertificateThumbprint.Where(c => c is not (':' or ' ' or '-')).ToArray()).ToUpperInvariant();
+
+    /// <summary>True when the server should accept this realm certificate: it passes normal validation, or it is the pinned one.</summary>
+    public static bool AcceptsCertificate(X509Certificate? certificate, SslPolicyErrors errors, string? pinnedThumbprint)
+    {
+        if (errors == SslPolicyErrors.None) return true;
+        if (pinnedThumbprint is null || certificate is null) return false;
+        var actual = Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData()));
+        return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actual), Encoding.ASCII.GetBytes(pinnedThumbprint));
+    }
 
     /// <summary>The realm address without a trailing slash, as tokens carry it in "iss".</summary>
     public string Issuer => Authority.TrimEnd('/');
@@ -54,6 +77,8 @@ public sealed class KeycloakOptions
             throw new InvalidOperationException("Auth:Keycloak:ClientId and Auth:Keycloak:Audience are required.");
         if (AllowUntrustedCertificate && !development)
             throw new InvalidOperationException("Auth:Keycloak:AllowUntrustedCertificate is only allowed in the Development and Testing environments.");
+        if (PinnedThumbprint is { } pin && (pin.Length != 64 || !pin.All(Uri.IsHexDigit)))
+            throw new InvalidOperationException("Auth:Keycloak:CertificateThumbprint must be the certificate's SHA-256 fingerprint (64 hex characters).");
         if (AccountPrefix.Contains('\0') || AccountPrefix.Length > 64)
             throw new InvalidOperationException("Auth:Keycloak:AccountPrefix is not valid.");
     }
@@ -78,6 +103,8 @@ public static class KeycloakAuth
         o.MapInboundClaims = false;
         if (development && kc.AllowUntrustedCertificate)
             o.BackchannelHttpHandler = new HttpClientHandler { ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator };
+        else if (kc.PinnedThumbprint is { } pin)
+            o.BackchannelHttpHandler = new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, cert, _, errors) => KeycloakOptions.AcceptsCertificate(cert, errors, pin) };
         o.SaveToken = false;
         o.TokenValidationParameters = new TokenValidationParameters
         {

@@ -106,6 +106,28 @@ public class KeycloakRuleTests
         new KeycloakOptions { Authority = TestKeycloak.Issuer }.Validate(false);
         Assert.Throws<InvalidOperationException>(() => new KeycloakOptions { Authority = TestKeycloak.Issuer, AllowUntrustedCertificate = true }.Validate(false));
         new KeycloakOptions { Authority = TestKeycloak.Issuer, AllowUntrustedCertificate = true }.Validate(true);
+        Assert.Throws<InvalidOperationException>(() => new KeycloakOptions { Authority = TestKeycloak.Issuer, CertificateThumbprint = "AB:CD" }.Validate(false));
+        Assert.Throws<InvalidOperationException>(() => new KeycloakOptions { Authority = TestKeycloak.Issuer, CertificateThumbprint = new string('G', 64) }.Validate(false));
+        new KeycloakOptions { Authority = TestKeycloak.Issuer, CertificateThumbprint = string.Join(':', Enumerable.Repeat("ab", 32)) }.Validate(false);
+    }
+
+    [Fact]
+    public void A_pinned_certificate_is_accepted_only_when_it_is_exactly_the_pinned_one()
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create();
+        var request = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=keycloak", key, System.Security.Cryptography.HashAlgorithmName.SHA256);
+        using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+        using var other = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(30));
+        var fingerprint = string.Join(':', Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(cert.RawData)).ToLowerInvariant().Chunk(2).Select(c => new string(c)));
+        var pin = new KeycloakOptions { CertificateThumbprint = fingerprint }.PinnedThumbprint;
+        var refused = System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch | System.Net.Security.SslPolicyErrors.RemoteCertificateChainErrors;
+
+        Assert.True(KeycloakOptions.AcceptsCertificate(cert, refused, pin));
+        Assert.False(KeycloakOptions.AcceptsCertificate(other, refused, pin));
+        Assert.False(KeycloakOptions.AcceptsCertificate(cert, refused, null));
+        Assert.False(KeycloakOptions.AcceptsCertificate(null, System.Net.Security.SslPolicyErrors.RemoteCertificateNotAvailable, pin));
+        Assert.True(KeycloakOptions.AcceptsCertificate(other, System.Net.Security.SslPolicyErrors.None, pin));
+        Assert.Null(new KeycloakOptions { CertificateThumbprint = " " }.PinnedThumbprint);
     }
 
     [Fact]
