@@ -13,6 +13,11 @@ const TREE: [string, [string, string][]][] = [
     ['Escalation channels', '/admin/config/escalation-channels'], ['Priority guidance', '/admin/config/priority-guidance'],
     ['Payment milestone work statuses', '/admin/config/payment-work-statuses'], ['Payment milestone client approvals', '/admin/config/payment-client-approvals']]],
   ['Teams', [['Team member roles', '/admin/config/team-member-roles']]],
+  // A130: the IT inventory lists.
+  ['Inventory', [['Inventory types', '/admin/config/inventory-types'], ['Inventory categories', '/admin/config/inventory-categories'], ['Inventory countries', '/admin/config/inventory-countries'],
+    ['Inventory branches', '/admin/config/inventory-branches'], ['Departments', '/admin/config/departments'], ['Currencies', '/admin/config/currencies'],
+    ['Inventory criticality', '/admin/config/inventory-criticality'], ['Cloud environments', '/admin/config/inventory-environments'], ['License models', '/admin/config/license-models'],
+    ['Device setup steps', '/admin/config/setup-steps']]],
   ['System', [['Review policies', '/admin/policies'], ['Jira instances', '/admin/jira'], ['Settings', '/admin/settings']]]
 ];
 
@@ -32,7 +37,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('Configuration navigation', () => {
-  test('overview shows six compact category cards that agree with the sidebar', async ({ page }) => {
+  test('overview shows seven compact category cards that agree with the sidebar', async ({ page }) => {
     await page.goto('/admin/config');
     await expect(page.getByRole('heading', { level: 1, name: 'Configuration' })).toBeVisible();
     const cards = page.getByRole('main').getByRole('list', { name: 'Configuration categories' }).getByRole('listitem');
@@ -224,7 +229,7 @@ test.describe('Configuration navigation', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/admin/config');
-    await expect(page.getByRole('list', { name: 'Configuration categories' }).getByRole('listitem')).toHaveCount(6);
+    await expect(page.getByRole('list', { name: 'Configuration categories' }).getByRole('listitem')).toHaveCount(TREE.length);
     const overflow = await page.locator('main').evaluate(m => m.scrollWidth - m.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await page.screenshot({ path: 'test-results/config-nav-overview-390.png', fullPage: true });

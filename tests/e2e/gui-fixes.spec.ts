@@ -418,7 +418,7 @@ test.describe('GUI-10 Global navigation', () => {
   test('every section is reachable from the phone and tablet drawer; Escape closes it and returns focus', async ({ page }) => {
     await page.goto('/');
     const sections = await sectionNames(page);
-    expect(sections).toHaveLength(10);
+    expect(sections).toHaveLength(11); // A130 added Inventory.
     // A128: below 768 px (the framework's md) the VITIP.ONE menu drawer replaces the header navigation and the section rail.
     for (const width of [360, 390, 700]) {
       await page.setViewportSize({ width, height: 800 });
@@ -465,7 +465,7 @@ test.describe('GUI-10 Global navigation', () => {
     const more = main.getByRole('button', { name: 'More', exact: true });
     const adminInHeader = inHeader.map(s => s.trim()).includes('Administration');
     await expect(adminInHeader ? main.getByRole('link', { name: 'Administration' }) : more).toHaveClass(ACTIVE_SECTION);
-    expect((await sectionNames(page)).sort()).toEqual(['Administration', 'Clients', 'Commitments', 'Dashboard', 'Escalations', 'Notes', 'Products', 'Reporting Center', 'Teams', 'Tickets']);
+    expect((await sectionNames(page)).sort()).toEqual(['Administration', 'Clients', 'Commitments', 'Dashboard', 'Escalations', 'Inventory', 'Notes', 'Products', 'Reporting Center', 'Teams', 'Tickets']);
     await more.click();
     await expect(page.getByRole('menuitem').first()).toBeVisible();
     await page.screenshot({ path: 'test-results/gui-10-header-1024.png' });
