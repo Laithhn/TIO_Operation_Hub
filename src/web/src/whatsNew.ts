@@ -1,6 +1,11 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.74.7', date: '8 December 2026', changes: [
+      'The menu now lists only the pages your rights open, so it no longer offers pages that would show Access denied.'
+    ]
+  },
+  {
     version: '2.74.6', date: '8 December 2026', changes: [
       'On an inventory item, other beneficiary departments are now picked from a dropdown instead of a long checklist.'
     ]
