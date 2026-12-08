@@ -1,5 +1,6 @@
 import type { StaticSession } from '@vitip/web-framework/app';
 import type { Me, MeMenuNode } from '../hooks';
+import { canAccessPath } from '../rights';
 
 /**
  * Decision D-M1: the hub keeps its own cookie sign-in, so the framework's session is built from GET /api/v1/me instead of
@@ -10,8 +11,22 @@ export function toStaticSession(me: Me): StaticSession {
   return {
     user: { id: String(me.id), displayName: me.displayName, email: me.account },
     permissions: me.rights,
-    menu: (me.menu ?? []).map(toMenuNode)
+    menu: visibleMenu(me).map(toMenuNode)
   };
+}
+
+/**
+ * A137: the server menu, kept to the pages the route guard opens (canAccessPath), so an entry never leads to "Access denied"
+ * even if the server's copy of the route rules falls behind. A section or group whose own page is closed opens its first entry.
+ */
+export function visibleMenu(me: Me): MeMenuNode[] {
+  const prune = (n: MeMenuNode): MeMenuNode | null => {
+    const children = n.children?.map(prune).filter((c): c is MeMenuNode => c !== null);
+    if (n.children && !children?.length) return null;
+    if (!n.route || canAccessPath(me, n.route)) return { ...n, children: children?.length ? children : undefined };
+    return children?.length ? { ...n, route: children[0].route, children } : null;
+  };
+  return (me.menu ?? []).map(prune).filter((n): n is MeMenuNode => n !== null);
 }
 
 type FrameworkMenuNode = StaticSession['menu'][number];

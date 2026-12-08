@@ -6,7 +6,8 @@ namespace TioHub.Api.Modules.Access;
 /// <summary>
 /// The signed-in user's navigation menu, in the shape the VITIP.ONE framework renders (its <c>MenuNode</c>): the server decides
 /// which entries a user sees, so the SPA bundle carries no page list of its own (framework rule, migration decision D-M2).
-/// Visibility follows the same rights as the routes behind each entry; the menu is a hint only, every endpoint still checks.
+/// Visibility follows the same rights as the routes behind each entry (<see cref="RouteAccess"/>, A137); the menu is a hint only,
+/// every endpoint still checks.
 /// <c>label</c> is the English text; the SPA registers it under <c>labelKey</c> in its i18n namespace.
 /// </summary>
 public static class MenuCatalog
@@ -155,7 +156,15 @@ public static class MenuCatalog
         if (e.Show is { } show && !show(me)) return null;
         var children = e.Children?.Select(c => Build(c, me, depth + 1)).OfType<MenuNode>().ToArray();
         if (e.Children is not null && children!.Length == 0) return null;
+        // A137: an entry is shown only when the SPA route guard would open its page, so the menu never offers an "Access denied" page.
+        // A section or group whose own page is closed opens its first visible entry instead; its label grants nothing.
+        var route = e.Route;
+        if (route is not null && !RouteAccess.CanOpen(me, route))
+        {
+            if (children is not { Length: > 0 }) return null;
+            route = children[0].Route;
+        }
         // Top-level sections keep the hub's section sidebar (the framework's section rail).
-        return new MenuNode(e.Id, "nav." + e.Id, e.Label, e.Icon, e.Route, depth == 0 && children is { Length: > 0 } ? "sidebar" : null, children is { Length: > 0 } ? children : null);
+        return new MenuNode(e.Id, "nav." + e.Id, e.Label, e.Icon, route, depth == 0 && children is { Length: > 0 } ? "sidebar" : null, children is { Length: > 0 } ? children : null);
     }
 }
