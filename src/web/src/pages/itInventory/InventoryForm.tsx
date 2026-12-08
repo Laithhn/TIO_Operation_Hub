@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import './inventory.css';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { get, post, put } from '../../api';
 import { useForm, useLeaveGuard, useRefresh, useTypes } from '../../hooks';
@@ -118,105 +119,130 @@ export function InventoryForm() {
     if (r) { toast(isNew ? 'Inventory item recorded.' : 'Inventory item saved.'); refresh(); nav(`/inventory/${r}`); }
   };
 
+  // Redesign (8 Dec 2026): the basics and the kind's main details are open; everything else is a closed section that says
+  // how many of its fields are filled. A section opens by itself when it has values on an existing record or a field error.
+  const filled = (keys: (keyof V)[]) => keys.filter(k => { const x = v[k]; return Array.isArray(x) ? x.length > 0 : typeof x === 'boolean' ? false : x !== '' && !(k === 'quantity' && x === '1'); }).length;
+  const sec = (key: string, title: string, keys: (keyof V)[], children: ReactNode, opts?: { hint?: ReactNode; open?: boolean }) => (
+    <Section key={key} title={title} hint={opts?.hint} count={filled(keys)} total={keys.length}
+      startOpen={opts?.open ?? (!isNew && filled(keys) > 0)} hasError={keys.some(k => !!err(k as string))}>{children}</Section>
+  );
+  const textField = (k: keyof V, label: string, max: number, extra?: { placeholder?: string; wide?: boolean; multiline?: boolean; hint?: string; type?: string }) =>
+    <TextInput key={k} label={label} value={v[k] as string} onChange={set(k) as (x: string) => void} error={err(k as string)} maxLength={max} {...extra} />;
+  const peopleSelect = (k: keyof V, label: string, name?: string, extra?: { required?: boolean; hint?: string; empty?: string }) =>
+    <SelectInput key={k} label={label} value={v[k] as string} onChange={set(k) as (x: string) => void} options={peopleFor(v[k] as string, name)} error={err(k as string)} empty={extra?.empty ?? 'Not recorded'} required={extra?.required} hint={extra?.hint} />;
+  const deptSelect = (k: keyof V, label: string) =>
+    <SelectInput key={k} label={label} value={v[k] as string} onChange={set(k) as (x: string) => void} options={types.options(LISTS.department, v[k] as string)} empty="Not recorded" />;
+
   return (
     <QueryState q={isNew ? { isLoading: false, error: null } : existing}>
       <PageHead title={isNew ? `New ${kind ? KIND_LABEL[kind].toLowerCase() : 'inventory'} item` : `Edit ${e?.ref ?? ''}`}
-        crumbs={[{ to: '/inventory', label: 'Inventory' }, ...(e ? [{ to: `/inventory/${e.id}`, label: e.ref }] : [])]}
-        sub="Only the asset name, type and category are required. Fields that do not apply to this kind of item are not shown." />
+        crumbs={[{ to: '/inventory/overview', label: 'Inventory' }, ...(e ? [{ to: `/inventory/${e.id}`, label: e.ref }] : [])]}
+        sub="Only the name, type and category are required. Open a section below to add more; you can always add details later." />
       <Panel>
         <FormError error={f.error} />
-        <FormSection title="Item">
+        <FormSection title="Basics">
           {isNew && <SelectInput label="Kind" required value={kind} onChange={x => f.setValues(p => ({ ...p, kind: x as Kind, typeCode: '', categoryCode: '', status: '' }))} options={KINDS.map(k => ({ value: k, label: KIND_LABEL[k] }))} empty="— Select —" />}
           <TextInput label="Asset name" required wide value={v.name} onChange={set('name')} error={err('name')} maxLength={200} placeholder={hw ? 'Dell Latitude 5440' : sw ? 'Microsoft 365 E3' : cl ? 'Production VDC server' : 'Internet line — head office'} />
           <SelectInput label="Type" required value={v.typeCode} onChange={pickType} options={typeOptions} error={err('typeCode')} hint={!isNew ? 'A record keeps its kind; choose a type of the same kind.' : undefined} />
-          <SelectInput label="Category" required value={v.categoryCode} onChange={set('categoryCode')} options={categoryOptions} error={err('categoryCode')} disabled={!kind} hint="Categories are configured under Administration → Configuration." />
+          <SelectInput label="Category" required value={v.categoryCode} onChange={set('categoryCode')} options={categoryOptions} error={err('categoryCode')} disabled={!kind} />
           <SelectInput label="Status" value={v.status} onChange={set('status')} options={statusOptions} error={err('status')} empty={isNew ? `Default (${hw ? 'Available' : 'Active'})` : null} disabled={!kind}
             hint={hw ? 'Assigned is set by Assign on the item page.' : undefined} />
-          <SelectInput label="Vendor / provider" value={v.vendorId} onChange={set('vendorId')} options={vendors} error={err('vendorId')} empty="None" hint="Vendors are kept under Inventory → Settings." />
-          <SelectInput label="Criticality" value={v.criticalityCode} onChange={set('criticalityCode')} options={types.options(LISTS.criticality, v.criticalityCode)} empty="Not set" />
+          <SelectInput label="Vendor / provider" value={v.vendorId} onChange={set('vendorId')} options={vendors} error={err('vendorId')} empty="None" />
           {hw && <Checkbox label="Individually tracked (one record per device, with a serial number)" checked={v.isSerialized} onChange={x => f.setValues(p => ({ ...p, isSerialized: x, quantity: x ? '1' : p.quantity }))} />}
-          {(!hw || !v.isSerialized) && <TextInput label="Quantity" type="number" value={v.quantity} onChange={set('quantity')} error={err('quantity')} hint={hw ? 'For consumables and accessories tracked by count.' : undefined} />}
-          <TextInput label="Description" wide multiline value={v.description} onChange={set('description')} error={err('description')} maxLength={4000} />
+          {(!hw || !v.isSerialized) && kind && <TextInput label="Quantity" type="number" value={v.quantity} onChange={set('quantity')} error={err('quantity')} hint={hw ? 'For consumables and accessories tracked by count.' : undefined} />}
         </FormSection>
 
-        {hw && <FormSection title="Hardware">
-          <TextInput label="Manufacturer" value={v.manufacturer} onChange={set('manufacturer')} error={err('manufacturer')} maxLength={150} />
-          <TextInput label="Model" value={v.model} onChange={set('model')} error={err('model')} maxLength={150} />
-          <TextInput label="Serial number / service tag" value={v.serialNumber} onChange={set('serialNumber')} error={err('serialNumber')} maxLength={100} />
-          <TextInput label="Asset tag" value={v.assetTag} onChange={set('assetTag')} error={err('assetTag')} maxLength={100} />
-          <TextInput label="Processor" value={v.processor} onChange={set('processor')} error={err('processor')} maxLength={150} />
-          <TextInput label="RAM" value={v.memory} onChange={set('memory')} error={err('memory')} maxLength={50} placeholder="16 GB" />
-          <TextInput label="Storage" value={v.storageCapacity} onChange={set('storageCapacity')} error={err('storageCapacity')} maxLength={150} placeholder="512 GB" />
-          <TextInput label="Storage type" value={v.storageType} onChange={set('storageType')} error={err('storageType')} maxLength={50} placeholder="SSD" />
-          <TextInput label="Operating system" value={v.operatingSystem} onChange={set('operatingSystem')} error={err('operatingSystem')} maxLength={150} />
-          <TextInput label="Physical condition" value={v.physicalCondition} onChange={set('physicalCondition')} error={err('physicalCondition')} maxLength={200} placeholder="New, good, damaged screen…" />
-          <TextInput label="Warranty expiry" type="date" value={v.warrantyExpiry} onChange={set('warrantyExpiry')} error={err('warrantyExpiry')} />
-          <TextInput label="Other specifications" wide multiline value={v.specifications} onChange={set('specifications')} error={err('specifications')} maxLength={2000} />
-          <fieldset className="field wide flex flex-col gap-1.5">
-            <legend className="font-semibold">Setup checklist</legend>
-            <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))' }}>{types.options(LISTS.setupStep, null).concat(v.setupSteps.filter(c => !types.options(LISTS.setupStep).some(o => o.value === c)).map(c => ({ value: c, label: types.name(LISTS.setupStep, c) }))).map(o =>
+        {hw && <>
+          {sec('hw', 'Device', ['manufacturer', 'model', 'serialNumber', 'assetTag'], <>
+            {textField('manufacturer', 'Manufacturer', 150)}{textField('model', 'Model', 150)}
+            {textField('serialNumber', 'Serial number / service tag', 100)}{textField('assetTag', 'Asset tag', 100)}
+          </>, { open: true })}
+          {sec('hw-spec', 'Specifications and warranty', ['processor', 'memory', 'storageCapacity', 'storageType', 'operatingSystem', 'physicalCondition', 'warrantyExpiry', 'specifications'], <>
+            {textField('processor', 'Processor', 150)}{textField('memory', 'RAM', 50, { placeholder: '16 GB' })}
+            {textField('storageCapacity', 'Storage', 150, { placeholder: '512 GB' })}{textField('storageType', 'Storage type', 50, { placeholder: 'SSD' })}
+            {textField('operatingSystem', 'Operating system', 150)}{textField('physicalCondition', 'Physical condition', 200, { placeholder: 'New, good, damaged screen…' })}
+            <TextInput label="Warranty expiry" type="date" value={v.warrantyExpiry} onChange={set('warrantyExpiry')} error={err('warrantyExpiry')} />
+            {textField('specifications', 'Other specifications', 2000, { wide: true, multiline: true })}
+          </>)}
+          {sec('hw-setup', 'Setup checklist', ['setupSteps'], <>
+            <div className="field wide grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))' }}>{types.options(LISTS.setupStep, null).concat(v.setupSteps.filter(c => !types.options(LISTS.setupStep).some(o => o.value === c)).map(c => ({ value: c, label: types.name(LISTS.setupStep, c) }))).map(o =>
               <Checkbox key={o.value} label={o.label} checked={v.setupSteps.includes(o.value)} onChange={x => f.set('setupSteps', x ? [...v.setupSteps, o.value] : v.setupSteps.filter(c => c !== o.value))} />)}</div>
             {err('setupSteps') && <p className="text-attention-high">{err('setupSteps')}</p>}
-          </fieldset>
-        </FormSection>}
+          </>, { hint: `${v.setupSteps.length} done` })}
+        </>}
 
-        {sw && <FormSection title="Software and license">
-          <TextInput label="Publisher" value={v.publisher} onChange={set('publisher')} error={err('publisher')} maxLength={150} />
-          <SelectInput label="License model" value={v.licenseModelCode} onChange={set('licenseModelCode')} options={types.options(LISTS.licenseModel, v.licenseModelCode)} error={err('licenseModelCode')} empty="Not set"
-            hint="Enterprise licenses have no seat limit." />
-          <TextInput label="Edition / plan" value={v.licenseEdition} onChange={set('licenseEdition')} error={err('licenseEdition')} maxLength={150} />
-          <TextInput label="Subscription / license reference" value={v.subscriptionReference} onChange={set('subscriptionReference')} error={err('subscriptionReference')} maxLength={150} />
+        {sw && sec('sw', 'License', ['publisher', 'licenseModelCode', 'licenseEdition', 'subscriptionReference', 'purchasedSeats', 'unnamedSeatsInUse', 'portalUrl'], <>
+          {textField('publisher', 'Publisher', 150)}
+          <SelectInput label="License model" value={v.licenseModelCode} onChange={set('licenseModelCode')} options={types.options(LISTS.licenseModel, v.licenseModelCode)} error={err('licenseModelCode')} empty="Not set" hint="Enterprise licenses have no seat limit." />
+          {textField('licenseEdition', 'Edition / plan', 150)}{textField('subscriptionReference', 'Subscription / license reference', 150)}
           <TextInput label="Purchased seats" type="number" value={v.purchasedSeats} onChange={set('purchasedSeats')} error={err('purchasedSeats')} />
-          <TextInput label="Seats in use without a named user" type="number" value={v.unnamedSeatsInUse} onChange={set('unnamedSeatsInUse')} error={err('unnamedSeatsInUse')}
-            hint="Shared or service accounts. Named users are assigned on the item page." />
-          <TextInput label="Admin portal" value={v.portalUrl} onChange={set('portalUrl')} error={err('portalUrl')} maxLength={500} placeholder="https://" />
-        </FormSection>}
+          <TextInput label="Seats in use without a named user" type="number" value={v.unnamedSeatsInUse} onChange={set('unnamedSeatsInUse')} error={err('unnamedSeatsInUse')} hint="Shared or service accounts. Named users are assigned on the item page." />
+          {textField('portalUrl', 'Admin portal', 500, { placeholder: 'https://' })}
+        </>, { open: true })}
 
-        {cl && <FormSection title="Cloud and hosting">
-          <TextInput label="Service type" value={v.serviceType} onChange={set('serviceType')} error={err('serviceType')} maxLength={150} placeholder="IaaS virtual server, VDC, object storage…" />
-          <TextInput label="Account / subscription reference" value={v.accountReference} onChange={set('accountReference')} error={err('accountReference')} maxLength={150} />
-          <TextInput label="Server name" value={v.serverName} onChange={set('serverName')} error={err('serverName')} maxLength={150} />
-          <TextInput label="Hostname" value={v.hostname} onChange={set('hostname')} error={err('hostname')} maxLength={255} />
-          <TextInput label="CPU / vCPU" value={v.virtualCpu} onChange={set('virtualCpu')} error={err('virtualCpu')} maxLength={50} placeholder="8 vCPU" />
-          <TextInput label="RAM" value={v.memory} onChange={set('memory')} error={err('memory')} maxLength={50} placeholder="16 GB" />
-          <TextInput label="Storage" value={v.storageCapacity} onChange={set('storageCapacity')} error={err('storageCapacity')} maxLength={150} placeholder="400 GB general + 100 GB SSD" />
-          <TextInput label="Operating system" value={v.operatingSystem} onChange={set('operatingSystem')} error={err('operatingSystem')} maxLength={150} />
-          <TextInput label="Public IP" value={v.publicIp} onChange={set('publicIp')} error={err('publicIp')} maxLength={64} />
-          <TextInput label="Private IP" value={v.privateIp} onChange={set('privateIp')} error={err('privateIp')} maxLength={64} />
-          <TextInput label="Region / data center" value={v.hostingRegion} onChange={set('hostingRegion')} error={err('hostingRegion')} maxLength={150} />
-          <SelectInput label="Environment" value={v.environmentCode} onChange={set('environmentCode')} options={types.options(LISTS.environment, v.environmentCode)} error={err('environmentCode')} empty="Not set" />
-          <TextInput label="Backup" value={v.backupStatus} onChange={set('backupStatus')} error={err('backupStatus')} maxLength={150} placeholder="Daily, 14 days" />
-          <TextInput label="Monitoring" value={v.monitoringStatus} onChange={set('monitoringStatus')} error={err('monitoringStatus')} maxLength={150} />
-          <TextInput label="Contract / proposal reference" value={v.contractReference} onChange={set('contractReference')} error={err('contractReference')} maxLength={150} />
-          <TextInput label="Support reference" value={v.supportReference} onChange={set('supportReference')} error={err('supportReference')} maxLength={150} />
-          <TextInput label="Support contact" value={v.supportContact} onChange={set('supportContact')} error={err('supportContact')} maxLength={300} />
-          <TextInput label="Console / portal" value={v.portalUrl} onChange={set('portalUrl')} error={err('portalUrl')} maxLength={500} placeholder="https://" />
-          <TextInput label="Other specifications" wide multiline value={v.specifications} onChange={set('specifications')} error={err('specifications')} maxLength={2000} />
-        </FormSection>}
+        {cl && <>
+          {sec('cl', 'Server', ['serviceType', 'accountReference', 'serverName', 'hostname', 'virtualCpu', 'memory', 'storageCapacity', 'operatingSystem', 'hostingRegion', 'environmentCode'], <>
+            {textField('serviceType', 'Service type', 150, { placeholder: 'IaaS virtual server, VDC, object storage…' })}{textField('accountReference', 'Account / subscription reference', 150)}
+            {textField('serverName', 'Server name', 150)}{textField('hostname', 'Hostname', 255)}
+            {textField('virtualCpu', 'CPU / vCPU', 50, { placeholder: '8 vCPU' })}{textField('memory', 'RAM', 50, { placeholder: '16 GB' })}
+            {textField('storageCapacity', 'Storage', 150, { placeholder: '400 GB general + 100 GB SSD' })}{textField('operatingSystem', 'Operating system', 150)}
+            {textField('hostingRegion', 'Region / data center', 150)}
+            <SelectInput label="Environment" value={v.environmentCode} onChange={set('environmentCode')} options={types.options(LISTS.environment, v.environmentCode)} error={err('environmentCode')} empty="Not set" />
+          </>, { open: true })}
+          {sec('cl-ops', 'Network, operations and support', ['publicIp', 'privateIp', 'backupStatus', 'monitoringStatus', 'contractReference', 'supportReference', 'supportContact', 'portalUrl', 'specifications'], <>
+            {textField('publicIp', 'Public IP', 64)}{textField('privateIp', 'Private IP', 64)}
+            {textField('backupStatus', 'Backup', 150, { placeholder: 'Daily, 14 days' })}{textField('monitoringStatus', 'Monitoring', 150)}
+            {textField('contractReference', 'Contract / proposal reference', 150)}{textField('supportReference', 'Support reference', 150)}
+            {textField('supportContact', 'Support contact', 300)}{textField('portalUrl', 'Console / portal', 500, { placeholder: 'https://' })}
+            {textField('specifications', 'Other specifications', 2000, { wide: true, multiline: true })}
+          </>)}
+        </>}
 
-        {sv && <FormSection title="Service">
-          <TextInput label="Service reference / account number" value={v.serviceReference} onChange={set('serviceReference')} error={err('serviceReference')} maxLength={150} />
-          <TextInput label="Contract reference" value={v.contractReference} onChange={set('contractReference')} error={err('contractReference')} maxLength={150} />
-          <TextInput label="Service address" value={v.serviceUrl} onChange={set('serviceUrl')} error={err('serviceUrl')} maxLength={500} placeholder="https://" />
-          <TextInput label="Support reference" value={v.supportReference} onChange={set('supportReference')} error={err('supportReference')} maxLength={150} />
-          <TextInput label="Support contact" value={v.supportContact} onChange={set('supportContact')} error={err('supportContact')} maxLength={300} />
-        </FormSection>}
+        {sv && sec('sv', 'Service', ['serviceReference', 'contractReference', 'serviceUrl', 'supportReference', 'supportContact'], <>
+          {textField('serviceReference', 'Service reference / account number', 150)}{textField('contractReference', 'Contract reference', 150)}
+          {textField('serviceUrl', 'Service address', 500, { placeholder: 'https://' })}{textField('supportReference', 'Support reference', 150)}
+          {textField('supportContact', 'Support contact', 300)}
+        </>, { open: true })}
 
-        <FormSection title="Dates and location">
+        {sec('where', 'Location and dates', ['countryCode', 'branchCode', 'locationDetails', 'purchaseDate', 'activationDate', 'expirationDate'], <>
+          <SelectInput label="Country" value={v.countryCode} onChange={set('countryCode')} options={types.options(LISTS.country, v.countryCode)} error={err('countryCode')} empty="Not recorded" />
+          <SelectInput label="Branch" value={v.branchCode} onChange={set('branchCode')} options={types.options(LISTS.branch, v.branchCode)} error={err('branchCode')} empty="Not recorded" />
+          {textField('locationDetails', 'Location details', 500, { placeholder: 'Building, floor, room, rack…' })}
           <TextInput label="Purchase date" type="date" value={v.purchaseDate} onChange={set('purchaseDate')} error={err('purchaseDate')} />
           <TextInput label="Activation / start date" type="date" value={v.activationDate} onChange={set('activationDate')} error={err('activationDate')} />
           <TextInput label="Expiration / end date" type="date" value={v.expirationDate} onChange={set('expirationDate')} error={err('expirationDate')} />
-          <SelectInput label="Country" value={v.countryCode} onChange={set('countryCode')} options={types.options(LISTS.country, v.countryCode)} error={err('countryCode')} empty="Not recorded" />
-          <SelectInput label="Branch" value={v.branchCode} onChange={set('branchCode')} options={types.options(LISTS.branch, v.branchCode)} error={err('branchCode')} empty="Not recorded" />
-          <TextInput label="Location details" value={v.locationDetails} onChange={set('locationDetails')} error={err('locationDetails')} maxLength={500} placeholder="Building, floor, room, rack…" />
-        </FormSection>
+        </>)}
 
-        <FormSection title="Ownership" hint="Each role is separate: who bought it, who owns it for the business, who benefits, who supports it and who renews it.">
-          <SelectInput label="Purchased by" value={v.purchasedByUserId} onChange={set('purchasedByUserId')} options={peopleFor(v.purchasedByUserId, e?.purchasedBy?.name)} error={err('purchasedByUserId')} empty="Not recorded" />
-          <SelectInput label="Purchasing department" value={v.purchasingDepartmentCode} onChange={set('purchasingDepartmentCode')} options={types.options(LISTS.department, v.purchasingDepartmentCode)} empty="Not recorded" />
-          <SelectInput label="Business owner" value={v.businessOwnerUserId} onChange={set('businessOwnerUserId')} options={peopleFor(v.businessOwnerUserId, e?.businessOwner?.name)} error={err('businessOwnerUserId')} empty="Not recorded" />
-          <SelectInput label="Business owner department" value={v.businessOwnerDepartmentCode} onChange={set('businessOwnerDepartmentCode')} options={types.options(LISTS.department, v.businessOwnerDepartmentCode)} empty="Not recorded" />
-          <SelectInput label="Beneficiary department" value={v.beneficiaryDepartmentCode} onChange={set('beneficiaryDepartmentCode')} options={types.options(LISTS.department, v.beneficiaryDepartmentCode)} empty="Not recorded" />
+        {sec('people', 'People', ['technicalOwnerUserId', 'technicalTeamId', 'businessOwnerUserId', 'businessOwnerDepartmentCode', 'purchasedByUserId', 'purchasingDepartmentCode'], <>
+          {peopleSelect('technicalOwnerUserId', 'Technical owner', e?.technicalOwner?.name, { empty: 'None' })}
+          <SelectInput label="Technical team" value={v.technicalTeamId} onChange={set('technicalTeamId')} options={teams} error={err('technicalTeamId')} empty="None" hint="With no technical owner, the team lead and manager get renewal reminders." />
+          {peopleSelect('businessOwnerUserId', 'Business owner', e?.businessOwner?.name)}{deptSelect('businessOwnerDepartmentCode', 'Business owner department')}
+          {peopleSelect('purchasedByUserId', 'Purchased by', e?.purchasedBy?.name)}{deptSelect('purchasingDepartmentCode', 'Purchasing department')}
+        </>, { hint: 'Who supports it, who owns it for the business and who bought it.' })}
+
+        {sec('renewal', 'Renewal', ['nextRenewalDate', 'renewalFrequency', 'renewalOwnerUserId', 'noticeDays', 'renewalNotes'], <>
+          <Checkbox label="Needs renewal tracking (reminders and the Renewals page)" checked={v.renewalRequired} onChange={set('renewalRequired')} />
+          {v.renewalRequired && <>
+            <TextInput label="Next renewal date" type="date" value={v.nextRenewalDate} onChange={set('nextRenewalDate')} error={err('nextRenewalDate')} hint={`Leave empty to use the expiration date${hw ? ' or warranty expiry' : ''}.`} />
+            <SelectInput label="Renewal frequency" value={v.renewalFrequency} onChange={set('renewalFrequency')} options={FREQUENCIES.filter(x => x !== 'OneTime').map(x => ({ value: x, label: FREQ_LABEL[x] }))} empty="Not set" />
+            {peopleSelect('renewalOwnerUserId', 'Renewal owner', e?.renewalOwner?.name, { required: true, empty: '— Select —' })}
+            <TextInput label="Cancellation notice (days)" type="number" value={v.noticeDays} onChange={set('noticeDays')} error={err('noticeDays')}
+              hint="If the provider needs notice before the end date, reminders count down to the notice deadline." />
+            <Checkbox label="Renews automatically unless cancelled" checked={v.autoRenew} onChange={set('autoRenew')} />
+            {textField('renewalNotes', 'Renewal notes', 2000, { wide: true, multiline: true })}
+          </>}
+        </>, { open: v.renewalRequired, hint: v.renewalRequired ? 'Tracked' : 'Not tracked' })}
+
+        {fin ? sec('cost', 'Cost and price', ['cost', 'price', 'currencyCode', 'billingFrequency'], <>
+          <TextInput label="Cost" type="number" value={v.cost} onChange={set('cost')} error={err('cost')} hint="What TIO pays per billing period." />
+          <TextInput label="Price" type="number" value={v.price} onChange={set('price')} error={err('price')} hint="What the customer is charged, if anything." />
+          <SelectInput label="Currency" value={v.currencyCode} onChange={set('currencyCode')} options={types.options(LISTS.currency, v.currencyCode)} error={err('currencyCode')} empty="— Select —" />
+          <SelectInput label="Billing frequency" value={v.billingFrequency} onChange={set('billingFrequency')} options={FREQUENCIES.map(x => ({ value: x, label: FREQ_LABEL[x] }))} error={err('billingFrequency')} empty="— Select —" />
+        </>, { hint: 'Informational only; amounts in different currencies are never added together.' })
+          : sec('cost', 'Cost and price', [], <p className="muted field wide">Cost and price are visible only with the Inventory financial right. Saving keeps the recorded amounts.</p>)}
+
+        {sec('serves', 'Serves and relates to', ['beneficiaryDepartmentCode', 'otherBeneficiaryDepartments', 'beneficiaryClientId', 'otherBeneficiaryClientIds', 'productId', 'projectId', 'relatedService'], <>
+          {deptSelect('beneficiaryDepartmentCode', 'Beneficiary department')}
           <SelectInput label="Beneficiary customer" value={v.beneficiaryClientId} onChange={set('beneficiaryClientId')} options={keep(clients, v.beneficiaryClientId, e?.beneficiaryClient ? `${e.beneficiaryClient.code} · ${e.beneficiaryClient.name}` : undefined)} error={err('beneficiaryClientId')} empty="None" />
           <fieldset className="field wide flex flex-col gap-1.5">
             <legend className="font-semibold">Other beneficiary departments</legend>
@@ -226,38 +252,32 @@ export function InventoryForm() {
           <SelectInput label="Add another beneficiary customer" value="" onChange={x => x && !v.otherBeneficiaryClientIds.includes(x) && f.set('otherBeneficiaryClientIds', [...v.otherBeneficiaryClientIds, x])}
             options={clients.filter(c => c.value !== v.beneficiaryClientId && !v.otherBeneficiaryClientIds.includes(c.value))} empty="— Add —" error={err('otherBeneficiaryClientIds')}
             hint={v.otherBeneficiaryClientIds.length ? <span>{v.otherBeneficiaryClientIds.map(c => <button key={c} type="button" className="chip" onClick={() => f.set('otherBeneficiaryClientIds', v.otherBeneficiaryClientIds.filter(x => x !== c))} aria-label={`Remove ${clients.find(o => o.value === c)?.label ?? c}`}>{clients.find(o => o.value === c)?.label ?? `#${c}`} ✕</button>)}</span> : 'For a service shared by several customers.'} />
-          <SelectInput label="Technical owner" value={v.technicalOwnerUserId} onChange={set('technicalOwnerUserId')} options={peopleFor(v.technicalOwnerUserId, e?.technicalOwner?.name)} error={err('technicalOwnerUserId')} empty="None" />
-          <SelectInput label="Technical team" value={v.technicalTeamId} onChange={set('technicalTeamId')} options={teams} error={err('technicalTeamId')} empty="None" hint="When there is no technical owner, the team lead and manager receive renewal reminders." />
           <SelectInput label="Related product" value={v.productId} onChange={set('productId')} options={keep((opts?.products ?? []).map(p => ({ value: String(p.id), label: `${p.code} · ${p.name}` })), v.productId, e?.product ? `${e.product.code} · ${e.product.name}` : undefined)} error={err('productId')} empty="None" />
           <SelectInput label="Related project" value={v.projectId} onChange={set('projectId')} options={keep((opts?.projects ?? []).map(p => ({ value: String(p.id), label: `${p.code} · ${p.name}` })), v.projectId, e?.project ? `${e.project.code} · ${e.project.name}` : undefined)} error={err('projectId')} empty="None" />
-          <TextInput label="Related application or service" value={v.relatedService} onChange={set('relatedService')} error={err('relatedService')} maxLength={200} />
-        </FormSection>
+          {textField('relatedService', 'Related application or service', 200)}
+        </>, { hint: 'Departments and customers it serves, and related products and projects.' })}
 
-        {fin ? <FormSection title="Cost and price" hint="Informational amounts per billing period, in the recorded currency. Amounts in different currencies are never added together; this is not accounting.">
-          <TextInput label="Cost" type="number" value={v.cost} onChange={set('cost')} error={err('cost')} hint="What TIO pays." />
-          <TextInput label="Price" type="number" value={v.price} onChange={set('price')} error={err('price')} hint="What the customer is charged, if anything." />
-          <SelectInput label="Currency" value={v.currencyCode} onChange={set('currencyCode')} options={types.options(LISTS.currency, v.currencyCode)} error={err('currencyCode')} empty="— Select —" />
-          <SelectInput label="Billing frequency" value={v.billingFrequency} onChange={set('billingFrequency')} options={FREQUENCIES.map(x => ({ value: x, label: FREQ_LABEL[x] }))} error={err('billingFrequency')} empty="— Select —" />
-        </FormSection> : <FormSection title="Cost and price"><p className="muted">Cost and price are visible only with the Inventory financial right. Saving keeps the recorded amounts.</p></FormSection>}
+        {sec('notes', 'Description and notes', ['criticalityCode', 'description', 'notes'], <>
+          <SelectInput label="Criticality" value={v.criticalityCode} onChange={set('criticalityCode')} options={types.options(LISTS.criticality, v.criticalityCode)} empty="Not set" />
+          {textField('description', 'Description', 4000, { wide: true, multiline: true })}
+          {textField('notes', 'Notes', 4000, { wide: true, multiline: true })}
+        </>)}
 
-        <FormSection title="Renewal">
-          <Checkbox label="Needs renewal tracking (reminders and the Renewals page)" checked={v.renewalRequired} onChange={set('renewalRequired')} />
-          {v.renewalRequired && <>
-            <TextInput label="Next renewal date" type="date" value={v.nextRenewalDate} onChange={set('nextRenewalDate')} error={err('nextRenewalDate')} hint={`Leave empty to use the expiration date${hw ? ' or warranty expiry' : ''}.`} />
-            <SelectInput label="Renewal frequency" value={v.renewalFrequency} onChange={set('renewalFrequency')} options={FREQUENCIES.filter(x => x !== 'OneTime').map(x => ({ value: x, label: FREQ_LABEL[x] }))} empty="Not set" />
-            <SelectInput label="Renewal owner" required value={v.renewalOwnerUserId} onChange={set('renewalOwnerUserId')} options={peopleFor(v.renewalOwnerUserId, e?.renewalOwner?.name)} error={err('renewalOwnerUserId')} empty="— Select —" />
-            <TextInput label="Cancellation notice (days)" type="number" value={v.noticeDays} onChange={set('noticeDays')} error={err('noticeDays')}
-              hint="If the provider needs written notice before the end date, reminders count down to the notice deadline instead." />
-            <Checkbox label="Renews automatically unless cancelled" checked={v.autoRenew} onChange={set('autoRenew')} />
-            <TextInput label="Renewal notes" wide multiline value={v.renewalNotes} onChange={set('renewalNotes')} error={err('renewalNotes')} maxLength={2000} />
-          </>}
-        </FormSection>
-
-        <FormSection title="Notes">
-          <TextInput label="Notes" wide multiline value={v.notes} onChange={set('notes')} error={err('notes')} maxLength={4000} />
-        </FormSection>
         <div className="form-actions"><Button variant="secondary" onClick={() => nav(-1)}>Cancel</Button><Button disabled={f.busy || !kind} onClick={save}>{isNew ? 'Record item' : 'Save item'}</Button></div>
       </Panel>
     </QueryState>
+  );
+}
+
+/** A closed-by-default group of form fields; the heading says how many are filled, and a field error opens it. */
+function Section({ title, hint, count, total, startOpen, hasError, children }: { title: string; hint?: ReactNode; count: number; total: number; startOpen: boolean; hasError: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  useEffect(() => { if (hasError || startOpen) setOpen(true); }, [hasError, startOpen]);
+  return (
+    <details className="inv-sec" open={open} onToggle={ev => setOpen(ev.currentTarget.open)}>
+      <summary><span className="inv-sec-title">{title}</span>
+        <span className="inv-sec-meta">{total > 0 && count > 0 ? `${count} of ${total} filled` : total > 0 ? 'Empty' : ''}{hint ? <>{total > 0 ? ' · ' : ''}{hint}</> : null}</span></summary>
+      <div className="form-grid">{children}</div>
+    </details>
   );
 }

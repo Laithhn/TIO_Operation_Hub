@@ -5,7 +5,9 @@ import { get } from '../../api';
 import { fmtDate, fmtDateTime, fmtMoney } from '../../format';
 import { useTypes } from '../../hooks';
 import { ActionDialog, type ActionField } from '../../ui/pickers';
-import { Badge, DataTable, DL, PageHead, Panel, Person, QueryState, Restricted, StateMessage, Tabs } from '../../ui/kit';
+import { Badge, DataTable, Menu, PageHead, Panel, Person, QueryState, Restricted, StateMessage, Tabs, type MenuItem } from '../../ui/kit';
+import { FactColumns, FactList, KeyFacts, RecordLayout, SideSection, type Fact } from '../../ui/recordView';
+import './inventory.css';
 import { Button } from '@vitip/web-framework/ui';
 import { AttachmentsWorkspace } from '../attachments/AttachmentsWorkspace';
 import { Changes } from '../common';
@@ -42,107 +44,102 @@ export function InventoryDetail() {
   });
   return (
     <QueryState q={q}>{e && (() => {
-      const hw = e.kind === 'Hardware', sw = e.kind === 'Software', cl = e.kind === 'Cloud', sv = e.kind === 'Service';
+      const hw = e.kind === 'Hardware', sw = e.kind === 'Software', cl = e.kind === 'Cloud';
       const p = e.permissions;
       const open = e.assignments.filter(a => a.open);
       const money = (n?: number) => fmtMoney(n, e.currencyCode);
       const tabs = [
-        { key: 'overview', label: 'Overview' }, { key: 'technical', label: hw ? 'Hardware' : sw ? 'License' : cl ? 'Cloud details' : 'Service details' },
-        { key: 'ownership', label: hw || sw ? `Ownership & assignment${open.length ? ` (${open.length})` : ''}` : 'Ownership' },
+        { key: 'overview', label: 'Details' },
+        ...(hw || sw ? [{ key: 'ownership', label: `${sw ? 'Seats' : 'Assignments'}${e.assignments.length ? ` (${e.assignments.length})` : ''}` }] : []),
         { key: 'renewals', label: `Renewals${e.renewals.length ? ` (${e.renewals.length})` : ''}` }, { key: 'documents', label: 'Documents' }, ...(p.canHistory ? [{ key: 'activity', label: 'Activity' }] : [])
       ];
+      // Redesign (8 Dec 2026): one main action in view, the rest under More; the few facts that matter in one band;
+      // the details split into the item's own facts (main) and people, renewal and cost (side panel). Empty fields are not shown.
+      const primary = p.canReturn && hw && open[0] ? { label: 'Return', run: () => setReturning(open[0].id) }
+        : p.canAssign ? { label: sw ? 'Assign seat' : 'Assign', run: () => setDialog('assign') }
+          : p.canRenew && e.renewalRequired && e.daysLeft != null && e.daysLeft <= 90 ? { label: 'Renew', run: () => setDialog('renew') } : null;
+      const more: MenuItem[] = [
+        { label: sw ? 'Assign seat' : 'Assign', onClick: () => setDialog('assign'), hidden: !p.canAssign || primary?.label.startsWith('Assign') },
+        { label: 'Reassign', onClick: () => setDialog('reassign'), hidden: !p.canReassign },
+        { label: 'Renew', onClick: () => setDialog('renew'), hidden: !p.canRenew || primary?.label === 'Renew' },
+        { label: 'Renewal decision', onClick: () => setDialog('renewal-status'), hidden: !p.canRenew },
+        { label: 'Change status', onClick: () => setDialog('status'), hidden: !p.canEdit },
+        { label: 'Archive', onClick: () => setDialog('archive'), hidden: !p.canArchive, danger: true },
+        { label: 'Restore', onClick: () => setDialog('restore'), hidden: !p.canRestore }
+      ];
+      const location = [t.name(LISTS.country, e.countryCode), t.name(LISTS.branch, e.branchCode)].filter(Boolean).join(' · ');
+      const link = (url?: string) => url ? <a href={url} target="_blank" rel="noreferrer noopener">{url}</a> : null;
+      const urgent = e.renewalRequired && e.daysLeft != null && e.daysLeft <= 30;
+      const keyFacts = [
+        hw ? { label: 'Held by', value: e.holder ?? (e.quantity > 1 ? `${e.quantity} units` : <span className="muted">Nobody</span>), meta: e.holder ? undefined : STATUS_LABEL[e.status] }
+          : sw ? { label: 'Seats in use', value: e.purchasedSeats != null ? `${e.assignedSeats} of ${e.purchasedSeats}` : String(e.assignedSeats), meta: e.availableSeats != null ? `${e.availableSeats} available` : e.licenseModelCode === 'Enterprise' ? 'Unlimited' : undefined, tone: e.availableSeats != null && e.availableSeats <= 0 ? 'bad' as const : undefined }
+            : cl ? { label: 'Host', value: e.hostname || e.serverName || e.serviceType || <span className="muted">Not recorded</span>, meta: t.name(LISTS.environment, e.environmentCode) || undefined }
+              : { label: 'Vendor / provider', value: e.vendor?.name ?? <span className="muted">Not recorded</span> },
+        { label: 'Location', value: location || <span className="muted">Not recorded</span>, meta: e.locationDetails },
+        { label: e.renewalRequired ? (e.noticeDeadline ? 'Cancellation notice by' : 'Next renewal') : hw ? 'Warranty until' : 'Ends', value: (e.renewalRequired ? fmtDate(e.actionDate ?? e.dueDate) : hw ? fmtDate(e.warrantyExpiry) : fmtDate(e.expirationDate)) || <span className="muted">Not recorded</span>,
+          meta: e.renewalRequired && e.daysLeft != null ? daysText(e.daysLeft) : undefined, tone: e.renewalRequired && e.daysLeft != null && e.daysLeft < 0 ? 'bad' as const : urgent ? 'warn' as const : undefined },
+        { label: 'Technical owner', value: e.technicalOwner ? <Person u={e.technicalOwner} /> : e.technicalTeam?.name ?? <span className="muted">None</span>, meta: e.technicalOwner && e.technicalTeam ? e.technicalTeam.name : undefined },
+        ...(!e.financialHidden && e.cost != null ? [{ label: 'Cost', value: money(e.cost), meta: FREQ_LABEL[e.billingFrequency ?? ''] }] : [])
+      ];
+      const technical: Fact[] = (hw ? [
+        ['Manufacturer', e.manufacturer], ['Model', e.model], ['Serial number', e.serialNumber ? <span className="mono">{e.serialNumber}</span> : null], ['Asset tag', e.assetTag],
+        ['Processor', e.processor], ['RAM', e.memory], ['Storage', [e.storageCapacity, e.storageType].filter(Boolean).join(' · ')], ['Operating system', e.operatingSystem],
+        ['Physical condition', e.physicalCondition], ['Warranty expiry', fmtDate(e.warrantyExpiry)]
+      ] : sw ? [
+        ['Publisher', e.publisher], ['License model', t.name(LISTS.licenseModel, e.licenseModelCode)], ['Edition / plan', e.licenseEdition], ['Subscription reference', e.subscriptionReference],
+        ['Purchased seats', e.purchasedSeats != null ? String(e.purchasedSeats) : null], ['Named users', e.namedSeats ? String(e.namedSeats) : null], ['Seats in use without a named user', e.unnamedSeatsInUse ? String(e.unnamedSeatsInUse) : null],
+        ['Available seats', e.availableSeats != null ? <span className={e.availableSeats <= 0 ? 'err' : ''}>{e.availableSeats}</span> : null], ['Admin portal', link(e.portalUrl)]
+      ] : cl ? [
+        ['Service type', e.serviceType], ['Account / subscription', e.accountReference], ['Server name', e.serverName], ['Hostname', e.hostname], ['CPU / vCPU', e.virtualCpu], ['RAM', e.memory],
+        ['Storage', e.storageCapacity], ['Operating system', e.operatingSystem], ['Public IP', e.publicIp], ['Private IP', e.privateIp], ['Region / data center', e.hostingRegion],
+        ['Environment', t.name(LISTS.environment, e.environmentCode)], ['Backup', e.backupStatus], ['Monitoring', e.monitoringStatus], ['Console / portal', link(e.portalUrl)]
+      ] : [
+        ['Service reference', e.serviceReference], ['Service address', link(e.serviceUrl)]
+      ]) as Fact[];
+      const general = present([
+        ['Type', t.name(LISTS.type, e.typeCode)], ['Category', t.name(LISTS.category, e.categoryCode)], ['Criticality', t.name(LISTS.criticality, e.criticalityCode)],
+        ['Quantity', e.quantity > 1 ? String(e.quantity) : null], ['Purchase date', fmtDate(e.purchaseDate)], ['Activation / start', fmtDate(e.activationDate)],
+        ['Expiration / end', fmtDate(e.expirationDate)], ['Contract / proposal', e.contractReference], ['Support reference', e.supportReference], ['Support contact', e.supportContact]
+      ]) as Fact[];
+      const people = present([
+        ['Technical owner', e.technicalOwner ? <Person u={e.technicalOwner} /> : null], ['Technical team', e.technicalTeam ? <Link to={`/teams/${e.technicalTeam.id}`}>{e.technicalTeam.name}</Link> : null],
+        ['Business owner', e.businessOwner ? <><Person u={e.businessOwner} />{e.businessOwnerDepartmentCode && <div className="hint">{t.name(LISTS.department, e.businessOwnerDepartmentCode)}</div>}</> : null],
+        ['Purchased by', e.purchasedBy || e.purchasingDepartmentCode ? <>{e.purchasedBy && <Person u={e.purchasedBy} />}{e.purchasingDepartmentCode && <div className="hint">{t.name(LISTS.department, e.purchasingDepartmentCode)}</div>}</> : null]
+      ]) as Fact[];
+      const servesDepartments = [e.beneficiaryDepartmentCode, ...e.otherBeneficiaryDepartments].filter(Boolean).map(d => t.name(LISTS.department, d)).join(', ');
+      const servesCustomers = [e.beneficiaryClient, ...e.otherBeneficiaryClients].filter(Boolean).map(c => `${c!.code} · ${c!.name}`).join(', ');
+      const links = present([
+        ['Departments', servesDepartments], ['Customers', servesCustomers],
+        ['Product', e.product ? <Link to={`/products/${e.product.id}`}>{e.product.code} · {e.product.name}</Link> : null],
+        ['Project', e.project ? <Link to={`/projects/${e.project.id}`}>{e.project.code} · {e.project.name}</Link> : null],
+        ['Application or service', e.relatedService]
+      ]) as Fact[];
+      const presentTechnical = present(technical as [ReactNode, ReactNode][]) as Fact[];
       return (<>
-        <PageHead title={`${e.ref} · ${e.name}`} crumbs={[{ to: '/inventory', label: 'Inventory' }, { to: `/inventory/${PATH_OF[e.kind]}`, label: KIND_LABEL[e.kind] }, { label: e.ref }]}
+        <PageHead title={e.name} crumbs={[{ to: '/inventory/overview', label: 'Inventory' }, { to: `/inventory/${PATH_OF[e.kind]}`, label: KIND_LABEL[e.kind] }, { label: e.ref }]}
           sub={<>{e.archivedAt ? <Badge tone="neutral">Archived</Badge> : <Badge tone={statusTone(e.status)}>{STATUS_LABEL[e.status] ?? e.status}</Badge>}
-            {' '}{t.name(LISTS.type, e.typeCode)} · {t.name(LISTS.category, e.categoryCode)}
-            {e.holder && <> · held by <b>{e.holder}</b></>}
-            {e.renewalRequired && <> · <Badge tone={renewalTone(e.renewalStatus)}>{RENEWAL_LABEL[e.renewalStatus]}</Badge>{e.actionDate && <> {e.noticeDeadline ? 'notice' : 'renewal'} {daysText(e.daysLeft)}</>}</>}</>}
+            {' '}<span className="mono">{e.ref}</span> · {t.name(LISTS.type, e.typeCode)}
+            {e.renewalRequired && e.renewalStatus !== 'Upcoming' && <> · <Badge tone={renewalTone(e.renewalStatus)}>{RENEWAL_LABEL[e.renewalStatus]}</Badge></>}</>}
           actions={<>
-            {p.canAssign && <Button onClick={() => setDialog('assign')}>{sw ? 'Assign seat' : 'Assign'}</Button>}
-            {p.canReassign && <Button variant="secondary" onClick={() => setDialog('reassign')}>Reassign</Button>}
-            {p.canReturn && hw && open[0] && <Button variant="secondary" onClick={() => setReturning(open[0].id)}>Return</Button>}
-            {p.canRenew && <Button variant="secondary" onClick={() => setDialog('renew')}>Renew</Button>}
-            {p.canRenew && <Button variant="secondary" onClick={() => setDialog('renewal-status')}>Renewal decision</Button>}
-            {p.canEdit && <Button variant="secondary" onClick={() => setDialog('status')}>Change status</Button>}
+            {primary && <Button onClick={primary.run}>{primary.label}</Button>}
             {p.canEdit && <Button asChild variant="secondary"><Link to={`/inventory/${e.id}/edit`}>Edit</Link></Button>}
-            {p.canArchive && <Button variant="secondary" onClick={() => setDialog('archive')}>Archive</Button>}
-            {p.canRestore && <Button variant="secondary" onClick={() => setDialog('restore')}>Restore</Button>}
+            <Menu label="More" items={more} />
           </>} />
         {e.archivedAt && <Panel><StateMessage kind="none">Archived {fmtDateTime(e.archivedAt)}{e.archiveReason ? `: ${e.archiveReason}` : ''}. Restore it to change it.</StateMessage></Panel>}
-        <Tabs tabs={tabs} value={tab} onChange={setTab} />
+        <KeyFacts label="Key facts" items={keyFacts} />
+        <RecordLayout asideLabel="People, renewal and cost" main={<>
+          <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-        {tab === 'overview' && <div className="cols">
-          <Panel title="Item">
-            <DL items={present([
-              ['Inventory ID', <span className="mono">{e.ref}</span>], ['Kind', KIND_LABEL[e.kind]], ['Type', t.name(LISTS.type, e.typeCode)], ['Category', t.name(LISTS.category, e.categoryCode)],
-              ['Status', STATUS_LABEL[e.status]], ['Criticality', t.name(LISTS.criticality, e.criticalityCode)], ['Quantity', e.quantity > 1 || !e.isSerialized ? String(e.quantity) : null],
-              ['Vendor / provider', e.vendor?.name], ['Description', e.description ? <span style={{ whiteSpace: 'pre-wrap' }}>{e.description}</span> : null],
-              ['Purchase date', fmtDate(e.purchaseDate)], ['Activation / start', fmtDate(e.activationDate)], ['Expiration / end', fmtDate(e.expirationDate)],
-              ['Country', t.name(LISTS.country, e.countryCode)], ['Branch', t.name(LISTS.branch, e.branchCode)], ['Location details', e.locationDetails],
-              ['Notes', e.notes ? <span style={{ whiteSpace: 'pre-wrap' }}>{e.notes}</span> : null],
-              ['Recorded', <>{fmtDateTime(e.createdAt)}{e.createdBy ? ` by ${e.createdBy}` : ''}</>], ['Last changed', e.updatedAt ? <>{fmtDateTime(e.updatedAt)}{e.updatedBy ? ` by ${e.updatedBy}` : ''}</> : null]
-            ])} />
-          </Panel>
-          <div>
-            <Panel title="Cost and price">
-              {e.financialHidden ? <Restricted need="Cost and price need the Inventory financial right." />
-                : e.cost == null && e.price == null ? <StateMessage kind="none">No cost or price recorded.</StateMessage>
-                  : <DL items={present([['Cost', money(e.cost)], ['Price', money(e.price)], ['Billing frequency', FREQ_LABEL[e.billingFrequency ?? '']],
-                    ['Note', 'Informational amounts per billing period; not accounting or invoicing.']])} />}
-            </Panel>
-            <Panel title="Renewal">
-              {!e.renewalRequired ? <StateMessage kind="none">Renewal is not tracked for this item.</StateMessage>
-                : <DL items={present([
-                  ['Renewal status', <Badge tone={renewalTone(e.renewalStatus)}>{RENEWAL_LABEL[e.renewalStatus]}</Badge>],
-                  ['Next renewal / due', e.dueDate ? <>{fmtDate(e.dueDate)}{!e.noticeDeadline && e.daysLeft != null && <span className={e.daysLeft < 0 ? 'err' : 'muted'}> · {daysText(e.daysLeft)}</span>}</> : null],
-                  ['Cancellation notice', e.noticeDays ? <>{e.noticeDays} days · by <b>{fmtDate(e.noticeDeadline)}</b>{e.daysLeft != null && <span className={e.daysLeft < 0 ? 'err' : 'muted'}> · {daysText(e.daysLeft)}</span>}</> : null],
-                  ['Renewal frequency', FREQ_LABEL[e.renewalFrequency ?? '']], ['Renews automatically', e.autoRenew ? 'Yes, unless cancelled' : 'No'],
-                  ['Renewal owner', <Person u={e.renewalOwner} gap="Not assigned" />], ['Renewal notes', e.renewalNotes ? <span style={{ whiteSpace: 'pre-wrap' }}>{e.renewalNotes}</span> : null]
-                ])} />}
-            </Panel>
-          </div>
-        </div>}
+          {tab === 'overview' && <Panel>
+            {presentTechnical.length > 0 && <><h3 className="inv-h">{hw ? 'Device' : sw ? 'License' : cl ? 'Cloud service' : 'Service'}</h3><FactColumns columns={2} items={presentTechnical} /></>}
+            {hw && <><h3 className="inv-h">Setup checklist</h3><SetupChecklist done={e.setupSteps} /></>}
+            <h3 className="inv-h">General</h3><FactColumns columns={2} items={general} />
+            {e.description && <><h3 className="inv-h">Description</h3><p className="inv-text">{e.description}</p></>}
+            {e.specifications && <><h3 className="inv-h">Other specifications</h3><p className="inv-text">{e.specifications}</p></>}
+            {e.notes && <><h3 className="inv-h">Notes</h3><p className="inv-text">{e.notes}</p></>}
+          </Panel>}
 
-        {tab === 'technical' && <Panel title={tabs[1].label}>
-          <DL items={present(hw ? [
-            ['Manufacturer', e.manufacturer], ['Model', e.model], ['Serial number', e.serialNumber ? <span className="mono">{e.serialNumber}</span> : null], ['Asset tag', e.assetTag],
-            ['Processor', e.processor], ['RAM', e.memory], ['Storage', [e.storageCapacity, e.storageType].filter(Boolean).join(' · ')], ['Operating system', e.operatingSystem],
-            ['Physical condition', e.physicalCondition], ['Warranty expiry', fmtDate(e.warrantyExpiry)], ['Other specifications', e.specifications],
-            ['Setup checklist', <SetupChecklist done={e.setupSteps} />]
-          ] : sw ? [
-            ['Publisher', e.publisher], ['License model', t.name(LISTS.licenseModel, e.licenseModelCode)], ['Edition / plan', e.licenseEdition], ['Subscription reference', e.subscriptionReference],
-            ['Purchased seats', e.purchasedSeats != null ? String(e.purchasedSeats) : null], ['Named users', String(e.namedSeats)], ['Seats in use without a named user', e.unnamedSeatsInUse ? String(e.unnamedSeatsInUse) : null],
-            ['Seats in use', String(e.assignedSeats)], ['Available seats', e.availableSeats != null ? <span className={e.availableSeats <= 0 ? 'err' : ''}>{e.availableSeats}</span> : e.licenseModelCode === 'Enterprise' ? 'Unlimited (enterprise)' : null],
-            ['Admin portal', e.portalUrl ? <a href={e.portalUrl} target="_blank" rel="noreferrer noopener">{e.portalUrl}</a> : null]
-          ] : cl ? [
-            ['Service type', e.serviceType], ['Account / subscription', e.accountReference], ['Server name', e.serverName], ['Hostname', e.hostname], ['CPU / vCPU', e.virtualCpu], ['RAM', e.memory],
-            ['Storage', e.storageCapacity], ['Operating system', e.operatingSystem], ['Public IP', e.publicIp], ['Private IP', e.privateIp], ['Region / data center', e.hostingRegion],
-            ['Environment', t.name(LISTS.environment, e.environmentCode)], ['Backup', e.backupStatus], ['Monitoring', e.monitoringStatus], ['Contract / proposal', e.contractReference],
-            ['Support reference', e.supportReference], ['Support contact', e.supportContact], ['Other specifications', e.specifications],
-            ['Console / portal', e.portalUrl ? <a href={e.portalUrl} target="_blank" rel="noreferrer noopener">{e.portalUrl}</a> : null]
-          ] : sv ? [
-            ['Service reference', e.serviceReference], ['Contract reference', e.contractReference], ['Service address', e.serviceUrl ? <a href={e.serviceUrl} target="_blank" rel="noreferrer noopener">{e.serviceUrl}</a> : null],
-            ['Support reference', e.supportReference], ['Support contact', e.supportContact]
-          ] : [])} />
-          {e.vendor && <><h3>Vendor</h3><DL items={present([['Name', e.vendor.name], ['Contact', e.vendor.contactPerson], ['E-mail', e.vendor.email], ['Phone', e.vendor.phone],
-            ['Website', e.vendor.website], ['Support portal', e.vendor.supportPortal]])} /></>}
-        </Panel>}
-
-        {tab === 'ownership' && <>
-          <Panel title="Ownership">
-            <DL items={present([
-              ['Purchased by', <Person u={e.purchasedBy} gap="Not recorded" />], ['Purchasing department', t.name(LISTS.department, e.purchasingDepartmentCode)],
-              ['Business owner', <Person u={e.businessOwner} gap="Not recorded" />], ['Business owner department', t.name(LISTS.department, e.businessOwnerDepartmentCode)],
-              ['Beneficiary department', [e.beneficiaryDepartmentCode, ...e.otherBeneficiaryDepartments].filter(Boolean).map(d => t.name(LISTS.department, d)).join(', ')],
-              ['Beneficiary customer', [e.beneficiaryClient, ...e.otherBeneficiaryClients].filter(Boolean).map(c => `${c!.code} · ${c!.name}`).join(', ')],
-              ['Technical owner', <Person u={e.technicalOwner} gap="None" />], ['Technical team', e.technicalTeam ? <Link to={`/teams/${e.technicalTeam.id}`}>{e.technicalTeam.name}</Link> : null],
-              ['Renewal owner', e.renewalOwner ? <Person u={e.renewalOwner} /> : null],
-              ['Related product', e.product ? <Link to={`/products/${e.product.id}`}>{e.product.code} · {e.product.name}</Link> : null],
-              ['Related project', e.project ? <Link to={`/projects/${e.project.id}`}>{e.project.code} · {e.project.name}</Link> : null],
-              ['Related application or service', e.relatedService]
-            ])} />
-          </Panel>
-          {(hw || sw) && <Panel title={sw ? 'Seat assignments' : 'Assignment history'} pad={false}>
+          {tab === 'ownership' && (hw || sw) && <Panel title={sw ? 'Seat assignments' : 'Assignment history'} pad={false}>
             <DataTable rowKey={a => a.id} rows={e.assignments} tools={false} empty="none" emptyMessage={hw && !e.isSerialized ? 'Items tracked by quantity are not assigned to people.' : 'Not assigned yet.'} columns={[
               { key: 'holder', header: 'Holder', render: a => <>{a.holder}{!a.holderIsUser && <div className="hint">Not a hub user</div>}</> },
               { key: 'on', header: 'Assigned', render: a => <>{fmtDate(a.assignedOn)}{a.assignedBy && <div className="hint">by {a.assignedBy}</div>}</> },
@@ -152,8 +149,6 @@ export function InventoryDetail() {
               { key: 'act', header: '', className: 'row-actions', render: a => a.open && p.canReturn ? <Button size="sm" variant="secondary" onClick={() => setReturning(a.id)}>Return</Button> : null }
             ]} />
           </Panel>}
-        </>}
-
         {tab === 'renewals' && <Panel title="Renewal history" pad={false}>
           <DataTable rowKey={r => r.id} rows={e.renewals} tools={false} empty="none" emptyMessage={e.renewalRequired ? 'Not renewed in the hub yet. Use Renew to record a renewal.' : 'Renewal is not tracked for this item.'} columns={[
             { key: 'at', header: 'Renewed', render: r => <>{fmtDateTime(r.renewedAt)}{r.renewedBy && <div className="hint">by {r.renewedBy}</div>}</> },
@@ -170,6 +165,38 @@ export function InventoryDetail() {
 
         {tab === 'documents' && <AttachmentsWorkspace recordType="InventoryItem" recordId={e.id} title="Invoices, contracts, proposals, license certificates and other files" />}
         {tab === 'activity' && <InventoryActivity id={e.id} />}
+        </>} aside={<>
+          <SideSection id="inv-people" title="People">
+            {people.length ? <FactList items={people} /> : <StateMessage kind="none">No owners recorded.</StateMessage>}
+          </SideSection>
+          <SideSection id="inv-renewal" title="Renewal" note={e.renewalRequired ? RENEWAL_LABEL[e.renewalStatus] : 'Not tracked'}>
+            {!e.renewalRequired ? <StateMessage kind="none">Renewal is not tracked for this item.</StateMessage>
+              : <FactList items={present([
+                ['Status', <Badge tone={renewalTone(e.renewalStatus)}>{RENEWAL_LABEL[e.renewalStatus]}</Badge>],
+                ['Renews / ends', e.dueDate ? fmtDate(e.dueDate) : null],
+                ['Cancellation notice', e.noticeDays ? <>{e.noticeDays} days · by <b>{fmtDate(e.noticeDeadline)}</b></> : null],
+                ['Frequency', FREQ_LABEL[e.renewalFrequency ?? '']], ['Renews automatically', e.autoRenew ? 'Yes, unless cancelled' : 'No'],
+                ['Renewal owner', <Person u={e.renewalOwner} gap="Not assigned" />], ['Notes', e.renewalNotes ? <span style={{ whiteSpace: 'pre-wrap' }}>{e.renewalNotes}</span> : null]
+              ]) as Fact[]} />}
+          </SideSection>
+          <SideSection id="inv-cost" title="Cost and price" defaultOpen={false}>
+            {e.financialHidden ? <Restricted need="Cost and price need the Inventory financial right." />
+              : e.cost == null && e.price == null ? <StateMessage kind="none">No cost or price recorded.</StateMessage>
+                : <><FactList items={present([['Cost', money(e.cost)], ['Price', money(e.price)], ['Billing', FREQ_LABEL[e.billingFrequency ?? '']]]) as Fact[]} />
+                  <p className="hint">Informational amounts per billing period; not accounting or invoicing.</p></>}
+          </SideSection>
+          {e.vendor && <SideSection id="inv-vendor" title="Vendor" defaultOpen={false} note={e.vendor.name}>
+            <FactList items={present([['Name', e.vendor.name], ['Contact', e.vendor.contactPerson], ['E-mail', e.vendor.email], ['Phone', e.vendor.phone], ['Website', e.vendor.website], ['Support portal', e.vendor.supportPortal]]) as Fact[]} />
+          </SideSection>}
+          {links.length > 0 && <SideSection id="inv-serves" title="Serves and relates to" defaultOpen={false}>
+            <FactList items={links} />
+          </SideSection>}
+          <SideSection id="inv-record" title="Record" defaultOpen={false}>
+            <FactList items={present([
+              ['Recorded', <>{fmtDateTime(e.createdAt)}{e.createdBy ? ` by ${e.createdBy}` : ''}</>], ['Last changed', e.updatedAt ? <>{fmtDateTime(e.updatedAt)}{e.updatedBy ? ` by ${e.updatedBy}` : ''}</> : null]
+            ]) as Fact[]} />
+          </SideSection>
+        </>} />
 
         {dialog === 'assign' && <ActionDialog title={sw ? 'Assign a seat' : 'Assign'} path={`/inventory/items/${e.id}/assign`} onClose={close} submitLabel="Assign"
           intro={sw ? `${e.availableSeats != null ? `${e.availableSeats} seat${e.availableSeats === 1 ? '' : 's'} available.` : ''}` : 'The item becomes Assigned and the holder is recorded in its history.'}
