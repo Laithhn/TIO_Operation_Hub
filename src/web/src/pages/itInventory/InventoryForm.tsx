@@ -244,11 +244,9 @@ export function InventoryForm() {
         {sec('serves', 'Serves and relates to', ['beneficiaryDepartmentCode', 'otherBeneficiaryDepartments', 'beneficiaryClientId', 'otherBeneficiaryClientIds', 'productId', 'projectId', 'relatedService'], <>
           {deptSelect('beneficiaryDepartmentCode', 'Beneficiary department')}
           <SelectInput label="Beneficiary customer" value={v.beneficiaryClientId} onChange={set('beneficiaryClientId')} options={keep(clients, v.beneficiaryClientId, e?.beneficiaryClient ? `${e.beneficiaryClient.code} · ${e.beneficiaryClient.name}` : undefined)} error={err('beneficiaryClientId')} empty="None" />
-          <fieldset className="field wide flex flex-col gap-1.5">
-            <legend className="font-semibold">Other beneficiary departments</legend>
-            <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))' }}>{departments.filter(d => d.value !== v.beneficiaryDepartmentCode).map(d =>
-              <Checkbox key={d.value} label={d.label} checked={v.otherBeneficiaryDepartments.includes(d.value)} onChange={x => f.set('otherBeneficiaryDepartments', x ? [...v.otherBeneficiaryDepartments, d.value] : v.otherBeneficiaryDepartments.filter(c => c !== d.value))} />)}</div>
-          </fieldset>
+          <SelectInput label="Add another beneficiary department" value="" onChange={x => x && !v.otherBeneficiaryDepartments.includes(x) && f.set('otherBeneficiaryDepartments', [...v.otherBeneficiaryDepartments, x])}
+            options={departments.filter(d => d.value !== v.beneficiaryDepartmentCode && !v.otherBeneficiaryDepartments.includes(d.value))} empty="— Add —" error={err('otherBeneficiaryDepartments')}
+            hint={v.otherBeneficiaryDepartments.length ? <span>{v.otherBeneficiaryDepartments.map(c => <button key={c} type="button" className="chip" onClick={() => f.set('otherBeneficiaryDepartments', v.otherBeneficiaryDepartments.filter(x => x !== c))} aria-label={`Remove ${types.name(LISTS.department, c)}`}>{types.name(LISTS.department, c)} ✕</button>)}</span> : 'Departments are kept under Administration → Configuration.'} />
           <SelectInput label="Add another beneficiary customer" value="" onChange={x => x && !v.otherBeneficiaryClientIds.includes(x) && f.set('otherBeneficiaryClientIds', [...v.otherBeneficiaryClientIds, x])}
             options={clients.filter(c => c.value !== v.beneficiaryClientId && !v.otherBeneficiaryClientIds.includes(c.value))} empty="— Add —" error={err('otherBeneficiaryClientIds')}
             hint={v.otherBeneficiaryClientIds.length ? <span>{v.otherBeneficiaryClientIds.map(c => <button key={c} type="button" className="chip" onClick={() => f.set('otherBeneficiaryClientIds', v.otherBeneficiaryClientIds.filter(x => x !== c))} aria-label={`Remove ${clients.find(o => o.value === c)?.label ?? c}`}>{clients.find(o => o.value === c)?.label ?? `#${c}`} ✕</button>)}</span> : 'For a service shared by several customers.'} />
