@@ -135,6 +135,30 @@ public sealed class AllRightsRoleTests(HubFactory hub) : IClassFixture<HubFactor
         Assert.Equal(HttpStatusCode.NoContent, (await m.Put($"/admin/roles/{allowed.Id}", new { name = row["name"]!.GetValue<string>(), holdsAllRights = false }, Version(row))).Status);
     }
 
+    [Fact]
+    public async Task A135_a_role_older_than_the_rights_model_can_be_deleted_when_nobody_holds_it()
+    {
+        var m = await hub.As(HubFactory.Manager);
+        var name = "Pre-2.48 role " + Guid.NewGuid().ToString("N")[..6];
+        var roleId = await m.Create("/admin/roles", new { name, rights = new[] { "Cases:View" } });
+        // Stand for a role from before 2.48: it still has rows in the retired iam.AppRolePermission table.
+        using (var scope = hub.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HubDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO [iam].[AppRolePermission] ([AppRoleId], [Resource], [Action]) VALUES ({roleId}, N'Cases', N'View'), ({roleId}, N'Cases', N'Edit');");
+        }
+
+        var delete = await m.Send(HttpMethod.Delete, $"/admin/roles/{roleId}", ifMatch: Version(await RoleRow(m, name)));
+        Assert.Equal(HttpStatusCode.NoContent, delete.Status);
+        using (var scope = hub.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HubDbContext>();
+            Assert.False(await db.AppRoles.AnyAsync(r => r.Id == roleId));
+            var legacy = await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM [iam].[AppRolePermission] WHERE [AppRoleId] = {roleId}").SingleAsync();
+            Assert.Equal(0, legacy);
+        }
+    }
+
     /// <summary>An ITD Manager role holding every right and one person holding only it, created once per test database.</summary>
     private async Task<(long RoleId, long UserId)> EnsureItdAsync()
     {

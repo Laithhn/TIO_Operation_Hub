@@ -172,6 +172,21 @@ public class KeycloakRuleTests
     }
 
     [Fact]
+    public void A135_in_Keycloak_mode_an_account_last_signed_in_another_way_counts_as_not_signed_in_yet()
+    {
+        // A password sign-in from before the switch, another directory mode, or an older format: editable, like a new account.
+        Assert.True(UserResolver.NotYetSignedInWithKeycloak("\0forms", "Keycloak"));
+        Assert.True(UserResolver.NotYetSignedInWithKeycloak(UserResolver.EncodeStoredGroups(["Privileged"], "Windows"), "Keycloak"));
+        Assert.True(UserResolver.NotYetSignedInWithKeycloak("v1:[\"Privileged\"]", "Keycloak"));
+        // A Keycloak snapshot is real evidence and is read; one too large to store still blocks the change.
+        Assert.False(UserResolver.NotYetSignedInWithKeycloak(UserResolver.EncodeStoredGroups(["TioHub.User"], "Keycloak"), "Keycloak"));
+        Assert.False(UserResolver.NotYetSignedInWithKeycloak("\0unavailable", "Keycloak"));
+        // Other modes keep their rule: only a fresh directory sign-in suffices.
+        Assert.False(UserResolver.NotYetSignedInWithKeycloak("\0forms", "Windows"));
+        Assert.False(UserResolver.NotYetSignedInWithKeycloak(UserResolver.EncodeStoredGroups(["Privileged"], "Development"), "Windows"));
+    }
+
+    [Fact]
     public void The_content_security_policy_allows_the_realm_and_blob_previews_only_in_keycloak_mode()
     {
         var app = new TioHub.Api.AppOptions();

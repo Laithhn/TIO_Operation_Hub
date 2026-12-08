@@ -165,7 +165,17 @@ public sealed class UserResolver(HubDbContext db, IMemoryCache cache, IOptions<A
     public bool TryGroups(string? value, out string[] groups) => TryGroupsForMode(value, _opt.Mode, out groups);
     public string[] Groups(string? value) => TryGroups(value, out var groups) ? groups : [];
     /// <summary>A stored snapshot that cannot be read blocks a change. An account that never signed in has none, exactly like one being created.</summary>
-    public string[] RequireGroups(string? value) => _opt.IsForms || value is null ? [] : RequireStoredGroups(value, _opt.Mode);
+    public string[] RequireGroups(string? value) => _opt.IsForms || value is null || NotYetSignedInWithKeycloak(value, _opt.Mode) ? [] : RequireStoredGroups(value, _opt.Mode);
+
+    /// <summary>
+    /// A135 (owner decision, 8 Dec 2026): in Keycloak mode an account whose last sign-in was not through Keycloak (a password
+    /// sign-in from before the switch, or an older snapshot format) is treated like one that never signed in: it can be edited
+    /// now and its Keycloak roles apply from its next sign-in. A Keycloak snapshot too large to store still blocks the change.
+    /// </summary>
+    public static bool NotYetSignedInWithKeycloak(string value, string mode) =>
+        string.Equals(mode, "Keycloak", StringComparison.OrdinalIgnoreCase)
+        && value != UnavailableGroupSnapshot
+        && !value.StartsWith(StoredGroupPrefix("Keycloak")!, StringComparison.Ordinal);
     public void MarkFormsSnapshot(User user) { if (_opt.IsForms) user.MappedGroups = FormsGroupSnapshot; }
     public HashSet<string> PrincipalGroups(ClaimsPrincipal principal) => _opt.IsForms ? new(StringComparer.OrdinalIgnoreCase) : GroupNames(principal);
 

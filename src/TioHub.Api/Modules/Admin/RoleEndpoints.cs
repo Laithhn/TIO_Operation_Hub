@@ -91,6 +91,10 @@ public static class RoleEndpoints
             if (mappings > 0) throw new ValidationException("role", $"{mappings} directory group mapping(s) still give {r.Name}. Change those mappings first.");
             db.RoleRights.RemoveRange(await db.RoleRights.Where(p => p.AppRoleId == id).ToListAsync(ct));
             db.AppRoles.Remove(r);
+            // A135: roles older than the 2.48 rights model still have rows in the retired iam.AppRolePermission table, which
+            // nothing reads but whose foreign key blocks the delete. They go with the role, in the request's transaction.
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"IF OBJECT_ID(N'[iam].[AppRolePermission]', N'U') IS NOT NULL DELETE FROM [iam].[AppRolePermission] WHERE [AppRoleId] = {id};", ct);
             await db.SaveChangesAsync(ct);
             UserResolver.InvalidateAll(cache);
             return Results.NoContent();
