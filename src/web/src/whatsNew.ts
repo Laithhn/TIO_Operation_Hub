@@ -1,6 +1,13 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.74.5', date: '8 December 2026', changes: [
+      'Inventory screens are calmer: the lists show the main filters and columns, with the rest under Advanced filters and Columns.',
+      'An inventory item opens with its key facts first, one main action and the other actions under More; the form opens only the sections you need.',
+      'Inventory overview and Renewals are simpler: what needs attention, cost per currency, and one renewals table with a tab per time window.'
+    ]
+  },
+  {
     version: '2.74.4', date: '8 December 2026', changes: [
       'Roles created before the new rights model can now be deleted once nobody holds them.',
       'Administrators can change the roles of people who have not yet signed in with Keycloak.'
