@@ -34,7 +34,6 @@ public static class MenuCatalog
     private static bool Tech(UserContext m) => Biz(m) && m.SeesTechnical;
     private static bool Admin(UserContext m) => m.IsAdministrator;
     private static bool Audit(UserContext m) => m.HasRight(RightKeys.Audit);
-    private static bool AnyArchive(UserContext m) => m.EffectiveRights.Any(k => k.EndsWith(":" + RightKeys.ArchiveRestore, StringComparison.OrdinalIgnoreCase) && m.HasRight(k));
     private static bool Integrations(UserContext m) => Admin(m) && m.HasRight("AdminIntegrations", RightKeys.View);
 
     private static Entry[] Sections(string authMode) =>
@@ -68,7 +67,7 @@ public static class MenuCatalog
                 new("firewall-rules", "Firewall rules", null, "/firewall-rules", Tech)
             ]),
             new("clients-new", "New client", "plus", "/clients/new", Can(RightKeys.Structure, RightKeys.Create)),
-            new("archived-clients", "Archived records", "archive", "/admin/archived", AnyArchive)
+            new("archived-clients", "Archived records", "archive", "/admin/archived")
         ]),
         new("products", "Products", "package", "/products", Biz,
         [
@@ -142,8 +141,8 @@ public static class MenuCatalog
             new("jira-review", "Jira import review", "list", "/admin/integrations/jira/review", Integrations),
             new("jira-conflicts", "Jira conflicts", "triangle-alert", "/admin/integrations/jira/conflicts", Integrations),
             new("jira-monitoring", "Jira sync monitor", "history", "/admin/integrations/jira/monitoring", Integrations),
-            new("admin-audit", "Change history", "history", "/admin/audit", m => Audit(m) || Admin(m)),
-            new("admin-archived", "Archived records", "archive", "/admin/archived", AnyArchive)
+            // A138: Archived records lives under Clients only; a second entry here made Administration open a Clients page.
+            new("admin-audit", "Change history", "history", "/admin/audit", m => Audit(m) || Admin(m))
         ])
     ];
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../hooks';
 import { currentSection, menuLabels, toStaticSession, visibleMenu } from './session';
+import { ARCHIVED_TYPES, canAccessPath, canReadArchived } from '../rights';
 
 const me = {
   id: 7, account: 'demo.lead', displayName: 'Leon Brandt', timeZone: 'Asia/Dubai', roles: ['Engineer'], roleLabels: ['Engineer'],
@@ -54,6 +55,17 @@ describe('visibleMenu (A137: the menu never offers a page the route guard denies
     expect(ids(['Cases:View', 'MyDashboard:View', 'Platform:Administration', 'AdminConfig:View'])).toEqual([
       ['dashboard', '/my-dashboard', 'my-dashboard'], ['cases', '/cases', 'cases-all'], ['admin', '/admin/config', 'admin-config']
     ]);
+  });
+});
+
+describe('Archived records (A138)', () => {
+  it('is offered only for a record type the user may read and restore, and lists only readable types', () => {
+    const user = (rights: string[]) => ({ ...me, rights });
+    expect(canAccessPath(user(['Cases:View', 'Cases:ArchiveRestore']), '/admin/archived')).toBe(false);
+    expect(canAccessPath(user(['Contracts:View']), '/admin/archived')).toBe(false);
+    const contracts = user(['Contracts:View', 'Contracts:ArchiveRestore']);
+    expect(canAccessPath(contracts, '/admin/archived')).toBe(true);
+    expect(ARCHIVED_TYPES.filter(t => canReadArchived(contracts, t))).toEqual(['Contract']);
   });
 });
 

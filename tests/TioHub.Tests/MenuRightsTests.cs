@@ -63,6 +63,22 @@ public class MenuRightsTests
         Assert.Equal("/admin/config", menu["admin"].Route);
     }
 
+    [Fact]
+    public void Administration_with_only_archive_rights_is_not_offered()
+    {
+        // A138 (owner report): Administration opened Clients -> Archived records for a user without administration-area rights.
+        var menu = Sections(User("Contracts:View", "Contracts:ArchiveRestore", "Platform:Administration"));
+        Assert.False(menu.ContainsKey("admin"));
+        Assert.Contains("archived-clients", Entries(menu["clients"]));
+    }
+
+    [Fact]
+    public void Archived_records_needs_a_type_the_user_may_read_and_restore()
+    {
+        var menu = Sections(User("ClientStructure:Access", "ClientStructure:View", "Cases:View", "Cases:ArchiveRestore"));
+        Assert.DoesNotContain("archived-clients", menu.TryGetValue("clients", out var clients) ? Entries(clients) : []);
+    }
+
     [Theory]
     [InlineData("/map", false)]
     [InlineData("/admin/users", false)]

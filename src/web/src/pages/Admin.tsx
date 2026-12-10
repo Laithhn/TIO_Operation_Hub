@@ -1,4 +1,4 @@
-import { hasRight, resourceForRecord, canAudit, isAdministrator } from '../rights';
+import { hasRight, resourceForRecord, canAudit, isAdministrator, ARCHIVED_TYPES, canReadArchived } from '../rights';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -633,7 +633,7 @@ export function AdminArchived() {
   return (
     <>
       <PageHead title="Archived records" sub="Archived records keep their history and links. Restore needs Archive and restore permission for the record type within its scope; client aliases stay reserved." />
-      <div className="toolbar"><SelectInput label="Record type" value={type} onChange={setType} options={['Client', 'Region', 'Project', 'Contract', 'Contact', 'Environment', 'Installation', 'Asset', 'Component'].map(t => ({ value: t, label: t }))} empty="All" /></div>
+      <div className="toolbar"><SelectInput label="Record type" value={type} onChange={setType} options={ARCHIVED_TYPES.filter(t => canReadArchived(me, t)).map(t => ({ value: t, label: t }))} empty="All" /></div>
       <DataTable<Archived> rowKey={a => `${a.recordType}-${a.id}`} rows={q.data} loading={q.isLoading} error={q.error} empty={type ? 'nomatch' : 'none'} columns={[
         { key: 't', header: 'Type', render: a => a.recordType }, { key: 'l', header: 'Record', render: a => a.label }, { key: 'w', header: 'Archived', render: a => fmtDateTime(a.archivedAt) },
         { key: 'r', header: 'Reason', render: a => a.archiveReason }, { key: 'x', header: '', render: a => hasRight(me, resourceForRecord(a.recordType), 'ArchiveRestore') && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setRestore(a)}>Restore</Button> }

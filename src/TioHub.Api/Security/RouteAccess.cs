@@ -60,7 +60,7 @@ public static class RouteAccess
         {
             var sub = At(1);
             if (sub is "" or "access") return me.HasRight("AdminUsers", RightKeys.View) || me.HasRight("AdminRoles", RightKeys.View);
-            if (sub == "archived") return me.EffectiveRights.Any(k => k.EndsWith(":" + RightKeys.ArchiveRestore, StringComparison.OrdinalIgnoreCase) && me.HasRight(k));
+            if (sub == "archived") return RightChecks.CanUseArchive(me);
             if (sub == "products") return me.HasRight(RightKeys.Products, RightKeys.View);
             return AdminAreas.TryGetValue(sub, out var area) && me.HasRight(area, RightKeys.View);
         }

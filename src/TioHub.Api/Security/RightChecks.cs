@@ -18,9 +18,24 @@ public static class RightChecks
         foreach (var resource in resources) me.RequireRight(resource, RightKeys.View);
     }
 
+    /// <summary>The record types the Archived records page lists and restores.</summary>
+    public static readonly string[] ArchivedTypes = [RecordTypes.Client, RecordTypes.Region, RecordTypes.Project, RecordTypes.Contract, RecordTypes.Contact, RecordTypes.Environment, RecordTypes.Installation, RecordTypes.Asset, RecordTypes.Component];
+
+    /// <summary>A138: whether archived records of <paramref name="recordType"/> may be listed: the owning module's View, plus the client sections' rights.</summary>
+    public static bool CanReadArchived(UserContext me, string recordType) =>
+        me.HasRight(RightKeys.ForRecord(recordType), RightKeys.View)
+        && (recordType is not (RecordTypes.Client or RecordTypes.Region) || me.HasRight(RightKeys.Tab(RightKeys.Structure, "structure")))
+        && (recordType != RecordTypes.Contact || me.HasRight(RightKeys.Tab(RightKeys.Structure, "contacts")));
+
+    /// <summary>A138: the Archived records page is offered to a caller who may read and restore at least one of its record types.</summary>
+    public static bool CanUseArchive(UserContext me) =>
+        ArchivedTypes.Any(t => CanReadArchived(me, t) && me.HasRight(RightKeys.ForRecord(t), RightKeys.ArchiveRestore));
+
     /// <summary>Archived rows carry record details and must retain their resource and section boundaries.</summary>
     public static void RequireArchivedRead(UserContext me, string recordType)
     {
+        // A138: "All" lists the types the caller may read; only a caller who may read none of them is refused.
+        if (string.IsNullOrEmpty(recordType) && ArchivedTypes.Any(t => CanReadArchived(me, t))) return;
         RequireViews(me, string.IsNullOrEmpty(recordType) ? BusinessResources : [RightKeys.ForRecord(recordType)]);
         if (string.IsNullOrEmpty(recordType) || recordType is RecordTypes.Client or RecordTypes.Region)
             me.RequireRight(RightKeys.Tab(RightKeys.Structure, "structure"));

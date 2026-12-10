@@ -48,6 +48,16 @@ export function resourceForPath(path: string): string | undefined {
 export const canDeletePath = (me: Me | undefined, path: string) => /^\/admin\/lookups\/\d+$/.test(path)
   ? hasRight(me, 'AdminConfig', 'Delete') : hasRight(me, resourceForPath(path), 'Delete') && (!path.startsWith('/regions/') || hasRight(me, 'tab.ClientStructure.structure', 'Delete')) && (!path.startsWith('/boundaries/') && !path.startsWith('/contacts/') || hasRight(me, 'tab.ClientStructure.contacts', 'Delete'));
 
+/** A138: the record types the Archived records page lists and restores (server: RightChecks.ArchivedTypes). */
+export const ARCHIVED_TYPES = ['Client', 'Region', 'Project', 'Contract', 'Contact', 'Environment', 'Installation', 'Asset', 'Component'];
+const archiveResource: Record<string, string> = { Client: 'ClientStructure', Region: 'ClientStructure', Project: 'Projects', Contract: 'Contracts', Contact: 'OtherOperations',
+  Environment: 'Environments', Installation: 'Installations', Asset: 'Servers', Component: 'Servers' };
+/** A138: archived records of a type may be listed with the owning module's View, plus the client sections' rights (server: RightChecks.CanReadArchived). */
+export const canReadArchived = (me: RightSnapshot | undefined, type: string) => hasRight(me, archiveResource[type], 'View')
+  && (!['Client', 'Region'].includes(type) || canViewTab(me, 'ClientStructure', 'structure')) && (type !== 'Contact' || canViewTab(me, 'ClientStructure', 'contacts'));
+/** A138: the Archived records page is offered when the user may read and restore at least one of its types. */
+export const canUseArchive = (me: RightSnapshot | undefined) => ARCHIVED_TYPES.some(t => canReadArchived(me, t) && hasRight(me, archiveResource[t], 'ArchiveRestore'));
+
 const businessResources = ['ClientStructure', 'Projects', 'Contracts', 'Environments', 'Servers', 'Installations', 'Products', 'Cases', 'Commitments', 'Teams', 'OtherOperations'];
 /** Explicit route requirements. The API independently checks the same registered capabilities before returning data. */
 export function routePermissions(pathname: string): string[] {
@@ -103,7 +113,7 @@ export function canAccessPath(me: Me | undefined, pathname: string, search = '')
   const root = parts[0] ?? '';
   if (root === 'admin') {
     if (!parts[1] || parts[1] === 'access') return hasRight(me, 'AdminUsers', 'View') || hasRight(me, 'AdminRoles', 'View');
-    if (parts[1] === 'archived') return hasAnyAction(me, 'ArchiveRestore');
+    if (parts[1] === 'archived') return canUseArchive(me);
     if (parts[1] === 'products') return hasRight(me, 'Products', 'View');
     const area = adminAreas[parts[1] ?? ''];
     return !!area && hasRight(me, area, 'View');
