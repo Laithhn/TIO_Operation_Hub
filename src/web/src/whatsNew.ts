@@ -1,6 +1,11 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.74.8', date: '10 December 2026', changes: [
+      'Archived records is only under Clients, and its All view lists the record types you may read instead of showing an error.'
+    ]
+  },
+  {
     version: '2.74.7', date: '8 December 2026', changes: [
       'The menu now lists only the pages your rights open, so it no longer offers pages that would show Access denied.'
     ]
