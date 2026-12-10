@@ -92,7 +92,7 @@ export const assignedCount = (rows: RightDefinition[], selection: string[]) => r
 const ACTION_COLUMNS: [string, string][] = [
   ['Access', 'Open'], ['View', 'View'], ['Create', 'Create'], ['Maintain', 'Edit'], ['Coordinate', 'Coordinate'], ['ArchiveRestore', 'Archive'], ['Delete', 'Delete'],
   ['DetailsView', 'Details'], ['HistoryView', 'History'], ['AttachmentsView', 'View files'], ['AttachmentsUpload', 'Upload files'], ['AttachmentsDeleteOwn', 'Delete own files'],
-  ['AttachmentsDelete', 'Delete any file'], ['Download', 'Download'], ['Export', 'Export'], ['Administration', 'Enter'], ['TechnicalDetail', 'Technical detail'], ['Audit', 'Change history']
+  ['AttachmentsDelete', 'Delete any file'], ['Download', 'Download'], ['Export', 'Export'], ['Administration', 'Enter administration'], ['TechnicalDetail', 'Technical detail'], ['Audit', 'Change history']
 ];
 export type RightGridRow = { key: string; label: string; detail?: string; cells: Record<string, RightDefinition> };
 export type RightGridModule = { key: string; label: string; rows: RightDefinition[]; columns: { action: string; label: string }[]; resources: RightGridRow[] };

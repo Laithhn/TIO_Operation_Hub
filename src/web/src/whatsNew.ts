@@ -2,7 +2,8 @@
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
     version: '2.74.8', date: '10 December 2026', changes: [
-      'Archived records is only under Clients, and its All view lists the record types you may read instead of showing an error.'
+      'Archived records is only under Clients, and its All view lists the record types you may read instead of showing an error.',
+      'On a role, the Platform-wide controls column Enter is now called Enter administration.'
     ]
   },
   {
