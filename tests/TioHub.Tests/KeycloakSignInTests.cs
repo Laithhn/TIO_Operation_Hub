@@ -127,6 +127,7 @@ public class KeycloakRuleTests
         Assert.Equal("", kc.AccountPrefix); // production accounts are plain user names (A133)
         Assert.Equal(64, kc.PinnedThumbprint!.Length);
         Assert.False(kc.AllowUntrustedCertificate);
+        Assert.True(kc.RelayThroughHub); // A139
     }
 
     [Fact]
@@ -219,6 +220,7 @@ public sealed class KeycloakFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("ConnectionStrings:TioHub", ConnectionString);
         builder.UseSetting("Auth:Mode", "Keycloak");
         builder.UseSetting("Auth:Keycloak:Authority", TestKeycloak.Issuer);
+        builder.UseSetting("Auth:Keycloak:RelayThroughHub", "false"); // the shipped setting is on (A139, KeycloakRelayTests)
         builder.UseSetting("Auth:Keycloak:AccountPrefix", @"TEST\");
         builder.UseSetting("Auth:BootstrapAdministrators:0", @"TEST\" + Admin);
         builder.UseSetting("Auth:OwnerClaimCodeFile", OwnerClaimFile);

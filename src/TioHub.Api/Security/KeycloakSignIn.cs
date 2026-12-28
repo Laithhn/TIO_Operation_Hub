@@ -44,6 +44,11 @@ public sealed class KeycloakOptions
     /// naming the address) only if it is exactly this one. Allowed in production; update it when Keycloak's certificate is renewed.
     /// </summary>
     public string? CertificateThumbprint { get; set; }
+    /// <summary>
+    /// A139: browsers sign in through the hub's own address and the hub passes the sign-in on to Keycloak, so they never meet
+    /// Keycloak's untrusted certificate. Turn it off once Keycloak has a certificate browsers trust. See <see cref="KeycloakRelayMiddleware"/>.
+    /// </summary>
+    public bool RelayThroughHub { get; set; }
 
     /// <summary>The fingerprint in upper-case hex without separators, or null when none is set.</summary>
     public string? PinnedThumbprint => string.IsNullOrWhiteSpace(CertificateThumbprint) ? null
@@ -63,6 +68,9 @@ public sealed class KeycloakOptions
 
     /// <summary>The Keycloak origin when the browser reaches Keycloak on another origin than the hub (CSP connect-src/frame-src), else null.</summary>
     public string? Origin => Uri.TryCreate(Issuer, UriKind.Absolute, out var u) ? $"{u.Scheme}://{u.Authority}" : null;
+
+    /// <summary>The realm's path, e.g. /realms/ViTIP; the relay serves it at the same path on the hub.</summary>
+    public string RealmPath => new Uri(Issuer).AbsolutePath;
 
     /// <summary>Refuses to start with a configuration that would accept the wrong tokens or none at all.</summary>
     public void Validate(bool development)
@@ -176,10 +184,10 @@ public static class KeycloakAuth
         user is { Length: > 0 and <= 120 } u && !string.IsNullOrWhiteSpace(u) && u.All(c => !char.IsControl(c) && c != '\\');
 
     /// <summary>The framework's runtime settings for Keycloak mode (/env.js). Public values only: the client has no secret.</summary>
-    public static void AddRuntimeSettings(IDictionary<string, string> env, KeycloakOptions kc)
+    public static void AddRuntimeSettings(IDictionary<string, string> env, KeycloakOptions kc, string hubOrigin)
     {
         env["AUTH_MODE"] = "keycloak";
-        env["KEYCLOAK_AUTHORITY"] = kc.Issuer;
+        env["KEYCLOAK_AUTHORITY"] = kc.RelayThroughHub ? hubOrigin + kc.RealmPath : kc.Issuer;
         env["KEYCLOAK_CLIENT_ID"] = kc.ClientId;
         env["AUTH_SILENT_SSO"] = kc.SilentSso ? "true" : "false";
     }

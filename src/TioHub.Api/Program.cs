@@ -188,6 +188,9 @@ if (!env.IsDevelopment() && !env.IsEnvironment("Testing"))
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+// A139: Keycloak's sign-in pages under the hub's address. Before the hub's own headers (they bring their own policy) and sign-in checks.
+if (string.Equals(authMode, "Keycloak", StringComparison.OrdinalIgnoreCase) && config.GetValue<bool>("Auth:Keycloak:RelayThroughHub"))
+    app.UseMiddleware<KeycloakRelayMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseDefaultFiles();
 // index.html is never cached (also when served for a deep link by the fallback below), so an upgrade is picked up at once; hashed assets are cached for a year.
@@ -231,7 +234,7 @@ app.MapGet("/env.js", (HttpContext ctx, Microsoft.Extensions.Options.IOptions<Ap
 {
     var o = appOptions.Value;
     var env = new Dictionary<string, string> { ["MAP_BASE_LAYER"] = "osm" };
-    if (authOptions.Value.IsKeycloak) KeycloakAuth.AddRuntimeSettings(env, authOptions.Value.Keycloak);
+    if (authOptions.Value.IsKeycloak) KeycloakAuth.AddRuntimeSettings(env, authOptions.Value.Keycloak, $"{ctx.Request.Scheme}://{ctx.Request.Host}");
     if (o.SafeMapTileUrl is { } tiles) env["MAP_TILE_URL"] = tiles;
     if (!string.IsNullOrWhiteSpace(o.MapAttribution)) env["MAP_ATTRIBUTION"] = o.MapAttribution;
     ctx.Response.Headers.CacheControl = "no-store";
@@ -286,7 +289,7 @@ namespace TioHub.Api
         {
             var kc = auth is { IsKeycloak: true } ? auth.Keycloak : null;
             var tiles = app.MapTileOrigin is { } t ? " " + t : "";
-            var realm = kc?.Origin is { } r ? " " + r : "";
+            var realm = kc is { RelayThroughHub: false, Origin: { } r } ? " " + r : "";
             var blob = kc is null ? "" : " blob:";
             var frames = kc is null ? "" : $"frame-src 'self' blob:{(kc.SilentSso ? realm : "")}; ";
             return $"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:{blob}{tiles}; font-src 'self'; connect-src 'self'{tiles}{realm}; {frames}frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
