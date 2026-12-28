@@ -291,7 +291,7 @@ public static class EndpointRights
         ["POST /inventory/import/preview"] = Rights("Inventory:Create"),
         ["POST /inventory/import"] = Rights("Inventory:Create").Also("Inventory:Coordinate"),
         ["GET /inventory/vendors"] = Rights("InventorySettings:View"),
-        ["POST /inventory/vendors"] = Rights("InventorySettings:Maintain"),
+        ["POST /inventory/vendors"] = Handler("InventorySettings:Maintain", "Inventory:Create", "Inventory:Maintain").Note("Any one of these rights is enough (A140): a missing vendor can be added while recording an item."),
         ["PUT /inventory/vendors/{id:long}"] = Rights("InventorySettings:Maintain"),
         ["GET /export/{report}"] = Dynamic(DynamicPolicy.ReportExport, "ReportLibrary:Export"),
         ["GET /firewall-rules"] = Rights("OtherOperations:View").Also("Servers:View"),

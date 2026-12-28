@@ -501,7 +501,8 @@ public static class InventoryEndpoints
         });
         g.MapPost("/vendors", async (VendorInput input, HubDbContext db, UserContext me, CancellationToken ct) =>
         {
-            me.RequireRight(RightKeys.InventorySettings, RightKeys.Maintain);
+            // A140: whoever records or edits items may add a missing vendor from the item form; changing one stays with Inventory settings.
+            if (!me.HasRight(RightKeys.Inventory, RightKeys.Create) && !me.HasRight(RightKeys.Inventory, RightKeys.Maintain)) me.RequireRight(RightKeys.InventorySettings, RightKeys.Maintain);
             var v = new InventoryVendor();
             await ApplyVendorAsync(v, input, db, ct);
             db.InventoryVendors.Add(v);
@@ -747,7 +748,10 @@ public static class InventoryEndpoints
         if (fin)
         {
             cost = i.Cost; price = i.Price; frequency = i.BillingFrequency;
-            currency = await lookups.CheckAsync(check, "currencyCode", LookupLists.Currency, i.CurrencyCode, "the currency", old?.CurrencyCode, ct);
+            // A140: the same fixed currencies as contracts and payments. A code recorded before that is kept while it is unchanged.
+            var recorded = Text.Clean(i.CurrencyCode);
+            currency = recorded is not null && recorded == old?.CurrencyCode ? recorded : CurrencyCode.Clean(recorded);
+            if (currency is not null && currency != old?.CurrencyCode && !CurrencyCode.IsValid(currency)) check.Add("currencyCode", CurrencyCode.Message);
             CheckMoney(check, cost, price, currency, frequency);
         }
 
@@ -868,7 +872,8 @@ public static class InventoryEndpoints
         var website = Url(check, "website", i.Website, "the website");
         var portal = Url(check, "supportPortal", i.SupportPortal, "the support portal");
         var name = Text.Clean(i.Name);
-        if (name is not null && await db.InventoryVendors.AnyAsync(x => x.Name == name && x.Id != v.Id, ct)) check.Add("name", "A vendor with this name already exists.");
+        if (name is not null && await db.InventoryVendors.AsNoTracking().FirstOrDefaultAsync(x => x.Name == name && x.Id != v.Id, ct) is { } same)
+            check.Add("name", same.IsActive ? "A vendor with this name already exists." : "A vendor with this name already exists but is inactive. It can be made active under Inventory settings.");
         check.ThrowIfAny();
         v.Name = name!; v.ContactPerson = Text.Clean(i.ContactPerson); v.Email = Text.Clean(i.Email); v.Phone = Text.Clean(i.Phone); v.Website = website; v.SupportPortal = portal;
         v.Notes = Text.Clean(i.Notes); v.IsActive = i.IsActive ?? true;

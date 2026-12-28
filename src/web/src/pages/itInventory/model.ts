@@ -32,7 +32,7 @@ export const WINDOWS = [
 
 /** Configuration lists (Administration → Configuration). */
 export const LISTS = {
-  type: 'InventoryType', category: 'InventoryCategory', country: 'InventoryCountry', branch: 'InventoryBranch', department: 'Department', currency: 'Currency',
+  type: 'InventoryType', category: 'InventoryCategory', country: 'InventoryCountry', branch: 'InventoryBranch', department: 'Department',
   criticality: 'InventoryCriticality', environment: 'InventoryEnvironment', licenseModel: 'LicenseModel', setupStep: 'SetupStep'
 } as const;
 

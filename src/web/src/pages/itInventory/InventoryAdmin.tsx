@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ApiError, get, post, put, upload } from '../../api';
+import { ApiError, get, upload } from '../../api';
 import { fmtDate } from '../../format';
-import { useForm, useRefresh, useRight, useTypes } from '../../hooks';
-import { Badge, Checkbox, DataTable, Dialog, FormError, PageHead, Panel, QueryState, SelectInput, StateMessage, TextInput, useToast } from '../../ui/kit';
+import { useRefresh, useRight, useTypes } from '../../hooks';
+import { Badge, DataTable, FormError, PageHead, Panel, QueryState, SelectInput, StateMessage, useToast } from '../../ui/kit';
 import { Button } from '@vitip/web-framework/ui';
+import { configCrumbs } from '../../configRegistry';
 import { useInventoryOptions } from './InventoryList';
+import { useCanAddVendor, VendorDialog, type Vendor } from './VendorDialog';
 import { LISTS, STATUS_LABEL } from './model';
 
 type PreviewRow = {
@@ -27,6 +29,8 @@ export function InventoryImport() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ created: number; skipped: number; errors: number } | null>(null);
   const [filter, setFilter] = useState('');
+  const canAddVendor = useCanAddVendor();
+  const [newVendor, setNewVendor] = useState<string | null>(null); // the name typed in the vendor list; null = closed
   const [o, setO] = useState({ typeCode: '', categoryCode: 'Laptop', countryCode: '', branchCode: '', purchasingDepartmentCode: '', technicalOwnerUserId: '', technicalTeamId: '', vendorId: '' });
   const hwTypes = t.all(LISTS.type).filter(x => x.category === 'Hardware' && !x.isRetired).map(x => ({ value: x.code, label: x.label }));
   const hwCategories = t.all(LISTS.category).filter(x => x.category === 'Hardware' && !x.isRetired).map(x => ({ value: x.code, label: x.label }));
@@ -51,6 +55,7 @@ export function InventoryImport() {
   const rows = (preview?.rows ?? []).filter(r => !filter || r.action === filter);
   return (
     <>
+      {newVendor !== null && <VendorDialog name={newVendor} onClose={() => setNewVendor(null)} onSaved={x => set('vendorId')(String(x))} />}
       <PageHead title="Import hardware" crumbs={[{ to: '/inventory', label: 'Inventory' }, { label: 'Import' }]}
         sub="Load a hardware register from Excel (.xlsx), such as a laptop list with holder, subsidiary, model, specification, serial, setup checklist, deployment date and remarks. Preview first: nothing is saved until you import." />
       <Panel title="1. Workbook and defaults">
@@ -66,7 +71,8 @@ export function InventoryImport() {
           <SelectInput label="Default country" value={o.countryCode} onChange={set('countryCode')} options={t.options(LISTS.country)} empty="From the sheet" hint="Used when a row has no subsidiary or location." />
           <SelectInput label="Default branch" value={o.branchCode} onChange={set('branchCode')} options={t.options(LISTS.branch)} empty="From the sheet" />
           <SelectInput label="Purchasing department" value={o.purchasingDepartmentCode} onChange={set('purchasingDepartmentCode')} options={t.options(LISTS.department)} empty="Not recorded" />
-          <SelectInput label="Vendor" value={o.vendorId} onChange={set('vendorId')} options={(opts?.vendors ?? []).filter(v => v.isActive).map(v => ({ value: String(v.id), label: v.name }))} empty="None" />
+          <SelectInput label="Vendor" value={o.vendorId} onChange={set('vendorId')} options={(opts?.vendors ?? []).filter(v => v.isActive).map(v => ({ value: String(v.id), label: v.name }))} empty="None"
+            onAdd={canAddVendor ? setNewVendor : undefined} addLabel="vendor" />
           <SelectInput label="Technical owner" value={o.technicalOwnerUserId} onChange={set('technicalOwnerUserId')} options={(opts?.people ?? []).map(p => ({ value: String(p.id), label: p.name }))} empty="None" />
           <SelectInput label="Technical team" value={o.technicalTeamId} onChange={set('technicalTeamId')} options={(opts?.teams ?? []).map(x => ({ value: String(x.id), label: x.name }))} empty="None" />
         </div>
@@ -97,32 +103,29 @@ export function InventoryImport() {
   );
 }
 
-type Vendor = { id: number; name: string; contactPerson?: string; email?: string; phone?: string; website?: string; supportPortal?: string; notes?: string; isActive: boolean; items: number; version: string };
 const CONFIG: { slug: string; title: string; about: string }[] = [
   { slug: 'inventory-types', title: 'Inventory types', about: 'Hardware, Software & Licenses, Cloud Hosting & Infrastructure, Other IT Services — each belongs to a kind.' },
   { slug: 'inventory-categories', title: 'Categories', about: 'Laptop, Server, Microsoft 365, VPS, Internet line… each belongs to a kind.' },
   { slug: 'inventory-countries', title: 'Countries', about: 'Countries where items are located.' },
   { slug: 'inventory-branches', title: 'Branches', about: 'Branches and offices.' },
   { slug: 'departments', title: 'Departments', about: 'Purchasing, owning and beneficiary departments.' },
-  { slug: 'currencies', title: 'Currencies', about: 'Currencies of cost and price.' },
   { slug: 'inventory-criticality', title: 'Criticality', about: 'Business criticality levels.' },
   { slug: 'inventory-environments', title: 'Environments', about: 'Production, UAT, development… for cloud items.' },
   { slug: 'license-models', title: 'License models', about: 'Per user, per device, concurrent, enterprise, subscription…' },
   { slug: 'setup-steps', title: 'Setup checklist steps', about: 'Steps done when preparing a device (EXO migration, O365, VPN, MFA…).' }
 ];
 
-export function InventorySettings() {
+/** A140: the vendors in one place: add, filter and edit. Shown on Inventory → Settings and Administration → Configuration. */
+function VendorsPanel() {
   const canEdit = useRight('InventorySettings', 'Maintain');
-  const canConfig = useRight('AdminConfig', 'View');
+  const canAdd = useCanAddVendor();
   const q = useQuery({ queryKey: ['inventory-vendors'], queryFn: () => get<Vendor[]>('/inventory/vendors') });
-  const [editing, setEditing] = useState<Vendor | 'new' | null>(null);
+  const [editing, setEditing] = useState<Vendor | null>(null);
+  const [adding, setAdding] = useState(false);
   return (
     <>
-      <PageHead title="Inventory settings" crumbs={[{ to: '/inventory', label: 'Inventory' }, { label: 'Settings' }]}
-        sub="Vendors and providers are kept here. Choice lists are configuration lists under Administration → Configuration; renewal reminder days are an administration setting (Inventory.ReminderDays)."
-        actions={canEdit && <Button onClick={() => setEditing('new')}>+ New vendor</Button>} />
       <QueryState q={q}>
-        <Panel title="Vendors and providers" pad={false}>
+        <Panel title="Vendors and providers" pad={false} actions={canAdd && <Button size="sm" onClick={() => setAdding(true)}>+ New vendor</Button>}>
           <DataTable<Vendor> rowKey={v => v.id} rows={q.data} empty="none" emptyMessage="No vendors recorded yet." columns={[
             { key: 'name', header: 'Vendor', priority: 'primary', render: v => <><b>{v.name}</b>{!v.isActive && <> <Badge tone="neutral">Inactive</Badge></>}</> },
             { key: 'contact', header: 'Contact', render: v => [v.contactPerson, v.email, v.phone].filter(Boolean).join(' · ') },
@@ -132,40 +135,33 @@ export function InventorySettings() {
           ]} />
         </Panel>
       </QueryState>
-      <Panel title="Configuration lists">
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">{CONFIG.map(c => <li key={c.slug}>{canConfig ? <Link to={`/admin/config/${c.slug}`}><b>{c.title}</b></Link> : <b>{c.title}</b>}<div className="hint">{c.about}</div></li>)}</ul>
-        {!canConfig && <p className="hint">Changing these lists needs the administration configuration right.</p>}
-      </Panel>
-      {editing && <VendorDialog vendor={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {(editing || adding) && <VendorDialog vendor={editing} onClose={() => { setEditing(null); setAdding(false); }} />}
     </>
   );
 }
 
-function VendorDialog({ vendor, onClose }: { vendor: Vendor | null; onClose: () => void }) {
-  const toast = useToast();
-  const refresh = useRefresh();
-  const f = useForm({ name: vendor?.name ?? '', contactPerson: vendor?.contactPerson ?? '', email: vendor?.email ?? '', phone: vendor?.phone ?? '', website: vendor?.website ?? '',
-    supportPortal: vendor?.supportPortal ?? '', notes: vendor?.notes ?? '', isActive: vendor?.isActive ?? true });
-  const v = f.values;
-  const save = async () => {
-    const body = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' ? x.trim() || null : x]));
-    const ok = await f.submit(async () => { if (vendor) await put(`/inventory/vendors/${vendor.id}`, body, vendor.version); else await post('/inventory/vendors', body); return true; });
-    if (ok) { toast(vendor ? 'Vendor saved.' : 'Vendor added.'); await refresh(); onClose(); }
-  };
+/** Administration → Configuration → Inventory → Vendors and providers. */
+export function InventoryVendorsConfig() {
   return (
-    <Dialog title={vendor ? `Edit ${vendor.name}` : 'New vendor'} onClose={onClose}>
-      <FormError error={f.error} />
-      <div className="form-grid">
-        <TextInput label="Name" required value={v.name} onChange={x => f.set('name', x)} error={f.fieldError('name')} maxLength={150} />
-        <TextInput label="Contact person" value={v.contactPerson} onChange={x => f.set('contactPerson', x)} error={f.fieldError('contactPerson')} maxLength={150} />
-        <TextInput label="E-mail" value={v.email} onChange={x => f.set('email', x)} error={f.fieldError('email')} maxLength={200} />
-        <TextInput label="Phone" value={v.phone} onChange={x => f.set('phone', x)} error={f.fieldError('phone')} maxLength={50} />
-        <TextInput label="Website" value={v.website} onChange={x => f.set('website', x)} error={f.fieldError('website')} maxLength={500} placeholder="https://" />
-        <TextInput label="Support portal" value={v.supportPortal} onChange={x => f.set('supportPortal', x)} error={f.fieldError('supportPortal')} maxLength={500} placeholder="https://" />
-        <TextInput label="Notes" wide multiline value={v.notes} onChange={x => f.set('notes', x)} error={f.fieldError('notes')} maxLength={2000} />
-        <Checkbox label="Active (can be chosen on new items)" checked={v.isActive} onChange={x => f.set('isActive', x)} />
-      </div>
-      <div className="form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={f.busy} onClick={save}>Save</Button></div>
-    </Dialog>
+    <>
+      <PageHead title="Vendors and providers" crumbs={configCrumbs('inventory-vendors')}
+        sub="Companies that supply inventory items and services. Only the name is needed. A vendor can also be added from the Vendor / provider list while recording an item." />
+      <VendorsPanel />
+    </>
+  );
+}
+
+export function InventorySettings() {
+  const canConfig = useRight('AdminConfig', 'View');
+  return (
+    <>
+      <PageHead title="Inventory settings" crumbs={[{ to: '/inventory', label: 'Inventory' }, { label: 'Settings' }]}
+        sub="Vendors and providers are kept here. Choice lists are configuration lists under Administration → Configuration; renewal reminder days are an administration setting (Inventory.ReminderDays)." />
+      <VendorsPanel />
+      <Panel title="Configuration lists">
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">{CONFIG.map(c => <li key={c.slug}>{canConfig ? <Link to={`/admin/config/${c.slug}`}><b>{c.title}</b></Link> : <b>{c.title}</b>}<div className="hint">{c.about}</div></li>)}</ul>
+        {!canConfig && <p className="hint">Changing these lists needs the administration configuration right.</p>}
+      </Panel>
+    </>
   );
 }

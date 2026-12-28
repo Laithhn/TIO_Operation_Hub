@@ -158,6 +158,18 @@ public class AC130_Inventory(HubFactory hub) : Scenario(hub)
         Assert.Equal(HttpStatusCode.OK, (await settings.Get("/inventory/vendors")).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await settings.Post("/inventory/vendors", new { name = U("Vendor") })).Status);
 
+        // A140: whoever records or edits items may add a missing vendor, but changing vendors stays with Inventory settings.
+        foreach (var right in new[] { "Inventory:Create", "Inventory:Maintain" })
+        {
+            var recorder = await Person("Inventory:View", "Inventory:DetailsView", right);
+            var vendorName = U("Vendor");
+            var added = await recorder.Post("/inventory/vendors", new { name = vendorName });
+            Assert.Equal(HttpStatusCode.Created, added.Status);
+            Assert.NotNull((await recorder.Post("/inventory/vendors", new { name = vendorName })).Error("name"));
+            Assert.Equal(HttpStatusCode.Forbidden, (await recorder.Put($"/inventory/vendors/{added.Body!["id"]!.GetValue<long>()}", new { name = U("Vendor") }, "AAAAAAAAAAA=")).Status);
+        }
+        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.Post("/inventory/vendors", new { name = U("Vendor") })).Status);
+
         // An editor without the financial right keeps the recorded amounts when saving.
         var editor = await Person("Inventory:View", "Inventory:DetailsView", "Inventory:Maintain");
         var version = await editor.Version($"/inventory/items/{id}");
@@ -165,6 +177,25 @@ public class AC130_Inventory(HubFactory hub) : Scenario(hub)
         var after = (await m.Get($"/inventory/items/{id}")).Body!;
         Assert.Equal("Renamed laptop", after["name"]!.GetValue<string>());
         Assert.Equal(4200m, after["cost"]!.GetValue<decimal>());
+    }
+
+    [Fact]
+    public async Task Currencies_are_fixed_like_payments_and_not_configurable()
+    {
+        var m = await Hub.As(HubFactory.Manager);
+        // Any three-letter code, as on contracts, without a configuration list.
+        var id = await m.Create("/inventory/items", Laptop(U("SN"), new { currencyCode = "omr" }));
+        Assert.Equal("OMR", (await m.Get($"/inventory/items/{id}")).Body!["currencyCode"]!.GetValue<string>());
+        Assert.NotNull((await m.Post("/inventory/items", Laptop(U("SN"), new { currencyCode = "Dirham" }))).Error("currencyCode"));
+        Assert.NotNull((await m.Post("/admin/lookups", new { listName = "Currency", label = "Omani rial" })).Error("listName"));
+        Assert.Equal(HttpStatusCode.NotFound, (await m.Get("/admin/lookups/Currency/usage")).Status);
+
+        // A value of the former configurable list stays valid on its own record until it is changed.
+        using (var scope = Hub.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<HubDbContext>().InventoryItems.Where(x => x.Id == id).ExecuteUpdateAsync(x => x.SetProperty(i => i.CurrencyCode, "OldCode"));
+        var serial = (await m.Get($"/inventory/items/{id}")).Body!["serialNumber"]!.GetValue<string>();
+        var version = await m.Version($"/inventory/items/{id}");
+        Assert.Equal(HttpStatusCode.NoContent, (await m.Put($"/inventory/items/{id}", Laptop(serial, new { currencyCode = "OldCode" }), version)).Status);
     }
 
     [Fact]

@@ -55,6 +55,7 @@ const InventoryItemList = page(() => import('./pages/itInventory/InventoryList')
 const InventoryItemForm = page(() => import('./pages/itInventory/InventoryForm'), 'InventoryForm');
 const InventoryItemDetail = page(() => import('./pages/itInventory/InventoryDetail'), 'InventoryDetail');
 const InventoryImport = page(() => import('./pages/itInventory/InventoryAdmin'), 'InventoryImport');
+const InventoryVendorsConfig = page(() => import('./pages/itInventory/InventoryAdmin'), 'InventoryVendorsConfig');
 const InventorySettings = page(() => import('./pages/itInventory/InventoryAdmin'), 'InventorySettings');
 const NotesWorkspace = page(() => import('./pages/Notes'), 'NotesWorkspace');
 const ConfigHome = page(() => import('./pages/Configuration'), 'ConfigHome');
@@ -264,6 +265,7 @@ export const hubRoutes: RouteObject[] = [
       // A34: one page per configuration list; the old single page and the zones link point to it.
       { path: 'admin/config', element: <AdminRoute><ConfigHome /></AdminRoute> },
       { path: 'admin/config/category/:category', element: <AdminRoute><ConfigCategoryPage /></AdminRoute> },
+      { path: 'admin/config/inventory-vendors', element: <AdminRoute><InventoryVendorsConfig /></AdminRoute> },
       { path: 'admin/config/:slug', element: <AdminRoute><ConfigListPage /></AdminRoute> },
       { path: 'admin/reference', element: <Navigate to="/admin/config" replace /> },
       { path: 'admin/network-zones', element: <Navigate to="/admin/config/network-zones" replace /> },

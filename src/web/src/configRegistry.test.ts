@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Me } from './hooks';
 import { CONFIG_LISTS, CONFIG_PAGES, configAt, configCrumbs, configTree, searchConfig } from './configRegistry';
 
-const admin = { rights: ['Platform:Administration', 'AdminConfig:View'] } as unknown as Me;
+const admin = { rights: ['Platform:Administration', 'AdminConfig:View', 'Inventory:View', 'InventorySettings:View'] } as unknown as Me;
 const engineer = { rights: [] } as unknown as Me;
 // Server LookupLists.All (src/TioHub.Api/Modules/Admin/AdminEntities.cs): every list must have a page.
 const SERVER_LISTS = ['ComponentRole', 'AssetRole', 'NetworkZone', 'ProjectPhase', 'BoundaryArea', 'OsFamily', 'PriorityGuidance', 'EnvironmentType', 'AssetType',
   'ContractType', 'CaseType', 'TeamRole', 'EscalationChannel', 'TeamMemberRole', 'ConditionLabel', 'CaseStatusLabel', 'OrganizationRelationshipType',
   'PaymentWorkStatus', 'PaymentClientApproval',
   // A130: IT inventory.
-  'InventoryType', 'InventoryCategory', 'InventoryCountry', 'InventoryBranch', 'Department', 'Currency', 'InventoryCriticality', 'InventoryEnvironment', 'LicenseModel', 'SetupStep'];
+  'InventoryType', 'InventoryCategory', 'InventoryCountry', 'InventoryBranch', 'Department', 'InventoryCriticality', 'InventoryEnvironment', 'LicenseModel', 'SetupStep'];
 
 describe('configuration registry', () => {
   it('gives every server lookup list a page', () => {
@@ -25,7 +25,7 @@ describe('configuration registry', () => {
       ['Products & Installations', ['Component roles']],
       ['Contracts & Tickets', ['Contract types', 'Ticket types', 'Ticket statuses', 'Escalation channels', 'Priority guidance', 'Payment milestone work statuses', 'Payment milestone client approvals']],
       ['Teams', ['Team member roles']],
-      ['Inventory', ['Inventory types', 'Inventory categories', 'Inventory countries', 'Inventory branches', 'Departments', 'Currencies', 'Inventory criticality', 'Cloud environments', 'License models', 'Device setup steps']],
+      ['Inventory', ['Vendors and providers', 'Inventory types', 'Inventory categories', 'Inventory countries', 'Inventory branches', 'Departments', 'Inventory criticality', 'Cloud environments', 'License models', 'Device setup steps']],
       ['System', ['Review policies', 'Jira instances', 'Settings']]
     ]);
   });

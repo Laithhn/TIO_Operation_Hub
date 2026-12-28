@@ -1,4 +1,4 @@
-import { isAdministrator } from './rights';
+import { hasRight, isAdministrator } from './rights';
 import type { Me } from './hooks';
 
 // Administration → Configuration (A34): the one registry of configuration pages. The sidebar tree, its search,
@@ -93,8 +93,6 @@ export const CONFIG_LISTS: ConfigList[] = [
     about: 'Branches and offices. A branch code that is also a country code (AE, SA…) sets both when importing a subsidiary column.' },
   { slug: 'departments', list: 'Department', group: 'Inventory', title: 'Departments', usedBy: 'inventory items (purchasing, business owner and beneficiary departments)',
     about: 'Departments that buy, own or benefit from IT assets and services.' },
-  { slug: 'currencies', list: 'Currency', group: 'Inventory', title: 'Currencies', usedBy: 'inventory cost and price',
-    about: 'Currencies of inventory cost and price. Amounts in different currencies are never added together.' },
   { slug: 'inventory-criticality', list: 'InventoryCriticality', group: 'Inventory', title: 'Inventory criticality', usedBy: 'inventory items',
     about: 'How critical an asset or service is to the business.' },
   { slug: 'inventory-environments', list: 'InventoryEnvironment', group: 'Inventory', title: 'Cloud environments', usedBy: 'cloud and hosting items',
@@ -126,7 +124,7 @@ export const CONFIG_CATEGORIES: ConfigCategory[] = [
   { id: 'products-installations', name: 'Products & Installations', icon: 'app', order: 3, description: 'Roles of the components of an installation.' },
   { id: 'contracts-cases', name: 'Contracts & Tickets', icon: 'case', order: 4, description: 'Contract and ticket types, statuses, escalation channels, priorities and payment milestone values.' },
   { id: 'teams', name: 'Teams', icon: 'team', order: 5, description: 'Roles of the members of internal teams.' },
-  { id: 'inventory', name: 'Inventory', icon: 'server', order: 6, description: 'Inventory types, categories, locations, departments, currencies, license models and setup steps.' },
+  { id: 'inventory', name: 'Inventory', icon: 'server', order: 6, description: 'Inventory types, categories, vendors, locations, departments, license models and setup steps.' },
   { id: 'system', name: 'System', icon: 'admin', order: 7, description: 'Review policies, Jira instances and application settings.' }
 ];
 
@@ -158,7 +156,6 @@ const LIST_PLACES: Record<string, { category: ConfigCategoryId; order: number; d
   'inventory-countries': { category: 'inventory', order: 3, description: 'Countries where inventory is located.' },
   'inventory-branches': { category: 'inventory', order: 4, description: 'Branches and offices.' },
   'departments': { category: 'inventory', order: 5, description: 'Purchasing, owning and beneficiary departments.' },
-  'currencies': { category: 'inventory', order: 6, description: 'Currencies of inventory cost and price.' },
   'inventory-criticality': { category: 'inventory', order: 7, description: 'Business criticality of assets and services.' },
   'inventory-environments': { category: 'inventory', order: 8, description: 'Environments of cloud and hosting items.' },
   'license-models': { category: 'inventory', order: 9, description: 'How licenses are counted.' },
@@ -171,6 +168,8 @@ export const CONFIG_PAGES: ConfigPage[] = [
     const at = LIST_PLACES[c.slug] ?? { category: 'system' as const, order: 50, description: c.about };
     return { id: c.slug, name: c.title, route: `${CONFIG_HOME}/${c.slug}`, kind: c.labelOnly ? 'labels' : 'editable', visible: admin, list: c.list, ...at };
   }),
+  { id: 'inventory-vendors', name: 'Vendors and providers', category: 'inventory', route: `${CONFIG_HOME}/inventory-vendors`, kind: 'editable', order: 0,
+    visible: m => admin(m) && hasRight(m, 'InventorySettings', 'View'), description: 'Companies that supply inventory items and services.' },
   { id: 'review-policies', name: 'Review policies', category: 'system', route: '/admin/policies', kind: 'system', order: 1, visible: admin,
     description: 'How often records must be reviewed before they show as stale.' },
   { id: 'jira-instances', name: 'Jira instances', category: 'system', route: '/admin/jira', kind: 'system', order: 2, visible: admin,

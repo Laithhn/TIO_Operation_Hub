@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Checkbox as FrameworkCheckbox, inputVariants } from '@vitip/web-framework/ui';
 import { cn } from '@vitip/web-framework/lib';
 
@@ -39,14 +39,24 @@ export function TextField({ label, value, onChange, required, error, hint, wide,
 }
 
 export type Option = { value: string; label: string };
-export function SelectField({ label, value, onChange, options, required, error, hint, wide, empty = '— Select —', disabled }: {
+export function SelectField({ label, value, onChange, options, required, error, hint, wide, empty = '— Select —', disabled, onAdd, addLabel }: {
   label: ReactNode; value: string | number | null | undefined; onChange: (v: string) => void; options: Option[]; required?: boolean; error?: string; hint?: ReactNode;
   wide?: boolean; empty?: string | null; disabled?: boolean;
+  /** Adds an "Add new …" entry to the searchable list (ui/SelectSearch.tsx); called with the text typed there. */
+  onAdd?: (typed: string) => void; addLabel?: string;
 }) {
+  const el = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    const s = el.current;
+    if (!s || !onAdd) return;
+    const add = (e: Event) => onAdd((e as CustomEvent<string>).detail);
+    s.addEventListener('hub-select-add', add);
+    return () => s.removeEventListener('hub-select-add', add);
+  }, [onAdd]);
   return (
     <FormRow label={label} required={required} error={error} hint={hint} wide={wide}>
       {(id, d) => (
-        <select id={id} className={controlClass()} value={value ?? ''} onChange={e => onChange(e.target.value)} aria-describedby={d} aria-invalid={!!error} required={required} disabled={disabled}>
+        <select ref={el} id={id} data-add-label={onAdd ? addLabel ?? 'entry' : undefined} className={controlClass()} value={value ?? ''} onChange={e => onChange(e.target.value)} aria-describedby={d} aria-invalid={!!error} required={required} disabled={disabled}>
           {empty !== null && <option value="">{empty}</option>}
           {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>

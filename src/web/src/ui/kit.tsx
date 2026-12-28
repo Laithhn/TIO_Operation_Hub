@@ -726,7 +726,7 @@ export function TextInput({ label: l, ...rest }: {
 export type Option = { value: string; label: string };
 export function SelectInput({ label: l, ...rest }: {
   label: ReactNode; value: string | number | null | undefined; onChange: (v: string) => void; options: Option[]; required?: boolean; error?: string; hint?: ReactNode;
-  wide?: boolean; empty?: string | null; disabled?: boolean;
+  wide?: boolean; empty?: string | null; disabled?: boolean; onAdd?: (typed: string) => void; addLabel?: string;
 }) {
   return <SelectField label={l} {...rest} />;
 }

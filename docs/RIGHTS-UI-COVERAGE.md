@@ -128,7 +128,7 @@ All record screens also depend on data scope (client, project or team). A record
 | `/inventory/renewals` | Renewals board | `Inventory:View` | Links to items |
 | `/inventory/reports` | 16 inventory reports | `Inventory:View` | **Export** needs `Inventory:Export` (audited) |
 | `/inventory/import` | Laptop register import | `Inventory:Create` | Import with holders also needs `Inventory:Coordinate` (server) |
-| `/inventory/settings` | Vendors and links to the inventory lists | `InventorySettings:View` | Add / edit vendors needs `InventorySettings:Maintain`; list links need `AdminConfig:View` |
+| `/inventory/settings` | Vendors and links to the inventory lists | `InventorySettings:View` | Editing vendors needs `InventorySettings:Maintain`; adding also works with `Inventory:Create` or `Inventory:Maintain`, here and in the item form's Vendor / provider list (A140); list links need `AdminConfig:View` |
 
 ## Background work
 

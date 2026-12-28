@@ -52,7 +52,6 @@ public static class LookupLists
     public const string InventoryCountry = "InventoryCountry";
     public const string InventoryBranch = "InventoryBranch";
     public const string Department = "Department";
-    public const string Currency = "Currency";
     public const string InventoryCriticality = "InventoryCriticality";
     public const string InventoryEnvironment = "InventoryEnvironment";
     public const string LicenseModel = "LicenseModel";
@@ -61,7 +60,7 @@ public static class LookupLists
     public static bool IsFixedWorkflowLabel(string? list) => list is ConditionLabel;
 
     public static readonly string[] All = [ComponentRole, AssetRole, NetworkZone, ProjectPhase, BoundaryArea, OsFamily, PriorityGuidance, EnvironmentType, AssetType, ContractType, CaseType, TeamRole, EscalationChannel, TeamMemberRole, ConditionLabel, CaseStatusLabel, OrganizationRelationshipType,
-        PaymentWorkStatus, PaymentClientApproval, InventoryType, InventoryCategory, InventoryCountry, InventoryBranch, Department, Currency, InventoryCriticality, InventoryEnvironment, LicenseModel, SetupStep];
+        PaymentWorkStatus, PaymentClientApproval, InventoryType, InventoryCategory, InventoryCountry, InventoryBranch, Department, InventoryCriticality, InventoryEnvironment, LicenseModel, SetupStep];
 
     /// <summary>The category enum of each type list.</summary>
     public static readonly Dictionary<string, Type> Categories = new()

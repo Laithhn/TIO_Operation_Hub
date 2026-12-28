@@ -424,9 +424,9 @@ public static class ContractEndpoints
             resolved.Add(await PaymentMilestones.CheckAsync(check, $"payments[{n}]", $"Payment row {n + 1}", x, existing, lookups, ct));
         }
         if (payments.Sum(x => x.Percentage ?? 0) > 100) check.Add("payments", "The payment percentages add up to more than 100 %.");
-        var currency = Text.Clean(i.Currency)?.ToUpperInvariant();
+        var currency = CurrencyCode.Clean(i.Currency);
         if (penalties is { Count: > 0 } && currency is null) check.Add("currency", "Select the contract currency before adding penalty clauses.");
-        if (currency is not null && !System.Text.RegularExpressions.Regex.IsMatch(currency, "^[A-Z]{3}$")) check.Add("currency", "Select the currency (a three-letter code such as AED or USD).");
+        if (currency is not null && !CurrencyCode.IsValid(currency)) check.Add("currency", CurrencyCode.Message);
         if (currency is null && (fees.Any(x => x.UnitPrice is not null) || payments.Any(x => x.Amount is not null))) check.Add("currency", "Select the currency of the amounts.");
         check.ThrowIfAny();
 

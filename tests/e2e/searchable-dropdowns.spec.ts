@@ -62,3 +62,48 @@ test.describe('Searchable dropdowns (A118)', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click();
   });
 });
+
+test.describe('Inventory vendors and currencies (A140)', () => {
+  test('a missing vendor is added from the dropdown and selected; currencies are the fixed list', async ({ page }) => {
+    const name = `Fictional supplier ${Date.now()}`;
+    await page.goto('/inventory/items/new?kind=Hardware');
+    await page.getByRole('textbox', { name: 'Asset name' }).fill('Unsaved laptop');
+    const vendor = page.getByRole('combobox', { name: 'Vendor / provider' });
+    await vendor.click();
+    await expect(list(page).getByRole('option').last()).toHaveText('+ Add new vendor…');
+    const filter = list(page).getByRole('combobox', { name: 'Filter the list' });
+    await filter.fill(name);
+    await expect(list(page).getByRole('option')).toHaveText([`+ Add “${name}” as a new vendor`]);
+    await filter.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'New vendor' });
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue(name);
+    await page.screenshot({ path: 'test-results/a140-new-vendor.png' });
+    await dialog.getByRole('button', { name: 'Add vendor' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(vendor.locator('option:checked')).toHaveText(name);
+    // The rest of the form is kept.
+    await expect(page.getByRole('textbox', { name: 'Asset name' })).toHaveValue('Unsaved laptop');
+    // A name that is already there is not offered again.
+    await vendor.click();
+    await filter.fill(name);
+    await expect(list(page).getByRole('option')).toHaveText([name]);
+    await page.keyboard.press('Escape');
+
+    await page.locator('summary', { hasText: 'Cost and price' }).click();
+    const currency = page.getByRole('combobox', { name: 'Currency' });
+    await expect(currency.locator('option[value="OMR"]')).toHaveCount(1);
+  });
+
+  test('vendors are managed under Configuration, where currencies no longer are', async ({ page }) => {
+    await page.goto('/admin/config/category/inventory');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Currencies', exact: true })).toHaveCount(0);
+    await page.getByRole('main').getByRole('link', { name: 'Vendors and providers', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Vendors and providers' })).toBeVisible();
+    const name = `Fictional provider ${Date.now()}`;
+    await page.getByRole('button', { name: '+ New vendor' }).click();
+    await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill(name);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main').getByText(name)).toBeVisible();
+    await page.screenshot({ path: 'test-results/a140-vendors.png' });
+  });
+});

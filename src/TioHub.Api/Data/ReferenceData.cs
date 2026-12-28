@@ -51,7 +51,6 @@ public static class ReferenceData
         [LookupLists.InventoryBranch] = [("AE", "UAE Branch", null), ("SA", "KSA Branch", null), ("JO", "Jordan Branch", null), ("EG", "Egypt Branch", null),
             ("MA", "Morocco Branch", null), ("RW", "Rwanda Branch", null), ("HeadOffice", "Head Office", null), ("Remote", "Remote", null), ("Other", "Other", null)],
         [LookupLists.Department] = [("SoftwareOperations", "Software Operations", null), ("ServiceDepartment", "Service Department", null), ("IT", "IT", null), ("Finance", "Finance", null), ("Other", "Other", null)],
-        [LookupLists.Currency] = [("AED", "AED", null), ("SAR", "SAR", null), ("USD", "USD", null), ("EUR", "EUR", null), ("GBP", "GBP", null), ("JOD", "JOD", null), ("EGP", "EGP", null)],
         [LookupLists.InventoryCriticality] = [("Low", "Low", null), ("Medium", "Medium", null), ("High", "High", null), ("Critical", "Critical", null)],
         [LookupLists.InventoryEnvironment] = [("Production", "Production", null), ("UAT", "UAT", null), ("Development", "Development", null), ("Testing", "Testing", null),
             ("DisasterRecovery", "Disaster Recovery", null), ("Other", "Other", null)],

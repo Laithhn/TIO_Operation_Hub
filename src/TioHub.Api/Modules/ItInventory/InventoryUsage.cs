@@ -10,7 +10,7 @@ public static class InventoryUsage
     public static readonly string[] Lists =
     [
         LookupLists.InventoryType, LookupLists.InventoryCategory, LookupLists.InventoryCountry, LookupLists.InventoryBranch, LookupLists.Department,
-        LookupLists.Currency, LookupLists.InventoryCriticality, LookupLists.InventoryEnvironment, LookupLists.LicenseModel, LookupLists.SetupStep
+        LookupLists.InventoryCriticality, LookupLists.InventoryEnvironment, LookupLists.LicenseModel, LookupLists.SetupStep
     ];
 
     public static async Task<Dictionary<string, int>> CountsAsync(HubDbContext db, string list, CancellationToken ct)
@@ -25,7 +25,6 @@ public static class InventoryUsage
             LookupLists.Department => (await items.Select(x => new { x.PurchasingDepartmentCode, x.BusinessOwnerDepartmentCode, x.BeneficiaryDepartmentCode }).ToListAsync(ct))
                 .SelectMany(x => new[] { x.PurchasingDepartmentCode, x.BusinessOwnerDepartmentCode, x.BeneficiaryDepartmentCode })
                 .Concat(await db.InventoryBeneficiaries.Where(b => b.DepartmentCode != null).Select(b => b.DepartmentCode).ToListAsync(ct)),
-            LookupLists.Currency => (await items.Select(x => x.CurrencyCode).ToListAsync(ct)).Concat(await db.InventoryRenewals.Select(r => r.CurrencyCode).ToListAsync(ct)),
             LookupLists.InventoryCriticality => await items.Select(x => x.CriticalityCode).ToListAsync(ct),
             LookupLists.InventoryEnvironment => await items.Select(x => x.EnvironmentCode).ToListAsync(ct),
             LookupLists.LicenseModel => await items.Select(x => x.LicenseModelCode).ToListAsync(ct),

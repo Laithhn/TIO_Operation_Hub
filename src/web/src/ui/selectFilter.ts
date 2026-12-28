@@ -15,6 +15,16 @@ export function filterItems(items: ListItem[], query: string): ListItem[] {
   return words.length ? items.filter(it => words.every(w => it.search.includes(w))) : items;
 }
 
+/** The position of the "Add new …" entry: it is not an option of the <select>. */
+export const ADD_INDEX = -2;
+
+/** The list with an "Add" entry at its end, offering the typed text as the new name; none when that name is already an option. */
+export function withAdd(all: ListItem[], shown: ListItem[], query: string, what: string | undefined): ListItem[] {
+  const typed = query.trim();
+  if (!what || (typed && all.some(it => fold(it.label.trim()) === fold(typed)))) return shown;
+  return [...shown, listItem(ADD_INDEX, '', typed ? `+ Add “${typed}” as a new ${what}` : `+ Add new ${what}…`)];
+}
+
 /** The next selectable item `step` places away from `from` (negative moves up), skipping disabled ones; stays put at the ends. */
 export function stepActive(items: ListItem[], from: number, step: number): number {
   const dir = step < 0 ? -1 : 1;

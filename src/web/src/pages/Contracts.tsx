@@ -3,6 +3,7 @@ import { canExportReport } from '../exportRights';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError, exportCsv, get, post, put, qs, type Paged, type UserRef } from '../api';
+import { currencyOptions } from '../currencies';
 import { fmtDate, fmtMoney, label } from '../format';
 import { renewalPeriod, shiftDay } from './contractRenewal';
 import { useEnum, useForm, useLeaveGuard, useMe, useRight, useRefresh, useUrlState, useTypes } from '../hooks';
@@ -560,9 +561,6 @@ type PaymentForm = { id?: number; condition: string; percentage: string; amount:
 const num = (x: string) => (x.trim() === '' ? null : Number(x));
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const PAYMENT_STATUS = ['Pending', 'Invoiced', 'Paid', 'Waived'];
-/** Common currencies first (the region), then others; any ISO code is accepted by the server. */
-export const CURRENCIES = ['AED', 'SAR', 'OMR', 'QAR', 'KWD', 'BHD', 'USD', 'EUR', 'GBP', 'CHF', 'EGP', 'JOD', 'IQD', 'MAD', 'DZD', 'TND', 'LBP', 'TRY', 'INR', 'PKR', 'CNY', 'JPY', 'RWF', 'BIF', 'KES', 'NGN', 'ZAR'];
-const currencyName = (c: string) => { try { return new Intl.DisplayNames(['en'], { type: 'currency' }).of(c) ?? c; } catch { return c; } };
 const money = (n?: number | null, cur?: string) => (n === null || n === undefined ? '' : `${n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${cur ? ` ${cur}` : ''}`);
 
 type SupportV = { support24x7: boolean; supportDays: string[]; supportFrom: string; supportTo: string };
@@ -611,7 +609,6 @@ function ContractTermsEditor({ v, set, errors }: { v: TermsV; set: (k: keyof Ter
   };
   const total = v.fees.reduce((a, x) => a + (Number(x.unitPrice) || 0) * (x.quantity.trim() ? Number(x.quantity) || 0 : 1), 0);
   const pct = v.payments.reduce((a, x) => a + (Number(x.percentage) || 0), 0);
-  const curOpts = [...CURRENCIES, ...(v.currency && !CURRENCIES.includes(v.currency) ? [v.currency] : [])].map(c => ({ value: c, label: `${c} · ${currencyName(c)}` }));
   const order = (k: 'milestones' | 'fees' | 'payments', i: number, n: number) => <span className="nowrap order-btns">
     <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => move(k, i, -1)} disabled={i === 0} aria-label={`Move row ${i + 1} up`}>▲</Button>
     <Button variant="link" size="sm" className="h-auto p-0" type="button" onClick={() => move(k, i, 1)} disabled={i === n - 1} aria-label={`Move row ${i + 1} down`}>▼</Button></span>;
@@ -634,7 +631,7 @@ function ContractTermsEditor({ v, set, errors }: { v: TermsV; set: (k: keyof Ter
       </Panel>
       <Panel title="Fees and costs" actions={<Button variant="secondary" onClick={() => set('fees', [...v.fees, { description: '', unit: '', quantity: '', unitPrice: '' }])}>+ Line</Button>}>
         <div className="form-grid" style={{ marginBottom: 8 }}>
-          <SelectInput label="Currency" value={v.currency} onChange={x => set('currency', x)} options={curOpts} empty="— Select —" error={errors.currency?.[0] ?? errors.Currency?.[0]}
+          <SelectInput label="Currency" value={v.currency} onChange={x => set('currency', x)} options={currencyOptions(v.currency)} empty="— Select —" error={errors.currency?.[0] ?? errors.Currency?.[0]}
             hint="Used for the fees and the payment amounts of this contract." />
         </div>
         {v.fees.length === 0 ? <StateMessage kind="none">No fees recorded.</StateMessage> : (

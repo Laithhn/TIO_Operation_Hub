@@ -2,10 +2,11 @@
 // single-choice native <select> with a list that has a filter box: click the dropdown, or focus it and press Enter, Space,
 // Alt+Down or F4, or just start typing. The <select> stays the real control, so its label, value, form behaviour, React
 // onChange and Playwright selectOption are unchanged; choosing an option sets its value and fires the usual change event.
+// A <select> with data-add-label (SelectInput onAdd) also gets an "Add new …" entry, which sends it a hub-select-add event.
 // A <select> with the data-native-select attribute (or multiple / size > 1) keeps the browser's own list.
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { filterItems, listItem, stepActive, type ListItem } from './selectFilter';
+import { ADD_INDEX, filterItems, listItem, stepActive, withAdd, type ListItem } from './selectFilter';
 
 const searchable = (t: EventTarget | null): t is HTMLSelectElement =>
   t instanceof HTMLSelectElement && !t.multiple && t.size <= 1 && !t.disabled && !t.hasAttribute('data-native-select');
@@ -14,6 +15,8 @@ const readItems = (s: HTMLSelectElement): ListItem[] => Array.from(s.options).fi
   const g = o.parentElement instanceof HTMLOptGroupElement ? o.parentElement : null;
   return listItem(o.index, o.value, o.label || o.text, o.disabled || !!g?.disabled, g?.label);
 });
+
+const shownItems = (s: HTMLSelectElement, query: string) => { const all = readItems(s); return withAdd(all, filterItems(all, query), query, s.dataset.addLabel); };
 
 /** Under the dropdown, or above it when there is clearly more room there; at least 240 px wide and inside the window. */
 function place(s: HTMLSelectElement): CSSProperties | null {
@@ -97,7 +100,7 @@ export function SelectSearch() {
   // The chosen option is active when the list opens; the first match once the user types.
   useLayoutEffect(() => {
     if (!sel) return;
-    const list = filterItems(readItems(sel), query);
+    const list = shownItems(sel, query);
     const chosen = query ? -1 : list.findIndex(it => it.index === sel.selectedIndex && !it.disabled);
     setActive(chosen >= 0 ? chosen : stepActive(list, -1, 1));
   }, [sel, query]);
@@ -108,13 +111,14 @@ export function SelectSearch() {
   if (!sel) return null;
   const style = place(sel);
   if (!style) return null;
-  const list = filterItems(readItems(sel), query);
+  const list = shownItems(sel, query);
   const listId = `${id}-list`;
 
   const choose = (it: ListItem | undefined) => {
     if (!it || it.disabled) return;
     const s = sel;
     close(true);
+    if (it.index === ADD_INDEX) { s.dispatchEvent(new CustomEvent('hub-select-add', { detail: query.trim() })); return; }
     if (s.selectedIndex === it.index) return;
     s.selectedIndex = it.index;
     s.dispatchEvent(new Event('input', { bubbles: true }));
@@ -140,7 +144,7 @@ export function SelectSearch() {
           <Fragment key={it.index}>
             {it.group !== undefined && (i === 0 || list[i - 1].group !== it.group) && <li role="presentation" className="g">{it.group}</li>}
             <li id={optionId(i)} role="option" aria-selected={i === active} aria-disabled={it.disabled || undefined}
-              className={it.index === sel.selectedIndex ? 'current' : undefined}
+              className={it.index === ADD_INDEX ? 'add' : it.index === sel.selectedIndex ? 'current' : undefined}
               onClick={() => choose(it)} onMouseMove={() => { if (i !== active && !it.disabled) setActive(i); }}>{it.label || ' '}</li>
           </Fragment>
         ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterItems, fold, listItem, stepActive } from './selectFilter';
+import { ADD_INDEX, filterItems, fold, listItem, stepActive, withAdd } from './selectFilter';
 
 const items = [
   listItem(0, '', '— Select —'),
@@ -8,6 +8,17 @@ const items = [
   listItem(3, 'Cases:View', 'View cases — Cases:View', false, 'Cases'),
   listItem(4, 'Clients:Edit', 'Edit clients — Clients:Edit', false, 'Clients'),
 ];
+
+describe('the add entry of a dropdown (A140)', () => {
+  const add = (q: string) => withAdd(items, filterItems(items, q), q, 'vendor').filter(i => i.index === ADD_INDEX).map(i => i.label);
+  it('comes last and offers the typed name, unless that name is already in the list', () => {
+    expect(withAdd(items, items, '', 'vendor').at(-1)!.label).toBe('+ Add new vendor…');
+    expect(add(' Acme ')).toEqual(['+ Add “Acme” as a new vendor']);
+    expect(add('anna')).toHaveLength(1);
+    expect(add('anna MULLER (amueller)')).toEqual([]);
+    expect(withAdd(items, items, 'x', undefined)).toBe(items);
+  });
+});
 
 describe('searchable dropdown filter (A118)', () => {
   it('ignores case and accents', () => {

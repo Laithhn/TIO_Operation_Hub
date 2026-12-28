@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-
+
 import { sectionRail } from './shell';
 // Administration → Configuration navigation: categories, sidebar tree and search, overview cards, breadcrumbs.
 // The expected tree mirrors src/web/src/configRegistry.ts; a change there must be made here on purpose.
@@ -14,8 +14,8 @@ const TREE: [string, [string, string][]][] = [
     ['Payment milestone work statuses', '/admin/config/payment-work-statuses'], ['Payment milestone client approvals', '/admin/config/payment-client-approvals']]],
   ['Teams', [['Team member roles', '/admin/config/team-member-roles']]],
   // A130: the IT inventory lists.
-  ['Inventory', [['Inventory types', '/admin/config/inventory-types'], ['Inventory categories', '/admin/config/inventory-categories'], ['Inventory countries', '/admin/config/inventory-countries'],
-    ['Inventory branches', '/admin/config/inventory-branches'], ['Departments', '/admin/config/departments'], ['Currencies', '/admin/config/currencies'],
+  ['Inventory', [['Vendors and providers', '/admin/config/inventory-vendors'], ['Inventory types', '/admin/config/inventory-types'], ['Inventory categories', '/admin/config/inventory-categories'], ['Inventory countries', '/admin/config/inventory-countries'],
+    ['Inventory branches', '/admin/config/inventory-branches'], ['Departments', '/admin/config/departments'],
     ['Inventory criticality', '/admin/config/inventory-criticality'], ['Cloud environments', '/admin/config/inventory-environments'], ['License models', '/admin/config/license-models'],
     ['Device setup steps', '/admin/config/setup-steps']]],
   ['System', [['Review policies', '/admin/policies'], ['Jira instances', '/admin/jira'], ['Settings', '/admin/settings']]]
@@ -208,7 +208,8 @@ test.describe('Configuration navigation', () => {
     // checked as assistive technology meets it.
     await page.mouse.move(1200, 500);
     await expect(side(page)).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Configuration', exact: true })).toBeVisible();
+    // The icon in the strip, not the breadcrumb of the same name.
+    await expect(page.locator('a[aria-label="Configuration"]')).toBeVisible();
     await page.getByRole('button', { name: 'Expand menu' }).click();
     await expect(category(page, 'Contracts & Tickets')).toHaveAttribute('aria-expanded', 'true');
 

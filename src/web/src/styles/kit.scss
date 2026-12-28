@@ -236,6 +236,9 @@ table.grid { width: 100%; border-collapse: collapse; font-size: vt.typo(fontSize
     &[aria-selected="true"] { background: var(--row-hover-strong); }
     &.current { font-weight: vt.typo(fontWeight, semibold); }
     &[aria-disabled="true"] { color: var(--fg-2); cursor: default; }
+    // A140: "Add new …" stays in view under a long list.
+    &.add { position: sticky; bottom: calc(-1 * #{vt.spacePx(xxs)}); border-top: 1px solid #{vt.layout(dividerColor, dark)}; background: var(--surface); font-weight: vt.typo(fontWeight, semibold); }
+    &.add[aria-selected="true"] { background: linear-gradient(var(--row-hover-strong), var(--row-hover-strong)), var(--surface); }
   }
   .g { padding: vt.spacePx(xs) vt.spacePx(small) vt.spacePx(xxs); font-size: vt.typo(fontSize, xs); color: var(--fg-2); font-weight: vt.typo(fontWeight, bold); text-transform: uppercase; letter-spacing: .04em; }
   .none { padding: vt.spacePx(xs) vt.spacePx(small); color: var(--fg-2); }

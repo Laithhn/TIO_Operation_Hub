@@ -6,7 +6,9 @@ import { get, post, put } from '../../api';
 import { useForm, useLeaveGuard, useRefresh, useTypes } from '../../hooks';
 import { Checkbox, FormError, FormSection, PageHead, Panel, QueryState, SelectInput, TextInput, useToast, type Option } from '../../ui/kit';
 import { Button } from '@vitip/web-framework/ui';
+import { currencyOptions } from '../../currencies';
 import { useInventoryOptions } from './InventoryList';
+import { useCanAddVendor, VendorDialog } from './VendorDialog';
 import { FREQ_LABEL, FREQUENCIES, KIND_LABEL, KINDS, LISTS, STATUS_LABEL, type Item, type Kind } from './model';
 
 const blank = {
@@ -92,6 +94,8 @@ export function InventoryForm() {
   const fin = isNew ? !!opts?.financial : !e?.financialHidden;
   const kind = v.kind as Kind | '';
   const err = f.fieldError;
+  const canAddVendor = useCanAddVendor();
+  const [newVendor, setNewVendor] = useState<string | null>(null); // the name typed in the vendor list; null = closed
 
   // Choosing a type fixes the kind (the type's category); a record keeps its kind.
   const typeOptions = types.all(LISTS.type).filter(x => (!x.isRetired || x.code === v.typeCode) && (isNew ? !kind || x.category === kind : x.category === kind)).map(x => ({ value: x.code, label: x.label }));
@@ -135,6 +139,7 @@ export function InventoryForm() {
 
   return (
     <QueryState q={isNew ? { isLoading: false, error: null } : existing}>
+      {newVendor !== null && <VendorDialog name={newVendor} onClose={() => setNewVendor(null)} onSaved={x => f.set('vendorId', String(x))} />}
       <PageHead title={isNew ? `New ${kind ? KIND_LABEL[kind].toLowerCase() : 'inventory'} item` : `Edit ${e?.ref ?? ''}`}
         crumbs={[{ to: '/inventory/overview', label: 'Inventory' }, ...(e ? [{ to: `/inventory/${e.id}`, label: e.ref }] : [])]}
         sub="Only the name, type and category are required. Open a section below to add more; you can always add details later." />
@@ -147,7 +152,8 @@ export function InventoryForm() {
           <SelectInput label="Category" required value={v.categoryCode} onChange={set('categoryCode')} options={categoryOptions} error={err('categoryCode')} disabled={!kind} />
           <SelectInput label="Status" value={v.status} onChange={set('status')} options={statusOptions} error={err('status')} empty={isNew ? `Default (${hw ? 'Available' : 'Active'})` : null} disabled={!kind}
             hint={hw ? 'Assigned is set by Assign on the item page.' : undefined} />
-          <SelectInput label="Vendor / provider" value={v.vendorId} onChange={set('vendorId')} options={vendors} error={err('vendorId')} empty="None" />
+          <SelectInput label="Vendor / provider" value={v.vendorId} onChange={set('vendorId')} options={vendors} error={err('vendorId')} empty="None"
+            onAdd={canAddVendor ? setNewVendor : undefined} addLabel="vendor" hint={canAddVendor ? 'Not in the list? Open it and choose Add.' : undefined} />
           {hw && <Checkbox label="Individually tracked (one record per device, with a serial number)" checked={v.isSerialized} onChange={x => f.setValues(p => ({ ...p, isSerialized: x, quantity: x ? '1' : p.quantity }))} />}
           {(!hw || !v.isSerialized) && kind && <TextInput label="Quantity" type="number" value={v.quantity} onChange={set('quantity')} error={err('quantity')} hint={hw ? 'For consumables and accessories tracked by count.' : undefined} />}
         </FormSection>
@@ -236,7 +242,7 @@ export function InventoryForm() {
         {fin ? sec('cost', 'Cost and price', ['cost', 'price', 'currencyCode', 'billingFrequency'], <>
           <TextInput label="Cost" type="number" value={v.cost} onChange={set('cost')} error={err('cost')} hint="What TIO pays per billing period." />
           <TextInput label="Price" type="number" value={v.price} onChange={set('price')} error={err('price')} hint="What the customer is charged, if anything." />
-          <SelectInput label="Currency" value={v.currencyCode} onChange={set('currencyCode')} options={types.options(LISTS.currency, v.currencyCode)} error={err('currencyCode')} empty="— Select —" />
+          <SelectInput label="Currency" value={v.currencyCode} onChange={set('currencyCode')} options={currencyOptions(v.currencyCode)} error={err('currencyCode')} empty="— Select —" />
           <SelectInput label="Billing frequency" value={v.billingFrequency} onChange={set('billingFrequency')} options={FREQUENCIES.map(x => ({ value: x, label: FREQ_LABEL[x] }))} error={err('billingFrequency')} empty="— Select —" />
         </>, { hint: 'Informational only; amounts in different currencies are never added together.' })
           : sec('cost', 'Cost and price', [], <p className="muted field wide">Cost and price are visible only with the Inventory financial right. Saving keeps the recorded amounts.</p>)}
