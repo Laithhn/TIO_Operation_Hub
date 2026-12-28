@@ -1,6 +1,11 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.74.9', date: '28 December 2026', changes: [
+      'Signing in no longer shows a certificate warning or stops with "The user interface could not start: Failed to fetch".'
+    ]
+  },
+  {
     version: '2.74.8', date: '10 December 2026', changes: [
       'Archived records is only under Clients, and its All view lists the record types you may read instead of showing an error.',
       'On a role, the Platform-wide controls column Enter is now called Enter administration.'
