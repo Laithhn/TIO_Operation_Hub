@@ -1,6 +1,13 @@
 /** What people see under What's new in the footer: newest first, in plain words. Add an entry with every release; a test checks the top one matches the version. */
 export const WHATS_NEW: { version: string; date: string; changes: string[] }[] = [
   {
+    version: '2.75.0', date: '28 December 2026', changes: [
+      'A vendor that is not in the list can be added right from the Vendor / provider dropdown of an inventory item; only the name is needed.',
+      'Vendors and providers are also listed under Administration, Configuration, Inventory.',
+      'Inventory cost and price use the same fixed currency list as contracts and payments; Currencies is no longer a configuration list.'
+    ]
+  },
+  {
     version: '2.74.9', date: '28 December 2026', changes: [
       'Signing in no longer shows a certificate warning or stops with "The user interface could not start: Failed to fetch".'
     ]
